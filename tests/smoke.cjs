@@ -412,3 +412,22 @@ scenario('Removing a window preserves the door and persists through undo and red
   await page.reload();
   assert.deepEqual((await read(page, build))[0].openings, removed.openings);
 });
+
+scenario('Farm gate blocks movement when closed and persists when opened', async page => {
+  await world(page, 940, 750);
+  await savedPosition(page, { minX: 875, maxX: 901 });
+  await page.waitForTimeout(500);
+  const stopped = (await read(page, bush)).player;
+  assert.ok(stopped.x <= 900);
+  await tap(page, '#explore');
+  await message(page, 'Gate opened');
+  assert.equal((await read(page, build))[0].gateOpen, true);
+  await page.reload();
+  assert.equal((await read(page, build))[0].gateOpen, true);
+  await world(page, 940, 750, (await read(page, bush)).player);
+  await savedPosition(page, { minX: 925, maxX: 950 });
+  await tap(page, '#explore');
+  await message(page, 'Gate closed');
+  await page.reload();
+  assert.equal((await read(page, build))[0].gateOpen, false);
+}, { [build]: [{ id: 'test-gate', kind: 'wire-gate', x: 900, y: 750, rotation: 90, at: 1 }] });
