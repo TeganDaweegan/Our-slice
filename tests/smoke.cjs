@@ -367,3 +367,22 @@ scenario('Accepted legacy import preserves economy and allows recovery from the 
   assert.deepEqual(await read(page, build), original.build);
   assert.deepEqual(await read(page, slots), chapters);
 }, { [slots]: [savedChapter], [build]: [room] });
+
+scenario('Room windows persist across reload and undo/redo', async page => {
+  await placeRoom(page);
+  await tool(page, 'Structures', 'window');
+  await world(page, 980, 680);
+  await message(page, 'Window added');
+  const [withWindow] = await read(page, build);
+  assert.equal(withWindow.openings.length, 1);
+  assert.equal(withWindow.openings[0].side, 'top');
+  await page.reload();
+  assert.deepEqual(await read(page, build), [withWindow]);
+  await tool(page, 'Utilities', 'undo');
+  assert.equal(((await read(page, build))[0].openings || []).length, 0);
+  await page.reload();
+  await tool(page, 'Utilities', 'redo');
+  assert.deepEqual((await read(page, build))[0].openings, withWindow.openings);
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0].openings, withWindow.openings);
+});
