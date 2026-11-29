@@ -287,7 +287,9 @@ function exportAllProgress78(){
  const keys=['our-slice-bush-v2','our-slice-cafe-v1','our-slice-foreshore-v1','our-slice-build-v1','our-slice-build-history-v1','our-slice-economy-77','our-slice-save-slots-v1','our-slice-pre-restore-77','our-slice-restore-report-77'];
  const entries={};for(const k of keys){const v=testStorage.getItem(k);if(v!==null)entries['our-slice-preview-7-7::'+k]=v}
  // Include a compact inventory of exported keys so recovery tools can flag missing data.
- const manifest={keyCount:Object.keys(entries).length,keys:Object.keys(entries).sort(),hasBuild:!!entries['our-slice-preview-7-7::our-slice-build-v1'],hasChapters:!!entries['our-slice-preview-7-7::our-slice-save-slots-v1']};
+ const parseExportArray=key=>{try{const value=JSON.parse(entries['our-slice-preview-7-7::'+key]||'[]');return Array.isArray(value)?value:null}catch{return null}};
+ const exportedBuild=parseExportArray('our-slice-build-v1'),exportedSlots=parseExportArray('our-slice-save-slots-v1');
+ const manifest={keyCount:Object.keys(entries).length,keys:Object.keys(entries).sort(),hasBuild:Array.isArray(exportedBuild)&&exportedBuild.some(o=>o&&!o.deleted),hasChapters:Array.isArray(exportedSlots)&&exportedSlots.length>0,activeBuildCount:exportedBuild?exportedBuild.filter(o=>o&&!o.deleted).length:null,chapterCount:exportedSlots?exportedSlots.length:null,unreadableSections:[...(exportedBuild===null?['our-slice-build-v1']:[]),...(exportedSlots===null?['our-slice-save-slots-v1']:[])]};
  const blob=new Blob([JSON.stringify({format:'our-slice-raw-recovery',created:new Date().toISOString(),entries,manifest},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='our-slice-complete-safety-backup-'+new Date().toISOString().slice(0,10)+'.json';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
