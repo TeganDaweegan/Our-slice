@@ -431,3 +431,26 @@ scenario('Farm gate blocks movement when closed and persists when opened', async
   await page.reload();
   assert.equal((await read(page, build))[0].gateOpen, false);
 }, { [build]: [{ id: 'test-gate', kind: 'wire-gate', x: 900, y: 750, rotation: 90, at: 1 }] });
+
+scenario('Vegetable bed planting watering and harvest survive reload', async page => {
+  await tap(page, '#explore');
+  await message(page, 'Carrot seeds planted');
+  assert.equal((await read(page, build))[0].crop, 'carrot');
+  await page.reload();
+  await tap(page, '#explore');
+  await message(page, 'Carrots watered');
+  const watered = (await read(page, build))[0];
+  assert.ok(Number.isFinite(watered.wateredAt));
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0], watered);
+  await tap(page, '#explore');
+  await message(page, 'Carrots growing');
+  await page.evaluate(() => { const now = Date.now.bind(Date); Date.now = () => now() + 61000; });
+  await tap(page, '#explore');
+  await message(page, 'Harvested one carrot');
+  assert.equal((await read(page, bush)).inventory.Carrot, 1);
+  await page.reload();
+  assert.equal((await read(page, bush)).inventory.Carrot, 1);
+  assert.equal((await read(page, build))[0].crop, undefined);
+  assert.equal((await read(page, build))[0].wateredAt, undefined);
+}, { [build]: [{ id: 'test-crop', kind: 'crop-bed', x: 860, y: 750, at: 1 }] });
