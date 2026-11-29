@@ -386,3 +386,29 @@ scenario('Room windows persist across reload and undo/redo', async page => {
   await page.reload();
   assert.deepEqual((await read(page, build))[0].openings, withWindow.openings);
 });
+
+
+scenario('Removing a window preserves the door and persists through undo and redo', async page => {
+  await placeRoom(page);
+  await tool(page, 'Structures', 'door');
+  await world(page, 900, 750);
+  await message(page, 'Door added');
+  await tool(page, 'Structures', 'window');
+  await world(page, 980, 680);
+  await message(page, 'Window added');
+  const [original] = await read(page, build);
+  assert.equal(original.openings.length, 2);
+  await tool(page, 'Utilities', 'remove-opening');
+  await world(page, 980, 680);
+  await message(page, 'Opening removed');
+  const [removed] = await read(page, build);
+  assert.deepEqual(removed.openings, original.openings.filter(o => o.side === 'left'));
+  await page.reload();
+  assert.deepEqual(await read(page, build), [removed]);
+  await tool(page, 'Utilities', 'undo');
+  assert.deepEqual((await read(page, build))[0].openings, original.openings);
+  await page.reload();
+  await tool(page, 'Utilities', 'redo');
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0].openings, removed.openings);
+});
