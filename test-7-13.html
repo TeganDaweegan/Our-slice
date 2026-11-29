@@ -421,7 +421,9 @@ const buildCatalog=[
  {id:'lantern',name:'Garden lantern',color:'#e5c96b',cost:0},
  {id:'planter',name:'Terracotta planter',color:'#b97855',cost:0},
  {id:'chair',name:'Outdoor chair',color:'#6c7c7e',cost:0},
- {id:'sign',name:'Our Slice sign',color:'#b58b58',cost:0}
+ {id:'sign',name:'Our Slice sign',color:'#b58b58',cost:0},
+ {id:'wire-fence',name:'Farm wire fence section',color:'#82745e',cost:0},
+ {id:'wire-gate',name:'Farm wire gate (decorative)',color:'#82745e',cost:0}
 ];
 let buildObjects=[];
 try{const a=JSON.parse(testStorage.getItem(BUILD_KEY)||'[]');if(Array.isArray(a))buildObjects=a.filter(validBuild)}catch{}
@@ -485,7 +487,7 @@ function buildMenu(){
  ['1m Panels',[['panel-floor','1m floor'],['panel-wall','1m wall'],['panel-door','1m doorway'],['panel-window','1m window']]],
  ['Structures',[['room','Draw a rectangular room'],['door','Add a door to a room'],['window','Add a window to a room'],['material','Change wall material'],['floor','Change floor finish']]],
  ['Furniture',buildCatalog.filter(c=>['bench','table','chair','sign'].includes(c.id)).map(c=>[c.id,c.name])],
- ['Landscaping',buildCatalog.filter(c=>['firepit','lantern'].includes(c.id)).map(c=>[c.id,c.name])],
+ ['Landscaping',buildCatalog.filter(c=>['firepit','lantern','wire-fence','wire-gate'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Gardening',buildCatalog.filter(c=>['garden','planter'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Utilities',[['move','Move furniture'],['copy','Duplicate furniture'],['move-room','Move a whole room'],['rotate','Rotate furniture 90°'],['undo','Undo ('+buildHistory.length+' available)'],['redo','Redo ('+buildRedo.length+' available)'],['remove','Remove item or room'],['remove-opening','Remove door or window']]]
  ];
@@ -759,6 +761,12 @@ function drawDecorations(){
  else if(o.kind==='lantern'){ctx.fillRect(-2,-24,4,28);ctx.fillRect(-9,-27,18,13);ctx.fillStyle='#fff3aa';ctx.fillRect(-5,-24,10,7)}
  else if(o.kind==='planter'){ctx.fillRect(-13,-8,26,18);ctx.fillStyle='#4f753b';ctx.beginPath();ctx.arc(0,-13,14,0,Math.PI*2);ctx.fill()}
  else if(o.kind==='sign'){ctx.fillRect(-2,-5,4,23);ctx.fillRect(-27,-23,54,21);ctx.fillStyle='#fff4d8';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('OUR SLICE',0,-9)}
+ else if(o.kind==='wire-fence'||o.kind==='wire-gate'){
+  ctx.strokeStyle='#a6a59a';ctx.lineWidth=1.5;
+  for(const y of [-12,-6,0]){ctx.beginPath();ctx.moveTo(-20,y);ctx.lineTo(20,y);ctx.stroke()}
+  ctx.fillStyle=c.color;ctx.fillRect(-22,-18,5,24);ctx.fillRect(17,-18,5,24);
+  if(o.kind==='wire-gate'){ctx.strokeStyle=c.color;ctx.lineWidth=2;ctx.strokeRect(-17,-14,34,17);ctx.beginPath();ctx.moveTo(-17,3);ctx.lineTo(17,-14);ctx.stroke()}
+ }
  else if(o.kind==='chair'){ctx.fillRect(-12,-13,24,23);ctx.fillRect(-14,-19,28,7)}
  else{ctx.fillRect(-23,-9,46,15);ctx.fillRect(-19,5,5,12);ctx.fillRect(14,5,5,12);if(o.kind==='table'){ctx.fillRect(-25,-15,50,7)}}
  ctx.restore();
