@@ -18,7 +18,7 @@ test('journal displays all regions without changing saved data',()=>{
   testStorage:{setItem(){writes++}}
  };
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
- for(const expected of ['Bush property','Goose Café','Busselton coast','Campervan','Undiscovered location','Jetty','Bream ×2','Train rides: 3','Placed building objects: 1'])assert.ok(output.includes(expected),expected);
+ for(const expected of ['Bush property','Goose Café','Busselton coast','Campervan','Undiscovered location','Jetty','Bream ×2','Train rides: 3','Placed building objects: 1','1 bush landmarks still to discover.'])assert.ok(output.includes(expected),expected);
  assert.equal(writes,0);
 });
 test('journal escapes discovered names and fish labels',()=>{
@@ -35,4 +35,17 @@ test('journal escapes discovered names and fish labels',()=>{
  assert.ok(output.includes('&lt;script>'));
  assert.ok(output.includes('&lt;fish>'));
  assert.ok(!output.includes('<script>'));
+});
+
+test('completed bush exploration shows a completion message',()=>{
+ let output='';
+ const ctx={
+  spots:[{n:'Campervan'}],discovered:new Set([0]),foreshoreFound:new Set(),
+  fishCaught:{},jettyWalked:false,trainRides:0,buildObjects:[],
+  cafeGames:0,cafeBest:0,escapeHtml:String,
+  open:(title,body)=>{output=body}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('1 of 1 landmarks'));
+ assert.ok(output.includes('All bush landmarks discovered.'));
 });
