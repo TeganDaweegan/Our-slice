@@ -70,3 +70,13 @@ test('restore refuses to overwrite malformed current building data', () => {
   assert.match(restore, /Current building data could not be read\. No progress was changed/);
   assert.ok(restore.indexOf('Current building data could not be read') < restore.indexOf("testStorage.setItem('our-slice-pre-restore-77'"));
 });
+
+test('legacy chapter without a building snapshot preserves stored buildings and undo history', () => {
+  const start = html.indexOf('function restoreSave(data){');
+  const end = html.indexOf('\nfunction backupPanel()', start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /if\(Array\.isArray\(data\.build\)\)\{testStorage\.setItem\(BUILD_KEY,JSON\.stringify\(data\.build\)\)/);
+  assert.doesNotMatch(restore, /testStorage\.setItem\(BUILD_KEY,JSON\.stringify\(Array\.isArray\(data\.build\)\?data\.build:\[\]\)\)/);
+  const block = restore.slice(restore.indexOf('if(Array.isArray(data.build)){'), restore.indexOf(';if(data.economy77)'));
+  assert.match(block, /testStorage\.setItem\('our-slice-build-history-v1'/);
+});
