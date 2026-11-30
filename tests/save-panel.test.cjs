@@ -60,3 +60,13 @@ test('legacy chapter without building snapshot cannot erase active buildings', (
   assert.match(restore, /This older chapter has no building snapshot\. Your existing buildings were not changed/);
   assert.ok(restore.indexOf('This older chapter has no building snapshot') < restore.indexOf("testStorage.setItem('our-slice-pre-restore-77'"));
 });
+
+test('restore refuses to overwrite malformed current building data', () => {
+  const start = html.indexOf('function restoreSave(data){');
+  const end = html.indexOf('\nfunction backupPanel()', start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /try\{existingBuild=JSON\.parse\(testStorage\.getItem\(BUILD_KEY\)\|\|'\[\]'\)\}/);
+  assert.match(restore, /if\(!Array\.isArray\(existingBuild\)\)/);
+  assert.match(restore, /Current building data could not be read\. No progress was changed/);
+  assert.ok(restore.indexOf('Current building data could not be read') < restore.indexOf("testStorage.setItem('our-slice-pre-restore-77'"));
+});
