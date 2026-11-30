@@ -128,3 +128,20 @@ scenario('Furniture rotation and removal persist across reload and history', asy
   await page.reload();
   assert.equal((await read(page, build))[0].deleted, true);
 }, { [build]: [{ id: 'rotation-fixture', kind: 'chair', x: 970, y: 720, at: 1 }] });
+
+
+scenario('Full backpack does not consume a mature crop', async page => {
+  const original = (await read(page, build))[0];
+  await tap(page, '#explore');
+  await message(page, 'Pockets full');
+  assert.deepEqual((await read(page, build))[0], original);
+  assert.equal((await read(page, bush)).inventory.Carrot, undefined);
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0], original);
+  await tap(page, '#explore');
+  await message(page, 'Pockets full');
+  assert.deepEqual((await read(page, build))[0], original);
+}, {
+  [bush]: { ...progress[bush], inventory: { Timber: 1000 } },
+  [build]: [{ id: 'full-pocket-crop', kind: 'crop-bed', x: 860, y: 750, crop: 'carrot', wateredAt: 1, at: 2 }],
+});
