@@ -51,3 +51,12 @@ test('restore rejects malformed building and economy sections before setting res
   assert.match(restore, /'economy77' in data&&/);
   assert.ok(restore.indexOf("throw Error('Invalid save:") < restore.indexOf('restoringChapter77=true'));
 });
+
+test('legacy chapter without building snapshot cannot erase active buildings', () => {
+  const start = html.indexOf('function restoreSave(data){');
+  const end = html.indexOf('\nfunction backupPanel()', start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /existingBuild\.some\(o=>!o\.deleted\)&&!Array\.isArray\(data\.build\)/);
+  assert.match(restore, /This older chapter has no building snapshot\. Your existing buildings were not changed/);
+  assert.ok(restore.indexOf('This older chapter has no building snapshot') < restore.indexOf("testStorage.setItem('our-slice-pre-restore-77'"));
+});
