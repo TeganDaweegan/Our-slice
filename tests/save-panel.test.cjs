@@ -90,3 +90,14 @@ test('restore validates individual building records in both incoming and current
   assert.ok(restore.indexOf('data.build.some(o=>!o') < restore.indexOf('restoringChapter77=true'));
   assert.ok(restore.indexOf('existingBuild.some(o=>!o') < restore.indexOf("testStorage.setItem('our-slice-pre-restore-77'"));
 });
+
+test('malformed imported undo history is rejected rather than silently replaced', () => {
+  const start = html.indexOf('function restoreSave(data){');
+  const end = html.indexOf('\nfunction backupPanel()', start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /'buildHistory' in data&&/);
+  assert.match(restore, /!Array\.isArray\(data\.buildHistory\.undo\)/);
+  assert.match(restore, /!Array\.isArray\(data\.buildHistory\.redo\)/);
+  assert.ok(restore.indexOf("'buildHistory' in data") < restore.indexOf('restoringChapter77=true'));
+  assert.match(restore, /JSON\.stringify\(data\.buildHistory\|\|\{undo:\[\],redo:\[\]\}\)/);
+});
