@@ -142,3 +142,27 @@ test('failed chapter write restores original storage without reloading',()=>{
   assert.equal(reloads,0);
   assert.equal(ctx.restoringChapter77,false);
 });
+
+test('rollback failure warns of incomplete recovery and does not reload',()=>{
+  const before=original(),store=new Map(Object.entries(before));
+  let writeFailed=false,reloads=0;
+  const ctx={
+    testStorage:{
+      getItem(k){return store.has(k)?store.get(k):null},
+      setItem(k,v){
+        if(k==='our-slice-cafe-v1'&&!writeFailed){writeFailed=true;throw Error('write failed')}
+        if(writeFailed&&k==='our-slice-bush-v2')throw Error('rollback failed');
+        store.set(k,String(v))
+      },
+      removeItem(k){store.delete(k)}
+    },
+    BUILD_KEY:'our-slice-build-v1',ECON77_KEY:'our-slice-economy-77',
+    restoreName77:'Test',restoringChapter77:false,confirm(){return true},
+    location:{reload(){reloads++}},input:chapter()
+  };
+  assert.throws(()=>vm.runInNewContext(restoreSource+'\nrestoreSave(input)',ctx,{timeout:1000}),/automatic rollback was incomplete/);
+  assert.equal(reloads,0);
+  assert.equal(ctx.restoringChapter77,false);
+  assert.ok(store.has('our-slice-pre-restore-77'),'safety snapshot survives');
+  assert.notEqual(store.get('our-slice-bush-v2'),before['our-slice-bush-v2'],'partial state is not falsely reported as recovered');
+});
