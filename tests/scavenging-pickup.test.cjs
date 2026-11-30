@@ -34,3 +34,20 @@ test('insufficient pocket space leaves entire pickup available',()=>{
  assert.equal(r.taken.size,0);
  assert.match(r.messages.join(' '),/Not enough pocket space/);
 });
+
+test('new bush landmark is shared once, repeated interaction does not resend',()=>{
+ const discovered=new Set();
+ let sends=0,saves=0;
+ const ctx={
+  scene:'bush',shops:{},player:{x:500,y:500},finds:[],
+  spots:[{x:510,y:500,n:'Granite',desc:'Lookout'}],
+  taken:new Set(),discovered,inventory:{},
+  dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),
+  sendProgress(){sends++},hud(){},save(){saves++},say(){},
+  hiAce77(){},showRoadExit(){},foreshoreInteract(){},talkMaddie(){},setScene(){}
+ };
+ vm.runInNewContext(source+'\nexplore();explore()',ctx,{timeout:1000});
+ assert.deepEqual([...discovered],[0]);
+ assert.equal(sends,1);
+ assert.equal(saves,2);
+});
