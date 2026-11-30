@@ -10,7 +10,7 @@ const source=html.slice(a,b);
 test('journal displays all regions without changing saved data',()=>{
  let output='',writes=0;
  const ctx={
-  scene:'bush',spots:[{n:'Campervan'},{n:'Secret clearing'}],discovered:new Set([0]),
+  scene:'bush',finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan'},{n:'Secret clearing'}],discovered:new Set([0]),
   foreshoreFound:new Set(['Jetty']),fishCaught:{Bream:2},jettyWalked:true,trainRides:3,
   buildObjects:[{id:1},{id:2,deleted:true}],cafeGames:4,cafeBest:2,
   escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),
@@ -19,13 +19,13 @@ test('journal displays all regions without changing saved data',()=>{
   testStorage:{setItem(){writes++}}
  };
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
- for(const expected of ['Bush property','Goose Café','Busselton coast','Campervan','Undiscovered location','Jetty','Bream ×2','Train rides: 3','Placed building objects: 1','1 bush landmarks still to discover.'])assert.ok(output.includes(expected),expected);
+ for(const expected of ['Bush property','Goose Café','Busselton coast','Campervan','Undiscovered location','Jetty','Bream ×2','Train rides: 3','Placed building objects: 1','1 bush landmarks still to discover.','Bush finds · 1 of 2 collected','1 finds still to collect.'])assert.ok(output.includes(expected),expected);
  assert.equal(writes,0);
 });
 test('journal escapes discovered names and fish labels',()=>{
  let output='';
  const ctx={
-  spots:[{n:'<img>'}],discovered:new Set([0]),foreshoreFound:new Set(['<script>']),
+  finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'<img>'}],discovered:new Set([0]),foreshoreFound:new Set(['<script>']),
   fishCaught:{'<fish>':1},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,
   escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),
@@ -41,7 +41,7 @@ test('journal escapes discovered names and fish labels',()=>{
 test('completed bush exploration shows a completion message',()=>{
  let output='';
  const ctx={
-  spots:[{n:'Campervan'}],discovered:new Set([0]),foreshoreFound:new Set(),
+  finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan'}],discovered:new Set([0]),foreshoreFound:new Set(),
   fishCaught:{},jettyWalked:false,trainRides:0,buildObjects:[],
   cafeGames:0,cafeBest:0,escapeHtml:String,
   open:(title,body)=>{output=body},panel:{querySelectorAll(){return []}}
@@ -54,7 +54,7 @@ test('completed bush exploration shows a completion message',()=>{
 test('discovered landmark has a visit action; undiscovered landmark does not',()=>{
  let output='',buttons=[];
  const ctx={
-  spots:[{n:'Campervan',x:660,y:590},{n:'Hidden',x:900,y:900}],
+  finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan',x:660,y:590},{n:'Hidden',x:900,y:900}],
   discovered:new Set([0]),foreshoreFound:new Set(),fishCaught:{},
   jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
   escapeHtml:String,open:(title,body)=>{output=body},
@@ -72,7 +72,7 @@ test('visit action moves player and Aggie to a discovered landmark',()=>{
  const panel={style:{display:'block'},querySelectorAll(){return [button]}};
  const player={x:0,y:0},dog={x:0,y:0};
  const ctx={
-  spots:[{n:'Campervan',x:660,y:590}],discovered:new Set([0]),
+  finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan',x:660,y:590}],discovered:new Set([0]),
   foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
   open:(title,body)=>{output=body},panel,player,dog,scene:'cafe',
@@ -96,7 +96,7 @@ test('invalid landmark coordinates cannot trigger travel or saving',()=>{
  const button={dataset:{journalVisit:'0'},onclick:null};
  let transitions=0,saves=0;
  const ctx={
-  spots:[{n:'Invalid',x:NaN,y:590}],discovered:new Set([0]),
+  finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Invalid',x:NaN,y:590}],discovered:new Set([0]),
   foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
   open(){},panel:{querySelectorAll(){return [button]}},
@@ -109,4 +109,22 @@ test('invalid landmark coordinates cannot trigger travel or saving',()=>{
  assert.equal(saves,0);
  assert.equal(ctx.player.x,10);
  assert.equal(ctx.dog.x,20);
+});
+
+test('journal shows completed scavenging and hides names of uncollected finds',()=>{
+ let output='';
+ const ctx={
+  finds:[{n:'Fallen branch'},{n:'Secret tin'}],taken:new Set([0,1]),
+  spots:[],discovered:new Set(),foreshoreFound:new Set(),fishCaught:{},
+  jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
+  escapeHtml:String,open:(title,body)=>{output=body},
+  panel:{querySelectorAll(){return []}}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('Bush finds · 2 of 2 collected'));
+ assert.ok(output.includes('All bush finds collected.'));
+ ctx.taken=new Set([0]);
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('Undiscovered find'));
+ assert.ok(!output.includes('Secret tin'));
 });
