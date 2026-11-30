@@ -1,0 +1,38 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const html=fs.readFileSync(path.join(__dirname,'..','test-7-14.html'),'utf8');
+const a=html.indexOf('function journal(){'),b=html.indexOf('function nearVan()',a);
+assert.ok(a>=0&&b>a);
+const source=html.slice(a,b);
+test('journal displays all regions without changing saved data',()=>{
+ let output='',writes=0;
+ const ctx={
+  scene:'bush',spots:[{n:'Campervan'},{n:'Secret clearing'}],discovered:new Set([0]),
+  foreshoreFound:new Set(['Jetty']),fishCaught:{Bream:2},jettyWalked:true,trainRides:3,
+  buildObjects:[{id:1},{id:2,deleted:true}],cafeGames:4,cafeBest:2,
+  escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),
+  open:(title,body)=>{output=title+' '+body},
+  testStorage:{setItem(){writes++}}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ for(const expected of ['Bush property','Goose Café','Busselton coast','Campervan','Undiscovered location','Jetty','Bream ×2','Train rides: 3','Placed building objects: 1'])assert.ok(output.includes(expected),expected);
+ assert.equal(writes,0);
+});
+test('journal escapes discovered names and fish labels',()=>{
+ let output='';
+ const ctx={
+  spots:[{n:'<img>'}],discovered:new Set([0]),foreshoreFound:new Set(['<script>']),
+  fishCaught:{'<fish>':1},jettyWalked:false,trainRides:0,
+  buildObjects:[],cafeGames:0,cafeBest:0,
+  escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),
+  open:(title,body)=>{output=body}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('&lt;img>'));
+ assert.ok(output.includes('&lt;script>'));
+ assert.ok(output.includes('&lt;fish>'));
+ assert.ok(!output.includes('<script>'));
+});
