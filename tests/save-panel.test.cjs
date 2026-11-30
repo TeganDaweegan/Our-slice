@@ -26,3 +26,10 @@ test('building menu provides an explicit full-backup reminder', () => {
   const menu = html.slice(start, end < 0 ? undefined : end);
   assert.match(menu, /Save Game → Export ALL chapters and building history before major changes/);
 });
+
+test('complete recovery archives are clearly distinguished from importable chapter backups', () => {
+  assert.match(source, /complete recovery archive preserves every chapter and building history/);
+  assert.match(source, /cannot be imported with the chapter importer below/);
+  assert.match(source, /data&&data\.format==='our-slice-raw-recovery'/);
+  assert.match(source, /Nothing has been changed\. Use a chapter backup/);
+});
