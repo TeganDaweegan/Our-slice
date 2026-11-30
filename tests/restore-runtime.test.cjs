@@ -122,3 +122,23 @@ test('failure to write pre-restore safety copy aborts before chapter changes',()
   assert.deepEqual(Object.fromEntries(store),before);
   assert.equal(ctx.restoringChapter77,false);
 });
+
+test('failed chapter write restores original storage without reloading',()=>{
+  const before=original(),store=new Map(Object.entries(before));
+  let failed=false,reloads=0;
+  const ctx={
+    testStorage:{
+      getItem(k){return store.has(k)?store.get(k):null},
+      setItem(k,v){if(k==='our-slice-cafe-v1'&&!failed){failed=true;throw Error('temporary write failure')}store.set(k,String(v))},
+      removeItem(k){store.delete(k)}
+    },
+    BUILD_KEY:'our-slice-build-v1',ECON77_KEY:'our-slice-economy-77',
+    restoreName77:'Test',restoringChapter77:false,confirm(){return true},
+    location:{reload(){reloads++}},input:chapter()
+  };
+  assert.throws(()=>vm.runInNewContext(restoreSource+'\nrestoreSave(input)',ctx,{timeout:1000}),/Previous chapter data was restored/);
+  assert.deepEqual(Object.fromEntries([...store].filter(([k])=>k!=='our-slice-pre-restore-77')),before);
+  assert.ok(store.has('our-slice-pre-restore-77'));
+  assert.equal(reloads,0);
+  assert.equal(ctx.restoringChapter77,false);
+});
