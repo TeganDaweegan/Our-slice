@@ -80,3 +80,13 @@ test('legacy chapter without a building snapshot preserves stored buildings and 
   const block = restore.slice(restore.indexOf('if(Array.isArray(data.build)){'), restore.indexOf(';if(data.economy77)'));
   assert.match(block, /testStorage\.setItem\('our-slice-build-history-v1'/);
 });
+
+test('restore validates individual building records in both incoming and current data', () => {
+  const start = html.indexOf('function restoreSave(data){');
+  const end = html.indexOf('\nfunction backupPanel()', start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /data\.build\.some\(o=>!o\|\|typeof o!=='object'\|\|Array\.isArray\(o\)\)/);
+  assert.match(restore, /existingBuild\.some\(o=>!o\|\|typeof o!=='object'\|\|Array\.isArray\(o\)\)/);
+  assert.ok(restore.indexOf('data.build.some(o=>!o') < restore.indexOf('restoringChapter77=true'));
+  assert.ok(restore.indexOf('existingBuild.some(o=>!o') < restore.indexOf("testStorage.setItem('our-slice-pre-restore-77'"));
+});
