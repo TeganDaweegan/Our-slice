@@ -1,0 +1,28 @@
+name: Backup manifest contract tests
+
+on:
+  push:
+    branches:
+      - dev/export-restore-diagnostics
+  pull_request:
+    paths:
+      - 'test-7-14.html'
+      - 'tests/backup-manifest.test.cjs'
+      - '.github/workflows/backup-manifest.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run backup manifest contract tests
+        run: node --test tests/backup-manifest.test.cjs
