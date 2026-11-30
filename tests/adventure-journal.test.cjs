@@ -91,3 +91,22 @@ test('visit action moves player and Aggie to a discovered landmark',()=>{
  assert.equal(ctx.saved,true);
  assert.equal(message,'Visiting Campervan.');
 });
+
+test('invalid landmark coordinates cannot trigger travel or saving',()=>{
+ const button={dataset:{journalVisit:'0'},onclick:null};
+ let transitions=0,saves=0;
+ const ctx={
+  spots:[{n:'Invalid',x:NaN,y:590}],discovered:new Set([0]),
+  foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
+  buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
+  open(){},panel:{querySelectorAll(){return [button]}},
+  setScene(){transitions++},save(){saves++},player:{x:10,y:10},dog:{x:20,y:20},
+  hud(){},say(){}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ button.onclick();
+ assert.equal(transitions,0);
+ assert.equal(saves,0);
+ assert.equal(ctx.player.x,10);
+ assert.equal(ctx.dog.x,20);
+});
