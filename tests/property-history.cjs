@@ -71,6 +71,11 @@ const savedPosition = (page, { minX, maxX }) => page.waitForFunction(
 );
 
 async function tool(page, category, action) {
+  // Undo/redo leave the construction panel open; close it using its own control.
+  if (await page.locator('#panel').isVisible()) {
+    await tap(page, '#panel #close');
+    await page.locator('#panel').waitFor({ state: 'hidden' });
+  }
   await tap(page, '#build');
   await page.getByText(category, { exact: true }).tap();
   await tap(page, `[data-build-action="${action}"]`);
