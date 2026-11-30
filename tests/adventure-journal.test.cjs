@@ -65,3 +65,28 @@ test('discovered landmark has a visit action; undiscovered landmark does not',()
  assert.ok(output.includes('data-journal-visit="0"'));
  assert.ok(!output.includes('data-journal-visit="1"'));
 });
+
+test('visit action moves player and Aggie to a discovered landmark',()=>{
+ let output='',message='',hudCalls=0;
+ const button={dataset:{journalVisit:'0'},onclick:null};
+ const panel={style:{display:'block'},querySelectorAll(){return [button]}};
+ const player={x:0,y:0},dog={x:0,y:0};
+ const ctx={
+  spots:[{n:'Campervan',x:660,y:590}],discovered:new Set([0]),
+  foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
+  buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
+  open:(title,body)=>{output=body},panel,player,dog,scene:'cafe',
+  hud(){hudCalls++},say(s){message=s}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.equal(typeof button.onclick,'function');
+ button.onclick();
+ assert.equal(ctx.scene,'bush');
+ assert.equal(player.x,615);
+ assert.equal(player.y,545);
+ assert.equal(dog.x,639);
+ assert.equal(dog.y,560);
+ assert.equal(panel.style.display,'none');
+ assert.equal(hudCalls,1);
+ assert.equal(message,'Visiting Campervan.');
+});
