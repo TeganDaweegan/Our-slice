@@ -1,0 +1,20 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'test-7-14.html'), 'utf8');
+const start = html.indexOf('function backupPanel(){');
+const end = html.indexOf('\nfunction ', start + 1);
+assert.ok(start >= 0, 'save panel exists');
+const source = html.slice(start, end < 0 ? undefined : end);
+
+test('locate action is gated by active buildings, not deleted records', () => {
+  assert.match(source, /const activeBuilds=buildObjects\.filter\(o=>!o\.deleted\)/);
+  assert.match(source, /\$\{activeBuilds\.length\?'<button id="locate-build77">/);
+  assert.doesNotMatch(source, /\$\{buildObjects\.length\?'<button id="locate-build77">/);
+});
+
+test('chapter previews count active building objects only', () => {
+  assert.match(source, /a\.data\.build\.filter\(o=>o&&!o\.deleted\)\.length\+' active building objects'/);
+});
