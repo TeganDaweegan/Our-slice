@@ -10,6 +10,7 @@ const source=html.slice(a,b);
 test('journal displays all regions without changing saved data',()=>{
  let output='',writes=0;
  const ctx={
+  player:{x:0,y:0},
   scene:'bush',finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan'},{n:'Secret clearing'}],discovered:new Set([0]),
   foreshoreFound:new Set(['Jetty']),fishCaught:{Bream:2},jettyWalked:true,trainRides:3,
   buildObjects:[{id:1},{id:2,deleted:true}],cafeGames:4,cafeBest:2,
@@ -25,6 +26,7 @@ test('journal displays all regions without changing saved data',()=>{
 test('journal escapes discovered names and fish labels',()=>{
  let output='';
  const ctx={
+  player:{x:0,y:0},
   finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'<img>'}],discovered:new Set([0]),foreshoreFound:new Set(['<script>']),
   fishCaught:{'<fish>':1},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,
@@ -41,6 +43,7 @@ test('journal escapes discovered names and fish labels',()=>{
 test('completed bush exploration shows a completion message',()=>{
  let output='';
  const ctx={
+  player:{x:0,y:0},
   finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan'}],discovered:new Set([0]),foreshoreFound:new Set(),
   fishCaught:{},jettyWalked:false,trainRides:0,buildObjects:[],
   cafeGames:0,cafeBest:0,escapeHtml:String,
@@ -54,6 +57,7 @@ test('completed bush exploration shows a completion message',()=>{
 test('discovered landmark has a visit action; undiscovered landmark does not',()=>{
  let output='',buttons=[];
  const ctx={
+  player:{x:0,y:0},
   finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan',x:660,y:590},{n:'Hidden',x:900,y:900}],
   discovered:new Set([0]),foreshoreFound:new Set(),fishCaught:{},
   jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
@@ -72,6 +76,7 @@ test('visit action moves player and Aggie to a discovered landmark',()=>{
  const panel={style:{display:'block'},querySelectorAll(){return [button]}};
  const player={x:0,y:0},dog={x:0,y:0};
  const ctx={
+  player:{x:0,y:0},
   finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Campervan',x:660,y:590}],discovered:new Set([0]),
   foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
@@ -96,6 +101,7 @@ test('invalid landmark coordinates cannot trigger travel or saving',()=>{
  const button={dataset:{journalVisit:'0'},onclick:null};
  let transitions=0,saves=0;
  const ctx={
+  player:{x:0,y:0},
   finds:[{n:'Fallen branch'},{n:'Old tin'}],taken:new Set([0]),spots:[{n:'Invalid',x:NaN,y:590}],discovered:new Set([0]),
   foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
@@ -114,6 +120,7 @@ test('invalid landmark coordinates cannot trigger travel or saving',()=>{
 test('journal shows completed scavenging and hides names of uncollected finds',()=>{
  let output='';
  const ctx={
+  player:{x:0,y:0},
   finds:[{n:'Fallen branch'},{n:'Secret tin'}],taken:new Set([0,1]),
   spots:[],discovered:new Set(),foreshoreFound:new Set(),fishCaught:{},
   jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
@@ -132,6 +139,7 @@ test('journal shows completed scavenging and hides names of uncollected finds',(
 test('scavenger clue points toward the nearest landmark without revealing item name',()=>{
  let output='';
  const ctx={
+  player:{x:0,y:0},
   spots:[{n:'Campervan',x:100,y:100},{n:'Granite lookout',x:900,y:900}],
   discovered:new Set(),finds:[{n:'Hidden bottle',x:890,y:910}],
   taken:new Set(),foreshoreFound:new Set(),fishCaught:{},
@@ -145,4 +153,21 @@ test('scavenger clue points toward the nearest landmark without revealing item n
  ctx.taken.add(0);
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
  assert.ok(output.includes('You have collected everything currently hidden on the bush block.'));
+});
+
+test('scavenger clue follows the closest uncollected item as player moves',()=>{
+ let output='';
+ const ctx={
+  player:{x:100,y:100},spots:[{n:'Campervan',x:100,y:100},{n:'Granite lookout',x:900,y:900}],
+  finds:[{n:'Branch',x:120,y:110},{n:'Bottle',x:890,y:910}],
+  taken:new Set(),discovered:new Set(),foreshoreFound:new Set(),fishCaught:{},
+  jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
+  escapeHtml:String,open:(title,body)=>{output=body},
+  panel:{querySelectorAll(){return []}}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('Try searching around Campervan.'));
+ ctx.player={x:900,y:900};
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('Try searching around Granite lookout.'));
 });
