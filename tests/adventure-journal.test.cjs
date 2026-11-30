@@ -15,6 +15,7 @@ test('journal displays all regions without changing saved data',()=>{
   buildObjects:[{id:1},{id:2,deleted:true}],cafeGames:4,cafeBest:2,
   escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),
   open:(title,body)=>{output=title+' '+body},
+  panel:{querySelectorAll(){return []}},
   testStorage:{setItem(){writes++}}
  };
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
@@ -28,7 +29,7 @@ test('journal escapes discovered names and fish labels',()=>{
   fishCaught:{'<fish>':1},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,
   escapeHtml:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;'),
-  open:(title,body)=>{output=body}
+  open:(title,body)=>{output=body},panel:{querySelectorAll(){return []}}
  };
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
  assert.ok(output.includes('&lt;img>'));
@@ -48,4 +49,19 @@ test('completed bush exploration shows a completion message',()=>{
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
  assert.ok(output.includes('1 of 1 landmarks'));
  assert.ok(output.includes('All bush landmarks discovered.'));
+});
+
+test('discovered landmark has a visit action; undiscovered landmark does not',()=>{
+ let output='',buttons=[];
+ const ctx={
+  spots:[{n:'Campervan',x:660,y:590},{n:'Hidden',x:900,y:900}],
+  discovered:new Set([0]),foreshoreFound:new Set(),fishCaught:{},
+  jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
+  escapeHtml:String,open:(title,body)=>{output=body},
+  panel:{querySelectorAll(){return buttons}}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.equal((output.match(/data-journal-visit=/g)||[]).length,1);
+ assert.ok(output.includes('data-journal-visit="0"'));
+ assert.ok(!output.includes('data-journal-visit="1"'));
 });
