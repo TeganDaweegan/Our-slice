@@ -64,3 +64,24 @@ test('invalid JSON and non-array data are flagged without changing entries', () 
   assert.deepEqual(result.unreadableSections, ['our-slice-build-v1', 'our-slice-save-slots-v1']);
   assert.equal(JSON.stringify(entries), original);
 });
+
+test('deleted-only building records do not count as active buildings', () => {
+  const result = getManifest({
+    [prefix + 'our-slice-build-v1']: JSON.stringify([{id:1,deleted:true},{id:2,deleted:true}]),
+    [prefix + 'our-slice-save-slots-v1']: '[]'
+  });
+  assert.equal(result.hasBuild, false);
+  assert.equal(result.activeBuildCount, 0);
+  assert.equal(result.hasChapters, false);
+  assert.deepEqual(result.unreadableSections, []);
+});
+
+test('null and whitespace-only saved sections are not mistaken for valid empty arrays', () => {
+  const result = getManifest({
+    [prefix + 'our-slice-build-v1']: 'null',
+    [prefix + 'our-slice-save-slots-v1']: '  '
+  });
+  assert.equal(result.activeBuildCount, null);
+  assert.equal(result.chapterCount, null);
+  assert.deepEqual(result.unreadableSections, ['our-slice-build-v1', 'our-slice-save-slots-v1']);
+});
