@@ -15,10 +15,12 @@ const manifestSource = html.slice(start, end);
 const prefix = 'our-slice-preview-7-7::';
 
 function getManifest(entries) {
-  return vm.runInNewContext(
-    'const entries = input; ' + manifestSource + '\nJSON.parse(JSON.stringify(manifest))',
+  // Convert the VM result into host-realm objects before strict assertions.
+  const result = vm.runInNewContext(
+    'const entries = input; ' + manifestSource + '\nJSON.stringify(manifest)',
     { input: entries }, { timeout: 1000 }
   );
+  return JSON.parse(result);
 }
 
 test('missing build and chapter keys are flagged rather than treated as empty', () => {
