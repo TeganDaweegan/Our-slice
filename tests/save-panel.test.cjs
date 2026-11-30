@@ -101,3 +101,8 @@ test('malformed imported undo history is rejected rather than silently replaced'
   assert.ok(restore.indexOf("'buildHistory' in data") < restore.indexOf('restoringChapter77=true'));
   assert.match(restore, /JSON\.stringify\(data\.buildHistory\|\|\{undo:\[\],redo:\[\]\}\)/);
 });
+
+test('chapter load displays the actual restore failure reason',()=>{
+  assert.match(source, /Could not open this chapter: /);
+  assert.match(source, /e&&e\.message\?e\.message:'unknown restore error'/);
+});
