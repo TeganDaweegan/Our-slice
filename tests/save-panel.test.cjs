@@ -41,3 +41,13 @@ test('chapter importer validates backup format before asking to replace progress
   assert.ok(confirmIndex > invalidCheck, 'validation precedes destructive confirmation');
   assert.match(source, /This is not a compatible chapter backup\. Nothing has been changed/);
 });
+
+test('restore rejects malformed building and economy sections before setting restore state', () => {
+  const start = html.indexOf('function restoreSave(data){');
+  const end = html.indexOf('\nfunction backupPanel()', start);
+  assert.ok(start >= 0 && end > start);
+  const restore = html.slice(start, end);
+  assert.match(restore, /'build' in data&&!Array\.isArray\(data\.build\)/);
+  assert.match(restore, /'economy77' in data&&/);
+  assert.ok(restore.indexOf("throw Error('Invalid save:") < restore.indexOf('restoringChapter77=true'));
+});
