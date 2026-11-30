@@ -128,3 +128,21 @@ test('journal shows completed scavenging and hides names of uncollected finds',(
  assert.ok(output.includes('Undiscovered find'));
  assert.ok(!output.includes('Secret tin'));
 });
+
+test('scavenger clue points toward the nearest landmark without revealing item name',()=>{
+ let output='';
+ const ctx={
+  spots:[{n:'Campervan',x:100,y:100},{n:'Granite lookout',x:900,y:900}],
+  discovered:new Set(),finds:[{n:'Hidden bottle',x:890,y:910}],
+  taken:new Set(),foreshoreFound:new Set(),fishCaught:{},
+  jettyWalked:false,trainRides:0,buildObjects:[],cafeGames:0,cafeBest:0,
+  escapeHtml:String,open:(title,body)=>{output=body},
+  panel:{querySelectorAll(){return []}}
+ };
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('Try searching around Granite lookout.'));
+ assert.ok(!output.includes('Hidden bottle'));
+ ctx.taken.add(0);
+ vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
+ assert.ok(output.includes('You have collected everything currently hidden on the bush block.'));
+});
