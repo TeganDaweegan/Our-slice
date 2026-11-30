@@ -1,0 +1,77 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'test-7-14.html'), 'utf8');
+const start = html.indexOf('function restoreSave(data){');
+const end = html.indexOf('\nfunction backupPanel()', start);
+assert.ok(start >= 0 && end > start, 'restore function exists');
+const restoreSource = html.slice(start, end);
+
+const original = () => ({
+  'our-slice-build-v1': JSON.stringify([{id:'house',kind:'room'}]),
+  'our-slice-build-history-v1': JSON.stringify({undo:[{id:'before'}],redo:[]}),
+  'our-slice-bush-v2': '{"x":12}',
+  'our-slice-cafe-v1': '{"visited":true}',
+  'our-slice-foreshore-v1': '{"visited":true}',
+  'our-slice-economy-77': '{"money":754}'
+});
+const chapter = () => ({
+  format:'our-slice-backup',version:1,
+  bush:{x:50},cafe:{visited:true},foreshore:{visited:true},
+  build:[{id:'house',kind:'room'}],buildHistory:{undo:[],redo:[]},
+  economy77:{money:754}
+});
+
+function simulate(data, initial=original(), accept=true) {
+  const store = new Map(Object.entries(initial));
+  let writes=0, reloads=0, confirmations=0;
+  const storage={
+    getItem(key){return store.has(key)?store.get(key):null},
+    setItem(key,value){writes++;store.set(key,String(value))}
+  };
+  const ctx={
+    testStorage:storage,BUILD_KEY:'our-slice-build-v1',ECON77_KEY:'our-slice-economy-77',
+    restoreName77:'Test chapter',restoringChapter77:false,
+    confirm(){confirmations++;return accept},
+    location:{reload(){reloads++}}
+  };
+  vm.runInNewContext(restoreSource+'\nrestoreSave(input)',{...ctx,input:data},{timeout:1000});
+  return {store,writes,reloads,confirmations};
+}
+
+test('invalid chapter building records do not mutate existing storage',()=>{
+  const bad=chapter();bad.build=[null];
+  assert.throws(()=>simulate(bad),/Invalid save/);
+});
+
+test('invalid undo history does not mutate existing storage',()=>{
+  const bad=chapter();bad.buildHistory={undo:null,redo:[]};
+  assert.throws(()=>simulate(bad),/Invalid save/);
+});
+
+test('missing building snapshot cannot overwrite an existing house',()=>{
+  const bad=chapter();delete bad.build;
+  assert.throws(()=>simulate(bad),/older chapter has no building snapshot/);
+});
+
+test('rejected empty-property chapter leaves existing house intact',()=>{
+  const before=original();const bad=chapter();bad.build=[];
+  const result=simulate(bad,before,false);
+  assert.equal(result.writes,0);
+  assert.equal(result.reloads,0);
+  assert.equal(result.confirmations,1);
+  assert.equal(result.store.get('our-slice-build-v1'),before['our-slice-build-v1']);
+});
+
+test('valid chapter writes pre-restore snapshot before replacing progress',()=>{
+  const before=original();
+  const result=simulate(chapter(),before);
+  assert.equal(result.reloads,1);
+  const saved=JSON.parse(result.store.get('our-slice-pre-restore-77'));
+  assert.equal(saved.entries['our-slice-build-v1'],before['our-slice-build-v1']);
+  assert.equal(saved.entries['our-slice-economy-77'],before['our-slice-economy-77']);
+  assert.equal(JSON.parse(result.store.get('our-slice-build-v1'))[0].id,'house');
+});
