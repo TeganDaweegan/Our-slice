@@ -76,7 +76,7 @@ test('visit action moves player and Aggie to a discovered landmark',()=>{
   foreshoreFound:new Set(),fishCaught:{},jettyWalked:false,trainRides:0,
   buildObjects:[],cafeGames:0,cafeBest:0,escapeHtml:String,
   open:(title,body)=>{output=body},panel,player,dog,scene:'cafe',
-  hud(){hudCalls++},say(s){message=s}
+  hud(){hudCalls++},say(s){message=s},setScene(v){ctx.scene=v;panel.style.display='none'},save(){ctx.saved=true}
  };
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
  assert.equal(typeof button.onclick,'function');
@@ -88,5 +88,6 @@ test('visit action moves player and Aggie to a discovered landmark',()=>{
  assert.equal(dog.y,560);
  assert.equal(panel.style.display,'none');
  assert.equal(hudCalls,1);
+ assert.equal(ctx.saved,true);
  assert.equal(message,'Visiting Campervan.');
 });
