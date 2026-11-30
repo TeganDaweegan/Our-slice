@@ -102,3 +102,23 @@ test('legacy chapter without building snapshot preserves deleted records and und
   assert.equal(result.store.get('our-slice-build-v1'),before['our-slice-build-v1']);
   assert.equal(result.store.get('our-slice-build-history-v1'),before['our-slice-build-history-v1']);
 });
+
+test('failure to write pre-restore safety copy aborts before chapter changes',()=>{
+  const before=original();
+  const store=new Map(Object.entries(before));
+  const writes=[];
+  const ctx={
+    testStorage:{
+      getItem(k){return store.has(k)?store.get(k):null},
+      setItem(k,v){writes.push(k);if(k==='our-slice-pre-restore-77')throw Error('Storage quota exceeded');store.set(k,String(v))}
+    },
+    BUILD_KEY:'our-slice-build-v1',ECON77_KEY:'our-slice-economy-77',
+    restoreName77:'Test',restoringChapter77:false,confirm(){return true},
+    location:{reload(){throw Error('must not reload')}},
+    input:chapter()
+  };
+  assert.throws(()=>vm.runInNewContext(restoreSource+'\nrestoreSave(input)',ctx,{timeout:1000}),/Could not save the pre-restore safety copy/);
+  assert.deepEqual(writes,['our-slice-pre-restore-77']);
+  assert.deepEqual(Object.fromEntries(store),before);
+  assert.equal(ctx.restoringChapter77,false);
+});
