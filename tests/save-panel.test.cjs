@@ -33,3 +33,11 @@ test('complete recovery archives are clearly distinguished from importable chapt
   assert.match(source, /data&&data\.format==='our-slice-raw-recovery'/);
   assert.match(source, /Nothing has been changed\. Use a chapter backup/);
 });
+
+test('chapter importer validates backup format before asking to replace progress', () => {
+  const invalidCheck = source.indexOf("data.format!=='our-slice-backup'");
+  const confirmIndex = source.indexOf("if(!confirm('Bring back this backup?");
+  assert.ok(invalidCheck >= 0, 'importer rejects incompatible backup formats');
+  assert.ok(confirmIndex > invalidCheck, 'validation precedes destructive confirmation');
+  assert.match(source, /This is not a compatible chapter backup\. Nothing has been changed/);
+});
