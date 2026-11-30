@@ -59,3 +59,28 @@ test('does not fabricate missing sections or overwrite existing storage', () => 
   assert.deepEqual(result.data.manifest.unreadableSections, ['our-slice-build-v1', 'our-slice-save-slots-v1']);
   assert.equal(result.original.size, 0);
 });
+
+test('preserves deleted object history while reporting only active buildings', () => {
+  const objects = [{id:'room-a',deleted:true},{id:'chair-b',deleted:false}];
+  const result = runExport({
+    'our-slice-build-v1': JSON.stringify(objects),
+    'our-slice-save-slots-v1': '[]'
+  });
+  assert.deepEqual(JSON.parse(result.data.entries[prefix + 'our-slice-build-v1']), objects);
+  assert.equal(result.data.manifest.activeBuildCount, 1);
+  assert.equal(result.data.manifest.chapterCount, 0);
+});
+
+test('exports damaged sections unchanged and flags them in the manifest', () => {
+  const result = runExport({
+    'our-slice-build-v1': '{truncated',
+    'our-slice-save-slots-v1': 'null',
+    'our-slice-economy-77': '{"money":754}'
+  });
+  assert.equal(result.data.entries[prefix + 'our-slice-build-v1'], '{truncated');
+  assert.equal(result.data.entries[prefix + 'our-slice-save-slots-v1'], 'null');
+  assert.equal(result.data.entries[prefix + 'our-slice-economy-77'], '{"money":754}');
+  assert.equal(result.data.manifest.activeBuildCount, null);
+  assert.equal(result.data.manifest.chapterCount, null);
+  assert.deepEqual(result.data.manifest.unreadableSections, ['our-slice-build-v1','our-slice-save-slots-v1']);
+});
