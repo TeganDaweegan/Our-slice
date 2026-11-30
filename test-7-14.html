@@ -258,10 +258,11 @@ function sendProgress(){
 function handleProgressMessage(d){
  if(!d||d.type!=='progress-discoveries')return false;
  if(!Array.isArray(d.discovered)||!Array.isArray(d.foreshoreFound))return true;
- const valid=arr=>arr.filter(x=>typeof x==='string'&&x.length<100).slice(0,100);
+ const validBush=d.discovered.filter(x=>Number.isInteger(x)&&x>=0&&x<spots.length).slice(0,spots.length);
+ const validCoast=d.foreshoreFound.filter(x=>typeof x==='string'&&x.length<100).slice(0,100);
  let changed=false;
- for(const x of valid(d.discovered)){if(!discovered.has(x)){discovered.add(x);changed=true}}
- for(const x of valid(d.foreshoreFound)){if(!foreshoreFound.has(x)){foreshoreFound.add(x);changed=true}}
+ for(const x of validBush){if(!discovered.has(x)){discovered.add(x);changed=true}}
+ for(const x of validCoast){if(!foreshoreFound.has(x)){foreshoreFound.add(x);changed=true}}
  if(d.jettyWalked&&!jettyWalked){jettyWalked=true;changed=true}
  if(changed){save();cafeSave();hud();say('Shared discoveries updated.')}
  if(Date.now()-progressSentAt>1500)sendProgress();
