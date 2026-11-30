@@ -44,7 +44,7 @@ test('completed bush exploration shows a completion message',()=>{
   spots:[{n:'Campervan'}],discovered:new Set([0]),foreshoreFound:new Set(),
   fishCaught:{},jettyWalked:false,trainRides:0,buildObjects:[],
   cafeGames:0,cafeBest:0,escapeHtml:String,
-  open:(title,body)=>{output=body}
+  open:(title,body)=>{output=body},panel:{querySelectorAll(){return []}}
  };
  vm.runInNewContext(source+'\njournal()',ctx,{timeout:1000});
  assert.ok(output.includes('1 of 1 landmarks'));
