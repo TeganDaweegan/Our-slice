@@ -166,3 +166,22 @@ test('rollback failure warns of incomplete recovery and does not reload',()=>{
   assert.ok(store.has('our-slice-pre-restore-77'),'safety snapshot survives');
   assert.notEqual(store.get('our-slice-bush-v2'),before['our-slice-bush-v2'],'partial state is not falsely reported as recovered');
 });
+
+test('snapshot that cannot be read back prevents any chapter overwrite',()=>{
+  const before=original(),store=new Map(Object.entries(before));
+  const writes=[];
+  const ctx={
+    testStorage:{
+      getItem(k){if(k==='our-slice-pre-restore-77')return null;return store.has(k)?store.get(k):null},
+      setItem(k,v){writes.push(k);store.set(k,String(v))},
+      removeItem(k){store.delete(k)}
+    },
+    BUILD_KEY:'our-slice-build-v1',ECON77_KEY:'our-slice-economy-77',
+    restoreName77:'Test',restoringChapter77:false,confirm(){return true},
+    location:{reload(){throw Error('must not reload')}},input:chapter()
+  };
+  assert.throws(()=>vm.runInNewContext(restoreSource+'\nrestoreSave(input)',ctx,{timeout:1000}),/Could not save the pre-restore safety copy/);
+  assert.deepEqual(writes,['our-slice-pre-restore-77']);
+  for(const [key,value] of Object.entries(before))assert.equal(store.get(key),value);
+  assert.equal(ctx.restoringChapter77,false);
+});
