@@ -18,3 +18,11 @@ test('locate action is gated by active buildings, not deleted records', () => {
 test('chapter previews count active building objects only', () => {
   assert.match(source, /a\.data\.build\.filter\(o=>o&&!o\.deleted\)\.length\+' active building objects'/);
 });
+
+test('building menu provides an explicit full-backup reminder', () => {
+  const start = html.indexOf('function buildMenu(){');
+  const end = html.indexOf('\nfunction ', start + 1);
+  assert.ok(start >= 0, 'build menu exists');
+  const menu = html.slice(start, end < 0 ? undefined : end);
+  assert.match(menu, /Save Game → Export ALL chapters and building history before major changes/);
+});
