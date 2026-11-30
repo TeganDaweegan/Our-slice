@@ -106,3 +106,9 @@ test('chapter load displays the actual restore failure reason',()=>{
   assert.match(source, /Could not open this chapter: /);
   assert.match(source, /e&&e\.message\?e\.message:'unknown restore error'/);
 });
+
+test('chapter deletion reports storage errors instead of silently failing',()=>{
+  const deletion=source.slice(source.indexOf("panel.querySelectorAll('[data-delete]')"),source.indexOf("document.getElementById('export-backup')"));
+  assert.match(deletion, /try\{testStorage\.setItem\(SLOT_KEY,JSON\.stringify\(a\)\)/);
+  assert.match(deletion, /catch\(e\)\{say\('Could not delete this chapter/);
+});
