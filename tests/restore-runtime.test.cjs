@@ -75,3 +75,30 @@ test('valid chapter writes pre-restore snapshot before replacing progress',()=>{
   assert.equal(saved.entries['our-slice-economy-77'],before['our-slice-economy-77']);
   assert.equal(JSON.parse(result.store.get('our-slice-build-v1'))[0].id,'house');
 });
+
+test('corrupted current building JSON cannot be overwritten by a valid chapter',()=>{
+  const before=original();before['our-slice-build-v1']='{damaged';
+  const store=new Map(Object.entries(before));
+  let writes=0;
+  const ctx={
+    testStorage:{getItem(k){return store.has(k)?store.get(k):null},setItem(){writes++}},
+    BUILD_KEY:'our-slice-build-v1',ECON77_KEY:'our-slice-economy-77',
+    restoreName77:'Test',restoringChapter77:false,
+    confirm(){throw Error('should not confirm')},location:{reload(){throw Error('should not reload')}},
+    input:chapter()
+  };
+  assert.throws(()=>vm.runInNewContext(restoreSource+'\nrestoreSave(input)',ctx,{timeout:1000}),/Current building data could not be read/);
+  assert.equal(writes,0);
+  assert.equal(store.get('our-slice-build-v1'),'{damaged');
+  assert.equal(ctx.restoringChapter77,false);
+});
+
+test('legacy chapter without building snapshot preserves deleted records and undo history',()=>{
+  const before=original();
+  before['our-slice-build-v1']=JSON.stringify([{id:'old-room',deleted:true}]);
+  const old=chapter();delete old.build;delete old.buildHistory;
+  const result=simulate(old,before);
+  assert.equal(result.reloads,1);
+  assert.equal(result.store.get('our-slice-build-v1'),before['our-slice-build-v1']);
+  assert.equal(result.store.get('our-slice-build-history-v1'),before['our-slice-build-history-v1']);
+});
