@@ -13,6 +13,7 @@ on:
       - 'tests/preview-syntax.test.cjs'
       - 'tests/restore-runtime.test.cjs'
       - 'tests/adventure-journal.test.cjs'
+      - 'tests/scavenging-pickup.test.cjs'
       - '.github/workflows/backup-manifest.yml'
   workflow_dispatch:
 
@@ -30,4 +31,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run backup manifest contract tests
-        run: node --test tests/backup-manifest.test.cjs tests/full-backup-export.test.cjs tests/save-panel.test.cjs tests/preview-syntax.test.cjs tests/restore-runtime.test.cjs tests/adventure-journal.test.cjs
+        run: node --test tests/backup-manifest.test.cjs tests/full-backup-export.test.cjs tests/save-panel.test.cjs tests/preview-syntax.test.cjs tests/restore-runtime.test.cjs tests/adventure-journal.test.cjs tests/scavenging-pickup.test.cjs
