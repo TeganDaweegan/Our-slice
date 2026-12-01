@@ -383,7 +383,7 @@ function handleHousehold78(d){
  }
  if(d?.type==='household-action78'){
  if(netRole!=='host')return true;
- const g=gardenState78(),k=d.crop,p=g.plots.find(p=>p.bedId===d.bedId&&p.bedId);
+ const g=physicalPlots78(),k=d.crop,p=g.plots.find(p=>p.bedId===d.bedId&&p.bedId&&buildObjects.some(o=>!o.deleted&&o.kind==='crop-bed'&&o.id===p.bedId));
  if(d.action==='sell-timber'){
  if(typeof d.id!=='string'||d.id.length>100)return true;
  if(saleReceipts78.has(d.id)){netConn.send(saleReceipts78.get(d.id));return true}
@@ -454,9 +454,12 @@ function plotWater78(g,p,network){
  const bed=buildObjects.find(o=>o.id===p.bedId&&!o.deleted&&o.kind==='crop-bed');
  return !!bed&&network.reached.some(o=>o.kind==='water-pipe'&&Math.hypot(o.x-bed.x,o.y-bed.y)<=45);
 }
-function gardenTick78(dt){if(netConn?.open&&netRole==='guest')return;const g=gardenState78();g.elapsed+=dt;gardenCheckpoint78+=dt;if(gardenCheckpoint78>=30000){gardenCheckpoint78=0;saveEcon77()}while(g.elapsed>=3600000){g.elapsed-=3600000;g.day++;const network=irrigationNetwork78();for(const p of g.plots)if(plotWater78(g,p,network)&&p.crop&&crops78[p.crop])p.age=Math.min(crops78[p.crop].days,p.age+1);saveEcon77()}}
+function gardenTick78(dt){if(netConn?.open&&netRole==='guest')return;const g=physicalPlots78();g.elapsed+=dt;gardenCheckpoint78+=dt;if(gardenCheckpoint78>=30000){gardenCheckpoint78=0;saveEcon77()}while(g.elapsed>=3600000){g.elapsed-=3600000;g.day++;const network=irrigationNetwork78();for(const p of g.plots)if(plotWater78(g,p,network)&&p.crop&&crops78[p.crop])p.age=Math.min(crops78[p.crop].days,p.age+1);saveEcon77()}}
 function physicalPlots78(){
  const g=gardenState78();
+ if(netConn?.open&&netRole==='guest')return g;
+ const active=new Set(buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed').map(o=>o.id));
+ g.plots=g.plots.filter(p=>!p.bedId||active.has(p.bedId)||p.crop);
  for(const bed of buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed')){
   if(g.plots.some(p=>p.bedId===bed.id))continue;
   const existing=g.plots.find(p=>!p.bedId);
@@ -475,7 +478,7 @@ function householdWritable78(){if(netConn?.open&&netRole==='guest'){say('Shared 
 function gardenMenu78(){
  if(scene!=='bush'){say('Return to Our Slice to tend your garden.');return}
  const g=physicalPlots78();
- open('Kitchen garden','<p>Day '+(g.day+1)+' · One game day is 60 minutes of play.</p><p>Pump: '+(g.pump?'Connected':'Not connected')+'. Place a pump and pipe sections within 45 world pixels of each other and the bed. Crops grow only with connected irrigation and never die from lack of water.</p><button id="garden-pump">'+(g.pump?'Disconnect pump':'Connect pump')+'</button><button id="garden-add">Prepare a plot</button>'+g.plots.map((p,i)=>'<p><b>Plot '+(i+1)+'</b> · '+(plotWater78(g,p,irrigationNetwork78())?'Water connected':'Dry')+' · '+(p.crop?crops78[p.crop].name+' '+p.age+'/'+crops78[p.crop].days+' days':'Empty')+'</p><button data-pipe="'+i+'" '+(p.bedId?'disabled':'')+'>'+(p.piped?'Disconnect pipe':'Connect pipe')+'</button>'+(p.crop?'<button data-harvest="'+i+'" '+(p.age<crops78[p.crop].days?'disabled':'')+'>Harvest</button>':Object.keys(crops78).map(k=>'<button data-plant="'+i+':'+k+'" '+(!(g.seeds[k]>0)?'disabled':'')+'>'+crops78[k].name+' ('+(g.seeds[k]||0)+' seeds)</button>').join(''))).join(''));
+ open('Kitchen garden','<p>Day '+(g.day+1)+' · One game day is 60 minutes of play.</p><p>Pump: '+(g.pump?'Connected':'Not connected')+'. Place a pump and pipe sections within 45 world pixels of each other and the bed. Crops grow only with connected irrigation and never die from lack of water.</p><button id="garden-pump">'+(g.pump?'Disconnect pump':'Connect pump')+'</button><button id="garden-add">Prepare a plot</button>'+g.plots.map((p,i)=>p.bedId&&!buildObjects.some(o=>!o.deleted&&o.kind==='crop-bed'&&o.id===p.bedId)?'<p>Removed bed · restore the bed to recover its crop.</p>':'<p><b>Plot '+(i+1)+'</b> · '+(plotWater78(g,p,irrigationNetwork78())?'Water connected':'Dry')+' · '+(p.crop?crops78[p.crop].name+' '+p.age+'/'+crops78[p.crop].days+' days':'Empty')+'</p><button data-pipe="'+i+'" '+(p.bedId?'disabled':'')+'>'+(p.piped?'Disconnect pipe':'Connect pipe')+'</button>'+(p.crop?'<button data-harvest="'+i+'" '+(p.age<crops78[p.crop].days?'disabled':'')+'>Harvest</button>':Object.keys(crops78).map(k=>'<button data-plant="'+i+':'+k+'" '+(!(g.seeds[k]>0)?'disabled':'')+'>'+crops78[k].name+' ('+(g.seeds[k]||0)+' seeds)</button>').join(''))).join(''));
  const refresh=()=>{saveEcon77();gardenMenu78()};
  document.getElementById('garden-pump').onclick=()=>{if(netConn?.open&&netRole==='guest'){netConn.send({type:'household-action78',action:'pump',enabled:!g.pump});say('Pump request sent.');return}g.pump=!g.pump;refresh()};
  document.getElementById('garden-add').onclick=()=>{if(!householdWritable78())return;if(g.plots.length>=24){say('Maximum 24 plots.');return}g.plots.push({crop:null,age:0,piped:false});refresh()};
