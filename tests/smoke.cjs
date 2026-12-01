@@ -246,3 +246,211 @@ scenario('A failed chapter restore rolls back active progress and keeps autosavi
   await world(page, 880, 750);
   await savedPosition(page, { minX: 855, maxX: 890 });
 }, { [slots]: [savedChapter], [build]: [room] });
+
+scenario('Incomplete rollback retains the emergency snapshot in the full export', async page => {
+  await tap(page, '#backup');
+  page.once('dialog', dialog => dialog.accept('Current chapter'));
+  await tap(page, '#slot-create');
+  await message(page, 'Chapter saved');
+  const keys = [bush, cafe, shore, build, economy, history];
+  const before = await page.evaluate(({ keys, prefix }) =>
+    Object.fromEntries(keys.map(key => [key, localStorage.getItem(prefix + key)])),
+    { keys, prefix });
+  const chapters = await read(page, slots);
+  await page.evaluate(({ prefix, economy, bush }) => {
+    const original = Storage.prototype.setItem;
+    let restoring = false;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === prefix + economy) {
+        restoring = true;
+        throw new DOMException('Restore write failed', 'QuotaExceededError');
+      }
+      if (restoring && key === prefix + bush) {
+        Storage.prototype.setItem = original;
+        throw new DOMException('Rollback write failed', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  }, { prefix, economy, bush });
+  await confirmRestore(page);
+  await message(page, 'Storage rollback incomplete');
+  assert.deepEqual((await read(page, previous)).entries, before);
+  assert.deepEqual(await read(page, slots), chapters);
+  await page.getByText('Backup files and transfer', { exact: true }).tap();
+  const download = page.waitForEvent('download');
+  await tap(page, '#export-all-78');
+  const exported = JSON.parse(await readFile(await (await download).path()));
+  assert.equal(exported.format, 'our-slice-raw-recovery');
+  assert.deepEqual(JSON.parse(exported.entries[prefix + previous]).entries, before);
+  assert.deepEqual(JSON.parse(exported.entries[prefix + slots]), chapters);
+}, { [slots]: [savedChapter], [build]: [room], [previous]: { entries: {} } });
+
+scenario('Legacy backup without building or economy fields can be cancelled without losing progress', async page => {
+  await tap(page, '#backup');
+  await page.getByText('Backup files and transfer', { exact: true }).tap();
+  const legacy = { format: 'our-slice-backup', version: 1,
+    bush: savedChapter.data.bush, cafe: savedChapter.data.cafe, foreshore: {} };
+  await page.locator('#import-backup').setInputFiles({
+    name: 'legacy-backup.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  });
+  const keys = [bush, cafe, shore, build, economy, history, previous, slots];
+  const before = await Promise.all(keys.map(key => read(page, key)));
+  const prompts = [];
+  const handle = async dialog => {
+    prompts.push(dialog.message());
+    if (prompts.length === 1) await dialog.accept();
+    else await dialog.dismiss();
+  };
+  page.on('dialog', handle);
+  try {
+    await tap(page, '#restore-backup');
+    await page.waitForFunction(() => document.querySelector('#restore-backup') !== null);
+    await assert.doesNotReject(async () => {
+      for (let i = 0; i < 50 && prompts.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 100));
+      assert.equal(prompts.length, 2);
+    });
+    assert.match(prompts[1], /no placed buildings/);
+    assert.deepEqual(await Promise.all(keys.map(key => read(page, key))), before);
+    await page.reload();
+    assert.deepEqual(await read(page, build), [room]);
+    assert.equal((await read(page, economy)).money, 93);
+    assert.deepEqual(await read(page, slots), [savedChapter]);
+  } finally { page.off('dialog', handle); }
+}, { [slots]: [savedChapter], [build]: [room] });
+
+scenario('Accepted legacy import preserves economy and allows recovery from the original chapter', async page => {
+  await tap(page, '#backup');
+  page.once('dialog', dialog => dialog.accept('Original progress'));
+  await tap(page, '#slot-create');
+  await message(page, 'Chapter saved');
+  const chapters = await read(page, slots);
+  const original = chapters[0].data;
+  // Legacy imports leave the persisted economy untouched; chapter capture adds defaults in memory.
+  const originalRawEconomy = await read(page, economy);
+  assert.equal(originalRawEconomy.money, original.economy77.money);
+  assert.equal(originalRawEconomy.toolbelt.hammer, original.economy77.toolbelt.hammer);
+  assert.equal(originalRawEconomy.panels.door, original.economy77.panels.door);
+  await page.getByText('Backup files and transfer', { exact: true }).tap();
+  const legacy = { format: 'our-slice-backup', version: 1,
+    bush: savedChapter.data.bush, cafe: savedChapter.data.cafe, foreshore: {} };
+  await page.locator('#import-backup').setInputFiles({
+    name: 'legacy-backup.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  });
+  const prompts = [];
+  const accept = async dialog => { prompts.push(dialog.message()); await dialog.accept(); };
+  page.on('dialog', accept);
+  try {
+    await tap(page, '#restore-backup');
+    await message(page, 'Loaded Imported backup');
+  } finally { page.off('dialog', accept); }
+  assert.equal(prompts.length, 2);
+  assert.match(prompts[1], /no placed buildings/);
+  assert.deepEqual((await read(page, bush)).inventory, legacy.bush.inventory);
+  assert.deepEqual(await read(page, economy), originalRawEconomy);
+  assert.deepEqual(await read(page, build), []);
+  assert.deepEqual(await read(page, history), { undo: [], redo: [] });
+  assert.deepEqual(await read(page, slots), chapters);
+  const snapshot = (await read(page, previous)).entries;
+  assert.deepEqual(JSON.parse(snapshot[build]), original.build);
+  assert.deepEqual(JSON.parse(snapshot[economy]), originalRawEconomy);
+  await page.reload();
+  await tap(page, '#backup');
+  page.once('dialog', dialog => dialog.accept());
+  await tap(page, '[data-load="0"]');
+  await message(page, 'Loaded Original progress');
+  await page.reload();
+  assert.deepEqual((await read(page, bush)).inventory, original.bush.inventory);
+  assert.deepEqual((await read(page, bush)).stored, original.bush.stored);
+  assert.deepEqual(await read(page, economy), original.economy77);
+  assert.deepEqual(await read(page, build), original.build);
+  assert.deepEqual(await read(page, slots), chapters);
+}, { [slots]: [savedChapter], [build]: [room] });
+
+scenario('Room windows persist across reload and undo/redo', async page => {
+  await placeRoom(page);
+  await tool(page, 'Structures', 'window');
+  await world(page, 980, 680);
+  await message(page, 'Window added');
+  const [withWindow] = await read(page, build);
+  assert.equal(withWindow.openings.length, 1);
+  assert.equal(withWindow.openings[0].side, 'top');
+  await page.reload();
+  assert.deepEqual(await read(page, build), [withWindow]);
+  await tool(page, 'Utilities', 'undo');
+  assert.equal(((await read(page, build))[0].openings || []).length, 0);
+  await page.reload();
+  await tool(page, 'Utilities', 'redo');
+  assert.deepEqual((await read(page, build))[0].openings, withWindow.openings);
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0].openings, withWindow.openings);
+});
+
+
+scenario('Removing a window preserves the door and persists through undo and redo', async page => {
+  await placeRoom(page);
+  await tool(page, 'Structures', 'door');
+  await world(page, 900, 750);
+  await message(page, 'Door added');
+  await tool(page, 'Structures', 'window');
+  await world(page, 980, 680);
+  await message(page, 'Window added');
+  const [original] = await read(page, build);
+  assert.equal(original.openings.length, 2);
+  await tool(page, 'Utilities', 'remove-opening');
+  await world(page, 980, 680);
+  await message(page, 'Opening removed');
+  const [removed] = await read(page, build);
+  assert.deepEqual(removed.openings, original.openings.filter(o => o.side === 'left'));
+  await page.reload();
+  assert.deepEqual(await read(page, build), [removed]);
+  await tool(page, 'Utilities', 'undo');
+  assert.deepEqual((await read(page, build))[0].openings, original.openings);
+  await page.reload();
+  await tool(page, 'Utilities', 'redo');
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0].openings, removed.openings);
+});
+
+scenario('Farm gate blocks movement when closed and persists when opened', async page => {
+  await world(page, 940, 750);
+  await savedPosition(page, { minX: 875, maxX: 901 });
+  await page.waitForTimeout(500);
+  const stopped = (await read(page, bush)).player;
+  assert.ok(stopped.x <= 900);
+  await tap(page, '#explore');
+  await message(page, 'Gate opened');
+  assert.equal((await read(page, build))[0].gateOpen, true);
+  await page.reload();
+  assert.equal((await read(page, build))[0].gateOpen, true);
+  await world(page, 940, 750, (await read(page, bush)).player);
+  await savedPosition(page, { minX: 925, maxX: 950 });
+  await tap(page, '#explore');
+  await message(page, 'Gate closed');
+  await page.reload();
+  assert.equal((await read(page, build))[0].gateOpen, false);
+}, { [build]: [{ id: 'test-gate', kind: 'wire-gate', x: 900, y: 750, rotation: 90, at: 1 }] });
+
+scenario('Vegetable bed planting watering and harvest survive reload', async page => {
+  await tap(page, '#explore');
+  await message(page, 'Carrot seeds planted');
+  assert.equal((await read(page, build))[0].crop, 'carrot');
+  await page.reload();
+  await tap(page, '#explore');
+  await message(page, 'Carrots watered');
+  const watered = (await read(page, build))[0];
+  assert.ok(Number.isFinite(watered.wateredAt));
+  await page.reload();
+  assert.deepEqual((await read(page, build))[0], watered);
+  await tap(page, '#explore');
+  await message(page, 'Carrots growing');
+  await page.evaluate(() => { const now = Date.now.bind(Date); Date.now = () => now() + 61000; });
+  await tap(page, '#explore');
+  await message(page, 'Harvested one carrot');
+  assert.equal((await read(page, bush)).inventory.Carrot, 1);
+  await page.reload();
+  assert.equal((await read(page, bush)).inventory.Carrot, 1);
+  assert.equal((await read(page, build))[0].crop, undefined);
+  assert.equal((await read(page, build))[0].wateredAt, undefined);
+}, { [build]: [{ id: 'test-crop', kind: 'crop-bed', x: 860, y: 750, at: 1 }] });
