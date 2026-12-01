@@ -934,6 +934,8 @@ function drawDecorations(){
  const crop=cropCatalog()[o.crop];if(crop){
  const progress=Math.min(1,Math.max(0,(o.growthMs||0)/crop.growthMs));
  const ripe=progress>=1;
+ ctx.fillStyle='#594b3a';ctx.fillRect(-20,13,40,3);
+ ctx.fillStyle=ripe?'#e8c88a':network.beds.has(o.id)?'#83a955':'#b5a18b';ctx.fillRect(-20,13,40*progress,3);
  for(const x of [-12,0,12]){
  if(progress<0.15&&!ripe){ctx.fillStyle='#c4a475';ctx.fillRect(x-1,-2,2,2);continue}
  const h=ripe?12:progress<0.45?4:8;
