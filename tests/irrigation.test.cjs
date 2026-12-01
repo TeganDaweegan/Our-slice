@@ -34,3 +34,16 @@ test('growth is capped and restore guard prevents writes',()=>{
  assert.equal(f.ctx.buildObjects[2].growthMs,60000);
  const before=f.saves;f.ctx.restoringChapter77=true;f.tick();assert.equal(f.saves,before);
 });
+
+test('saved growth survives reload with bounded offline catch-up',()=>{
+ const f=fixture();f.tick();f.tick();const saved=JSON.stringify(f.ctx.buildObjects);
+ const g=fixture();g.ctx.buildObjects=JSON.parse(saved);
+ g.tick(86400000);
+ assert.equal(g.ctx.buildObjects[2].growthMs,6000);
+ assert.equal(g.ctx.buildObjects[3].growthMs,0);
+});
+test('deleted pump stops supply throughout a branching network',()=>{
+ const f=fixture();f.ctx.buildObjects.push({id:'branch',kind:'water-pipe',x:140,y:140,at:1},{id:'branch-bed',kind:'crop-bed',x:180,y:140,at:1});
+ assert.deepEqual(f.wet().sort(),['bed','branch-bed']);
+ f.ctx.buildObjects[0].deleted=true;assert.deepEqual(f.wet(),[]);
+});
