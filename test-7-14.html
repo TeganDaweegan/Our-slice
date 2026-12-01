@@ -629,8 +629,11 @@ function placeDecoration(x,y){
   }
   if(!best){say('Tap closer to an item.');return true}
   if(buildMode.action==='remove'){
-   recordBuildChange(best,{...best,at:Date.now(),deleted:true});
-   buildMode=null;saveBuild();sendBuildSync();say('Item removed.');return true;
+   if(best.kind==='crop-bed'&&(best.crop||best.pendingCropAward)){say('Harvest this bed before removing it.');return true}
+   const i=buildObjects.indexOf(best),next={...best,at:Math.max(Date.now(),best.at+1),deleted:true};
+   buildObjects[i]=next;
+   if(saveBuild()===false){buildObjects[i]=best;say('Item removal could not be saved. Try again.');return true}
+   recordBuildChange(best,next);buildMode=null;sendBuildSync();say('Item removed.');return true;
   }
   if(best.kind==='room'){say('Choose furniture, not a room.');return true}
   if(buildMode.action==='copy'){
