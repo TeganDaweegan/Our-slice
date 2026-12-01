@@ -564,13 +564,13 @@ function buildMenu(){
  ['Utilities',[['move','Move furniture'],['copy','Duplicate furniture'],['move-room','Move a whole room'],['rotate','Rotate furniture 90°'],['undo','Undo ('+buildHistory.length+' available)'],['redo','Redo ('+buildRedo.length+' available)'],['remove','Remove item or room'],['remove-opening','Remove door or window']]]
  ];
  const rows=categories.map(([name,items],i)=>'<details '+(i===0?'open':'')+'><summary style="padding:12px;font-weight:bold">'+name+'</summary>'+items.map(([id,label])=>'<button data-build-action="'+id+'">'+label+'</button>').join('')+'</details>').join('');
- open('Build / Decorate','<p>Choose a category. For rooms, tap one corner then the opposite corner. Rooms snap to a finer 20-pixel grid. The first corner stays marked while you choose the second. Furniture placement remains free.</p>'+rows+'<small>Up to 400 objects; changes save locally and sync with your partner when connected.</small><p class="story-note">Tip: Save Game → Export ALL chapters and building history before major changes.</p>');
+ open('Build / Decorate','<p>Choose a category. For rooms, tap one corner then the opposite corner. Rooms snap to a finer 20-pixel grid. The first corner stays marked while you choose the second. Furniture placement remains free.</p>'+rows+'<small>Up to 1,000 objects; changes save locally and sync with your partner when connected.</small><p class="story-note">Tip: Save Game → Export ALL chapters and building history before major changes.</p>');
  panel.querySelectorAll('[data-build-action]').forEach(b=>b.onclick=()=>{
  const kind=b.dataset.buildAction;
  if(kind==='undo'||kind==='redo'){undoBuild(kind==='redo');buildMenu();return}
  if(kind.startsWith('panel-')){buildMode={kind};panel.style.display='none';say('Tap to place a purchased 1m panel.');return}
  if(['remove','remove-opening','move','copy','move-room','rotate','door','window','material','floor'].includes(kind)){buildMode={action:kind};panel.style.display='none';say(kind==='remove'?'Tap furniture or inside a room to remove it.':kind==='remove-opening'?'Tap near a door or window to remove it.':kind==='move'?'Tap the furniture you want to move.':kind==='copy'?'Tap the furniture you want to duplicate.':kind==='move-room'?'Tap inside the room you want to move.':kind==='rotate'?'Tap furniture to rotate it 90 degrees.':kind==='material'||kind==='floor'?'Tap a room to change its '+(kind==='material'?'walls.':'floor.'):'Tap near the wall where you want a '+kind+'.');return}
- if(buildObjects.filter(o=>!o.deleted).length>=400){say('Property limit of 400 objects reached.');return}
+ if(buildObjects.filter(o=>!o.deleted).length>=1000){say('Property limit of 1,000 objects reached.');return}
  buildMode={kind};panel.style.display='none';say(kind==='room'?'Tap the first corner of your room.':'Tap to place your item.');
  });
 }
@@ -608,7 +608,7 @@ function placeDecoration(x,y){
    const source=buildObjects.find(o=>o.id===buildMode.selected&&!o.deleted);
    if(!source||source.kind==='room'||source.kind.startsWith('panel-')){buildMode=null;say('That furniture is no longer available.');return true}
    if(source.kind==='crop-bed'&&(source.crop||source.pendingCropAward)){buildMode=null;say('Harvest this bed before duplicating it.');return true}
-   if(buildObjects.filter(o=>!o.deleted).length>=400){say('Property limit of 400 objects reached.');return true}
+   if(buildObjects.filter(o=>!o.deleted).length>=1000){say('Property limit of 1,000 objects reached.');return true}
    if(x<90||x>W-90||y<90||y>H-90||Math.hypot(x-660,y-590)<100){say('Choose an open space away from the van and map edge.');return true}
    const item={...source,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),x:Math.round(x),y:Math.round(y),at:Date.now()};
    if(source.kind==='crop-bed'){for(const key of ['crop','growthMs','growthCheckedAt','irrigated','wateredAt','pendingCropAward','plantReceipts'])delete item[key]}
@@ -660,7 +660,7 @@ function placeDecoration(x,y){
   const t=buildMode.kind.slice(6),px=Math.round(x/40)*40,py=Math.round(y/40)*40;
   if(!econ77.panels[t]){say('Buy this panel at Bunnings first.');buildMode=null;return true}
   if(px<40||py<40||px>W-80||py>H-80){say('Choose a position inside the property.');return true}
-  if(buildObjects.filter(o=>!o.deleted).length>=400){say('Property limit of 400 objects reached.');return true}
+  if(buildObjects.filter(o=>!o.deleted).length>=1000){say('Property limit of 1,000 objects reached.');return true}
   if(buildObjects.some(o=>!o.deleted&&o.kind===buildMode.kind&&o.x===px&&o.y===py)){say('That panel is already there.');return true}
   if(t!=='floor'&&econ77.toolbelt.hammer<=0){say('Your hammer has worn out. Buy a replacement.');return true}
   const o={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind:buildMode.kind,x:px,y:py,at:Date.now()};
@@ -676,7 +676,7 @@ function placeDecoration(x,y){
   if(!buildMode.corner){buildMode.corner=p;say('First corner marked. Tap the opposite corner.');return true}
   const a=buildMode.corner,left=Math.min(a.x,p.x),top=Math.min(a.y,p.y),w=Math.abs(a.x-p.x),h=Math.abs(a.y-p.y);
   if(w<40||h<40||left<40||top<40||left+w>W-40||top+h>H-40||Math.hypot(left+w/2-660,top+h/2-590)<110){say('Choose a room at least one grid square wide, inside the property and away from the van.');return true}
-  if(buildObjects.filter(o=>!o.deleted).length>=400){say('Property limit of 400 objects reached.');return true}
+  if(buildObjects.filter(o=>!o.deleted).length>=1000){say('Property limit of 1,000 objects reached.');return true}
   if(buildObjects.some(o=>!o.deleted&&o.kind==='room'&&left<o.x+o.w&&left+w>o.x&&top<o.y+o.h&&top+h>o.y)){say('That room overlaps an existing room. Choose a different area.');return true}
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   buildObjects.push({id,kind:'room',x:left,y:top,w,h,at:Date.now()});
@@ -684,7 +684,7 @@ function placeDecoration(x,y){
   recordBuild(id,true);buildMode=null;sendBuildSync();say('Room placed. Open Build / Decorate to add more.');return true;
  }
  if(x<90||x>W-90||y<90||y>H-90||Math.hypot(x-660,y-590)<100){say('Choose an open space away from the van and map edge.');return true}
- if(buildObjects.filter(o=>!o.deleted).length>=400){say('Property limit of 400 objects reached.');return true}
+ if(buildObjects.filter(o=>!o.deleted).length>=1000){say('Property limit of 1,000 objects reached.');return true}
  const kind=buildMode.kind;
  buildObjects.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind,x:Math.round(x),y:Math.round(y),at:Date.now()});
  if(saveBuild()===false){buildObjects.pop();say('Placement could not be saved. Try again.');return true}
