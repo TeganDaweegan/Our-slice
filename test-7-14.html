@@ -725,6 +725,11 @@ function cropCatalog(){
  const day=60*60*1000;
  return {carrot:{item:'Carrot',seed:'Carrot seeds',days:10,growthMs:10*day,price:2},radish:{item:'Radish',seed:'Radish seeds',days:4,growthMs:4*day,price:2},lettuce:{item:'Lettuce',seed:'Lettuce seeds',days:6,growthMs:6*day,price:3}};
 }
+function cropStatus(bed,wet){
+ const crop=cropCatalog()[bed.crop];
+ const days=Math.max(1,Math.ceil((crop.growthMs-(bed.growthMs||0))/(crop.growthMs/crop.days)));
+ return crop.item+(wet?' growing: ':' — Growth paused: connect irrigation. ')+days+(days===1?' day remaining.':' days remaining.');
+}
 function irrigationNetwork(){
  const active=buildObjects.filter(o=>!o.deleted);
  const pipes=active.filter(o=>o.kind==='water-pipe');
@@ -753,7 +758,7 @@ function tendNearbyCrop(){
  if(!bed)return false;
  if(netConn&&netConn.open&&netRole==='guest'&&cropCatalog()[bed.crop]){
   const crop=cropCatalog()[bed.crop];
-  if((bed.growthMs||0)<crop.growthMs){say(bed.irrigated?crop.item+' growing: '+Math.ceil((crop.growthMs-(bed.growthMs||0))/3600000)+' days remaining.':'Growth paused: connect irrigation.');return true}
+  if((bed.growthMs||0)<crop.growthMs){say(cropStatus(bed,bed.irrigated));return true}
   if(pocketSpace77(crop.item)<1){say('Pockets full. Unload at the HiAce.');return true}
   netConn.send({type:'crop-tend',id:bed.id,expectedAt:bed.at,planted:true});say('Garden request sent.');return true
  }
@@ -790,7 +795,7 @@ function tendNearbyCrop(){
  buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=bed;inventory[crop.item]=previous;if(save()===false)say('Harvest rollback could not be saved. Export a recovery backup.');else say('Harvest cancelled: garden could not be saved.');hud();return true}
  sendBuildSync();hud();say('Harvested '+crop.item+'.');return true;
- }else{say(wet?crop.item+' growing: '+Math.ceil((crop.growthMs-(bed.growthMs||0))/3600000)+' days remaining.':'Growth paused: connect irrigation.');return true}
+ }else{say(cropStatus(bed,wet));return true}
 }
 function toggleNearbyGate(){
  if(scene!=='bush'||buildMode)return false;
