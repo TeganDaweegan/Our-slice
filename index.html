@@ -352,7 +352,23 @@ function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,10-poc
 const crops78={carrot:{name:'Carrot',days:10},radish:{name:'Radish',days:4},lettuce:{name:'Lettuce',days:6}};
 function gardenState78(){if(!econ77.garden||typeof econ77.garden!=='object')econ77.garden={day:0,elapsed:0,plots:[],seeds:{},pump:false};return econ77.garden}
 let gardenCheckpoint78=0;
-function gardenTick78(dt){const g=gardenState78();g.elapsed+=dt;gardenCheckpoint78+=dt;if(gardenCheckpoint78>=30000){gardenCheckpoint78=0;saveEcon77()}while(g.elapsed>=3600000){g.elapsed-=3600000;g.day++;for(const p of g.plots)if(g.pump&&p.piped&&p.crop&&crops78[p.crop])p.age=Math.min(crops78[p.crop].days,p.age+1);saveEcon77()}}
+function irrigationNetwork78(){
+ const objects=buildObjects.filter(o=>!o.deleted);
+ const pipes=objects.filter(o=>o.kind==='water-pipe');
+ const reached=objects.filter(o=>o.kind==='water-pump');
+ const connected=new Set(reached.map(o=>o.id));
+ for(let i=0;i<reached.length;i++)for(const p of pipes){
+  if(!connected.has(p.id)&&Math.hypot(p.x-reached[i].x,p.y-reached[i].y)<=45){connected.add(p.id);reached.push(p)}
+ }
+ return {reached,connected};
+}
+function plotWater78(g,p,network){
+ if(!g.pump)return false;
+ if(!p.bedId)return !!p.piped;
+ const bed=buildObjects.find(o=>o.id===p.bedId&&!o.deleted&&o.kind==='crop-bed');
+ return !!bed&&network.reached.some(o=>o.kind==='water-pipe'&&Math.hypot(o.x-bed.x,o.y-bed.y)<=45);
+}
+function gardenTick78(dt){const g=gardenState78();g.elapsed+=dt;gardenCheckpoint78+=dt;if(gardenCheckpoint78>=30000){gardenCheckpoint78=0;saveEcon77()}while(g.elapsed>=3600000){g.elapsed-=3600000;g.day++;const network=irrigationNetwork78();for(const p of g.plots)if(plotWater78(g,p,network)&&p.crop&&crops78[p.crop])p.age=Math.min(crops78[p.crop].days,p.age+1);saveEcon77()}}
 function physicalPlots78(){
  const g=gardenState78();
  for(const bed of buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed')){
@@ -372,7 +388,7 @@ function tendNearbyCrop78(){
 function gardenMenu78(){
  if(scene!=='bush'){say('Return to Our Slice to tend your garden.');return}
  const g=physicalPlots78();
- open('Kitchen garden','<p>Day '+(g.day+1)+' · One game day is 60 minutes of play.</p><p>Pump: '+(g.pump?'Connected':'Not connected')+'. Crops grow only with connected irrigation and never die from lack of water.</p><button id="garden-pump">'+(g.pump?'Disconnect pump':'Connect pump')+'</button><button id="garden-add">Prepare a plot</button>'+g.plots.map((p,i)=>'<p><b>Plot '+(i+1)+'</b> · '+(p.piped?'Pipe connected':'Dry')+' · '+(p.crop?crops78[p.crop].name+' '+p.age+'/'+crops78[p.crop].days+' days':'Empty')+'</p><button data-pipe="'+i+'">'+(p.piped?'Disconnect pipe':'Connect pipe')+'</button>'+(p.crop?'<button data-harvest="'+i+'" '+(p.age<crops78[p.crop].days?'disabled':'')+'>Harvest</button>':Object.keys(crops78).map(k=>'<button data-plant="'+i+':'+k+'" '+(!(g.seeds[k]>0)?'disabled':'')+'>'+crops78[k].name+' ('+(g.seeds[k]||0)+' seeds)</button>').join(''))).join(''));
+ open('Kitchen garden','<p>Day '+(g.day+1)+' · One game day is 60 minutes of play.</p><p>Pump: '+(g.pump?'Connected':'Not connected')+'. Place a pump and pipe sections within 45 world pixels of each other and the bed. Crops grow only with connected irrigation and never die from lack of water.</p><button id="garden-pump">'+(g.pump?'Disconnect pump':'Connect pump')+'</button><button id="garden-add">Prepare a plot</button>'+g.plots.map((p,i)=>'<p><b>Plot '+(i+1)+'</b> · '+(plotWater78(g,p,irrigationNetwork78())?'Water connected':'Dry')+' · '+(p.crop?crops78[p.crop].name+' '+p.age+'/'+crops78[p.crop].days+' days':'Empty')+'</p><button data-pipe="'+i+'" '+(p.bedId?'disabled':'')+'>'+(p.piped?'Disconnect pipe':'Connect pipe')+'</button>'+(p.crop?'<button data-harvest="'+i+'" '+(p.age<crops78[p.crop].days?'disabled':'')+'>Harvest</button>':Object.keys(crops78).map(k=>'<button data-plant="'+i+':'+k+'" '+(!(g.seeds[k]>0)?'disabled':'')+'>'+crops78[k].name+' ('+(g.seeds[k]||0)+' seeds)</button>').join(''))).join(''));
  const refresh=()=>{saveEcon77();gardenMenu78()};
  document.getElementById('garden-pump').onclick=()=>{g.pump=!g.pump;refresh()};
  document.getElementById('garden-add').onclick=()=>{if(g.plots.length>=24){say('Maximum 24 plots.');return}g.plots.push({crop:null,age:0,piped:false});refresh()};
@@ -422,6 +438,8 @@ const buildCatalog=[
  {id:'bench',name:'Timber bench',color:'#866142',cost:0},
  {id:'garden',name:'Native garden bed',color:'#647d42',cost:0},
  {id:'crop-bed',name:'Vegetable garden bed',color:'#806044',cost:0},
+ {id:'water-pump',name:'Irrigation pump',color:'#567d8a',cost:0},
+ {id:'water-pipe',name:'Irrigation pipe',color:'#659bb0',cost:0},
  {id:'firepit',name:'Stone fire pit',color:'#776c60',cost:0},
  {id:'table',name:'Picnic table',color:'#a4764e',cost:0},
  {id:'lantern',name:'Garden lantern',color:'#e5c96b',cost:0},
@@ -488,7 +506,7 @@ function buildMenu(){
  ['Structures',[['room','Draw a rectangular room'],['door','Add a door to a room'],['window','Add a window to a room'],['material','Change wall material'],['floor','Change floor finish']]],
  ['Furniture',buildCatalog.filter(c=>['bench','table','chair','sign'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Landscaping',buildCatalog.filter(c=>['firepit','lantern','wire-fence','wire-gate'].includes(c.id)).map(c=>[c.id,c.name])],
- ['Gardening',buildCatalog.filter(c=>['garden','planter','crop-bed'].includes(c.id)).map(c=>[c.id,c.name])],
+ ['Gardening',buildCatalog.filter(c=>['garden','planter','crop-bed','water-pump','water-pipe'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Utilities',[['move','Move furniture'],['rotate','Rotate furniture 90°'],['undo','Undo ('+buildHistory.length+' available)'],['redo','Redo ('+buildRedo.length+' available)'],['remove','Remove item or room'],['remove-opening','Remove door or window']]]
  ];
  const rows=categories.map(([name,items],i)=>'<details '+(i===0?'open':'')+'><summary style="padding:12px;font-weight:bold">'+name+'</summary>'+items.map(([id,label])=>'<button data-build-action="'+id+'">'+label+'</button>').join('')+'</details>').join('');
@@ -745,10 +763,12 @@ function drawDecorations(){
   ctx.fillStyle=c.color;ctx.fillRect(-22,-18,5,24);ctx.fillRect(17,-18,5,24);
   if(o.kind==='wire-gate'){ctx.strokeStyle=c.color;ctx.lineWidth=2;if(o.gateOpen===true){ctx.strokeRect(-17,-14,5,34)}else{ctx.strokeRect(-17,-14,34,17);ctx.beginPath();ctx.moveTo(-17,3);ctx.lineTo(17,-14);ctx.stroke()}}
  }
+ else if(o.kind==='water-pump'){ctx.fillStyle='#485b61';ctx.fillRect(-13,-10,26,20);ctx.fillStyle=c.color;ctx.fillRect(-9,-17,18,15);ctx.fillStyle=gardenState78().pump?'#7fbd77':'#b57c60';ctx.fillRect(-3,-13,6,6)}
+ else if(o.kind==='water-pipe'){ctx.strokeStyle=irrigationNetwork78().connected.has(o.id)&&gardenState78().pump?'#659bb0':'#777';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(22,0);ctx.stroke()}
  else if(o.kind==='crop-bed'){
  ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);
  const g=gardenState78(),p=g.plots.find(p=>p.bedId===o.id);
- if(p?.piped){ctx.strokeStyle=g.pump?'#659bb0':'#777';ctx.beginPath();ctx.moveTo(-22,10);ctx.lineTo(22,10);ctx.stroke()}
+ if(p&&plotWater78(g,p,irrigationNetwork78())){ctx.strokeStyle='#659bb0';ctx.beginPath();ctx.moveTo(-22,10);ctx.lineTo(22,10);ctx.stroke()}
  if(p?.crop&&crops78[p.crop]){ctx.fillStyle='#527b3d';for(const x of [-12,0,12]){const h=3+8*Math.min(1,p.age/crops78[p.crop].days);ctx.fillRect(x-2,3-h,4,h);if(p.age>=crops78[p.crop].days){ctx.fillStyle=p.crop==='carrot'?'#e58b42':p.crop==='radish'?'#c74d68':'#91bb60';ctx.fillRect(x-4,0,8,6);ctx.fillStyle='#527b3d'}}}
  }
  else if(o.kind==='chair'){ctx.fillRect(-12,-13,24,23);ctx.fillRect(-14,-19,28,7)}
