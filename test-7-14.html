@@ -379,13 +379,22 @@ function hiAce77(){
 const panelPrices77={floor:12,wall:20,door:35,window:30};
 function bunnings77(){
  const total=(inventory.Timber||0)+econ77.vanTimber;
+ const seedRows=Object.entries(cropCatalog()).map(([id,c])=>'<p>'+c.seed+' · '+c.price+' Dollarydoos · '+c.days+' days · owned '+(inventory[c.seed]||0)+' <button data-seed77="'+id+'">Buy</button></p>').join('');
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
- open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
+ open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<h4>Vegetable seeds</h4>'+seedRows+'<h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
  const sell=qty=>{let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
  document.getElementById('sell1').onclick=()=>sell(1);
  document.getElementById('sell10').onclick=()=>sell(10);
  document.getElementById('sellall').onclick=()=>sell(total);
  panel.querySelectorAll('[data-buy77]').forEach(b=>b.onclick=()=>{const t=b.dataset.buy77;if(econ77.money<panelPrices77[t]){say('Not enough money.');return}econ77.money-=panelPrices77[t];econ77.panels[t]++;saveEcon77();bunnings77()});
+ panel.querySelectorAll('[data-seed77]').forEach(b=>b.onclick=()=>{
+ const c=cropCatalog()[b.dataset.seed77];if(!c)return;
+ if(econ77.money<c.price){say('Not enough money.');return}
+ if(pocketSpace77(c.seed)<1){say('Pockets full. Unload at the HiAce.');return}
+ const previous=inventory[c.seed]||0;inventory[c.seed]=previous+1;
+ if(save()===false){inventory[c.seed]=previous;say('Could not save seed purchase.');return}
+ econ77.money-=c.price;saveEcon77();hud();bunnings77();
+ });
  for(const [tool,cost,max] of [['axe',25,150],['hammer',20,200]])document.getElementById(tool+'77').onclick=()=>{if(econ77.money<cost){say('Not enough money.');return}econ77.money-=cost;econ77.toolbelt[tool]=max;saveEcon77();bunnings77()};
 
 }
