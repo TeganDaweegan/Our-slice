@@ -34,7 +34,8 @@ test('two connected peers exchange coast and bush discoveries without losing loc
  assert.deepEqual([...a.discovered],[1,2]);
  assert.deepEqual([...a.foreshoreFound].sort(),['Cuntown beach','Jetty entrance']);
  assert.deepEqual([...b.discovered],[1,2]);
- assert.ok(a.writes>0&&b.writes>0);
+ assert.ok(a.writes>0, 'first peer saves received discoveries');
+ assert.ok(b.writes>0, 'second peer saves received discoveries');
 });
 test('disconnected peer retains its local discoveries without attempting network send',()=>{
  const a=peer();
