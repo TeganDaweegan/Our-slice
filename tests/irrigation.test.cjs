@@ -280,3 +280,12 @@ test('purchased panel placement restores inventory and hammer on failed construc
  assert.equal(c.buildObjects.length,count);assert.equal(c.econ77.panels.wall,2);assert.equal(c.econ77.toolbelt.hammer,5);assert.equal(sync,0);assert.equal(history,0);
  c.saveBuild=()=>true;c.placeDecoration(400,400);assert.equal(c.buildObjects.length,count+1);assert.equal(c.econ77.panels.wall,1);assert.equal(c.econ77.toolbelt.hammer,4);assert.equal(sync,1);
 });
+
+test('planted beds cannot be removed or duplicated through construction tools',()=>{
+ const c=fixture().ctx;let writes=0;
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'remove'},say:()=>{},saveBuild:()=>{writes++;return true}});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(180,100);assert.equal(c.buildObjects[2].deleted,undefined);
+ c.buildMode={action:'copy'};c.placeDecoration(180,100);assert.equal(c.buildMode.selected,undefined);
+ c.buildMode={action:'copy',selected:'bed'};c.placeDecoration(400,400);assert.equal(c.buildObjects.length,4);assert.equal(writes,0);
+});
