@@ -597,17 +597,16 @@ function buildMenu(){
  ['Structures',[['room','Draw a rectangular room'],['door','Add a door to a room'],['window','Add a window to a room'],['material','Change wall material'],['floor','Change floor finish']]],
  ['Furniture',buildCatalog.filter(c=>['bench','table','chair','sign'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Landscaping',buildCatalog.filter(c=>['firepit','lantern','wire-fence','wire-gate'].includes(c.id)).map(c=>[c.id,c.name])],
- ['Gardening',buildCatalog.filter(c=>['garden','planter','crop-bed','water-pump','water-pipe'].includes(c.id)).map(c=>[c.id,c.name])],
- ['Utilities',[['move','Move furniture'],['rotate','Rotate furniture 90°'],['undo','Undo ('+buildHistory.length+' available)'],['redo','Redo ('+buildRedo.length+' available)'],['remove','Remove item or room'],['remove-opening','Remove door or window']]]
+ ['Gardening',buildCatalog.filter(c=>['garden','planter','crop-bed'].includes(c.id)).map(c=>[c.id,c.name])],
+ ['Utilities',[['move','Move furniture'],['copy','Duplicate furniture'],['move-room','Move a whole room'],['rotate','Rotate furniture 90°'],['undo','Undo ('+buildHistory.length+' available)'],['redo','Redo ('+buildRedo.length+' available)'],['remove','Remove item or room'],['remove-opening','Remove door or window']]]
  ];
  const rows=categories.map(([name,items],i)=>'<details '+(i===0?'open':'')+'><summary style="padding:12px;font-weight:bold">'+name+'</summary>'+items.map(([id,label])=>'<button data-build-action="'+id+'">'+label+'</button>').join('')+'</details>').join('');
- open('Build / Decorate','<p>Choose a category. For rooms, tap one corner then the opposite corner. Rooms snap to a finer 20-pixel grid. The first corner stays marked while you choose the second. Furniture placement remains free.</p>'+rows+'<button id="garden-menu78">Kitchen garden</button><small>Up to 40 objects; changes save locally and sync with your partner when connected.</small>');
- document.getElementById('garden-menu78').onclick=gardenMenu78;
+ open('Build / Decorate','<p>Choose a category. For rooms, tap one corner then the opposite corner. Rooms snap to a finer 20-pixel grid. The first corner stays marked while you choose the second. Furniture placement remains free.</p>'+rows+'<small>Up to 40 objects; changes save locally and sync with your partner when connected.</small>');
  panel.querySelectorAll('[data-build-action]').forEach(b=>b.onclick=()=>{
  const kind=b.dataset.buildAction;
  if(kind==='undo'||kind==='redo'){undoBuild(kind==='redo');buildMenu();return}
  if(kind.startsWith('panel-')){buildMode={kind};panel.style.display='none';say('Tap to place a purchased 1m panel.');return}
- if(['remove','remove-opening','move','rotate','door','window','material','floor'].includes(kind)){buildMode={action:kind};panel.style.display='none';say(kind==='remove'?'Tap furniture or inside a room to remove it.':kind==='remove-opening'?'Tap near a door or window to remove it.':kind==='move'?'Tap the furniture you want to move.':kind==='rotate'?'Tap furniture to rotate it 90 degrees.':kind==='material'||kind==='floor'?'Tap a room to change its '+(kind==='material'?'walls.':'floor.'):'Tap near the wall where you want a '+kind+'.');return}
+ if(['remove','remove-opening','move','copy','move-room','rotate','door','window','material','floor'].includes(kind)){buildMode={action:kind};panel.style.display='none';say(kind==='remove'?'Tap furniture or inside a room to remove it.':kind==='remove-opening'?'Tap near a door or window to remove it.':kind==='move'?'Tap the furniture you want to move.':kind==='copy'?'Tap the furniture you want to duplicate.':kind==='move-room'?'Tap inside the room you want to move.':kind==='rotate'?'Tap furniture to rotate it 90 degrees.':kind==='material'||kind==='floor'?'Tap a room to change its '+(kind==='material'?'walls.':'floor.'):'Tap near the wall where you want a '+kind+'.');return}
  if(buildObjects.filter(o=>!o.deleted).length>=400){say('Building limit reached.');return}
  buildMode={kind};panel.style.display='none';say(kind==='room'?'Tap the first corner of your room.':'Tap to place your item.');
  });
@@ -619,6 +618,34 @@ function placeDecoration(x,y){
   if(buildMode.action==='door'||buildMode.action==='window')return placeOpening(x,y,buildMode.action);
   if(buildMode.action==='remove-opening')return removeOpening(x,y);
   if(buildMode.action==='material'||buildMode.action==='floor')return selectRoomFinish(x,y,buildMode.action);
+  if(buildMode.action==='move-room'){
+   if(!buildMode.selected){
+    const room=[...buildObjects].reverse().find(o=>!o.deleted&&o.kind==='room'&&x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h);
+    if(!room){say('Tap inside a room to select it.');return true}
+    buildMode.selected=room.id;buildMode.offset={x:x-room.x,y:y-room.y};
+    say('Room selected. Tap its new position. Furniture will stay where it is.');return true;
+   }
+   const room=buildObjects.find(o=>o.id===buildMode.selected&&!o.deleted&&o.kind==='room');
+   if(!room){buildMode=null;say('Room is no longer available.');return true}
+   const snap=v=>Math.round(v/20)*20;
+   const nx=snap(x-buildMode.offset.x),ny=snap(y-buildMode.offset.y);
+   if(nx<40||ny<40||nx+room.w>W-40||ny+room.h>H-40||Math.hypot(nx+room.w/2-660,ny+room.h/2-590)<110){
+    say('Choose a position inside the property, away from the van.');return true;
+   }
+   if(buildObjects.some(o=>!o.deleted&&o.kind==='room'&&o.id!==room.id&&nx<o.x+o.w&&nx+room.w>o.x&&ny<o.y+o.h&&ny+room.h>o.y)){
+    say('That position overlaps another room. Choose somewhere else.');return true;
+   }
+   recordBuildChange(room,{...room,x:nx,y:ny,at:Date.now()});
+   buildMode=null;saveBuild();sendBuildSync();say('Room moved. Its doors and windows moved with it.');return true;
+  }
+  if(buildMode.action==='copy'&&buildMode.selected){
+   const source=buildObjects.find(o=>o.id===buildMode.selected&&!o.deleted);
+   if(!source||source.kind==='room'||source.kind.startsWith('panel-')){buildMode=null;say('That furniture is no longer available.');return true}
+   if(buildObjects.filter(o=>!o.deleted).length>=400){say('Building limit reached.');return true}
+   if(x<90||x>W-90||y<90||y>H-90||Math.hypot(x-660,y-590)<100){say('Choose an open space away from the van and map edge.');return true}
+   const item={...source,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),x:Math.round(x),y:Math.round(y),at:Date.now()};
+   buildObjects.push(item);recordBuild(item.id,true);saveBuild();sendBuildSync();buildMode=null;say('Furniture duplicated.');return true;
+  }
   if(buildMode.action==='move'&&buildMode.selected){
    const o=buildObjects.find(o=>o.id===buildMode.selected);
    if(!o||o.deleted){buildMode=null;say('That item is no longer available.');return true}
@@ -642,6 +669,10 @@ function placeDecoration(x,y){
    buildMode=null;saveBuild();sendBuildSync();say('Item removed.');return true;
   }
   if(best.kind==='room'){say('Choose furniture, not a room.');return true}
+  if(buildMode.action==='copy'){
+   if(best.kind.startsWith('panel-')){say('Purchased panels cannot be duplicated.');return true}
+   buildMode.selected=best.id;say('Now tap where you want the duplicate.');return true;
+  }
   if(buildMode.action==='move'){buildMode.selected=best.id;say('Now tap where you want to move it.');return true}
   recordBuildChange(best,{...best,rotation:((best.rotation||0)+90)%360,at:Date.now()});
   buildMode=null;saveBuild();sendBuildSync();say('Furniture rotated.');return true;
@@ -661,11 +692,14 @@ function placeDecoration(x,y){
   if(!buildMode.corner){buildMode.corner=p;say('First corner marked. Tap the opposite corner.');return true}
   const a=buildMode.corner,left=Math.min(a.x,p.x),top=Math.min(a.y,p.y),w=Math.abs(a.x-p.x),h=Math.abs(a.y-p.y);
   if(w<40||h<40||left<40||top<40||left+w>W-40||top+h>H-40||Math.hypot(left+w/2-660,top+h/2-590)<110){say('Choose a room at least one grid square wide, inside the property and away from the van.');return true}
+  if(buildObjects.filter(o=>!o.deleted).length>=400){say('Building limit reached.');return true}
+  if(buildObjects.some(o=>!o.deleted&&o.kind==='room'&&left<o.x+o.w&&left+w>o.x&&top<o.y+o.h&&top+h>o.y)){say('That room overlaps an existing room. Choose a different area.');return true}
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   buildObjects.push({id,kind:'room',x:left,y:top,w,h,at:Date.now()});recordBuild(id,true);
   buildMode=null;saveBuild();sendBuildSync();say('Room placed. Open Build / Decorate to add more.');return true;
  }
  if(x<90||x>W-90||y<90||y>H-90||Math.hypot(x-660,y-590)<100){say('Choose an open space away from the van and map edge.');return true}
+ if(buildObjects.filter(o=>!o.deleted).length>=400){say('Building limit reached.');return true}
  const kind=buildMode.kind;
  buildObjects.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind,x:Math.round(x),y:Math.round(y),at:Date.now()});
  recordBuild(buildObjects[buildObjects.length-1].id,true);buildMode=null;saveBuild();sendBuildSync();say('Placed '+buildCatalog.find(c=>c.id===kind).name+'.');return true;
