@@ -30,8 +30,8 @@ test('growth pauses and resumes without losing accumulated progress',()=>{
  assert.equal(f.ctx.buildObjects[3].growthMs,0);assert.ok(f.saves>0);
 });
 test('growth is capped and restore guard prevents writes',()=>{
- const f=fixture();f.tick();for(let i=0;i<70;i++)f.tick();
- assert.equal(f.ctx.buildObjects[2].growthMs,60000);
+ const f=fixture();f.tick();f.ctx.buildObjects[2].growthMs=35999500;f.tick();
+ assert.equal(f.ctx.buildObjects[2].growthMs,36000000);
  const before=f.saves;f.ctx.restoringChapter77=true;f.tick();assert.equal(f.saves,before);
 });
 
@@ -56,7 +56,7 @@ test('connected guest does not advance shared crop growth',()=>{
 test('host accepts a harvest only once and rejects stale requests',()=>{
  const f=fixture(),sent=[];const c=f.ctx;
  c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};
- c.buildObjects[2].growthMs=60000;
+ c.buildObjects[2].growthMs=36000000;
  const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);
  assert.ok(start>=0&&end>start);
  vm.runInContext(html.slice(start,end),c);
@@ -100,11 +100,11 @@ test('restarted guest acknowledges a previously persisted harvest without duplic
 
 test('host storage failure preserves ripe crop and does not issue reward',()=>{
  const c=fixture().ctx;const sent=[];c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};
- c.buildObjects[2].growthMs=60000;c.saveBuild=()=>false;
+ c.buildObjects[2].growthMs=36000000;c.saveBuild=()=>false;
  const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);
  vm.runInContext(html.slice(start,end),c);
  vm.runInContext("handleCropMessage({type:'crop-tend',id:'bed',expectedAt:1,planted:true})",c);
- assert.equal(c.buildObjects[2].crop,'carrot');assert.equal(c.buildObjects[2].growthMs,60000);
+ assert.equal(c.buildObjects[2].crop,'carrot');assert.equal(c.buildObjects[2].growthMs,36000000);
  assert.equal(c.buildObjects[2].pendingCropAward,undefined);assert.equal(sent.length,0);
  c.saveBuild=()=>true;
  vm.runInContext("handleCropMessage({type:'crop-tend',id:'bed',expectedAt:1,planted:true})",c);
@@ -128,6 +128,6 @@ test('chapter restore cannot discard an undelivered harvest',()=>{
 });
 
 test('radish and lettuce use their own growth durations',()=>{
- const f=fixture();f.ctx.buildObjects[2].crop='radish';f.tick();for(let i=0;i<50;i++)f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,45000);
- f.ctx.buildObjects[2].crop='lettuce';f.ctx.buildObjects[2].growthMs=0;for(let i=0;i<100;i++)f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,90000);
+ const f=fixture();f.ctx.buildObjects[2].crop='radish';f.tick();f.ctx.buildObjects[2].growthMs=14399500;f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,14400000);
+ f.ctx.buildObjects[2].crop='lettuce';f.ctx.buildObjects[2].growthMs=21599500;f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,21600000);
 });
