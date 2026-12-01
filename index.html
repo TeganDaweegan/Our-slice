@@ -45,8 +45,8 @@ document.getElementById('leave-room').onclick=()=>{netClean();panel.style.displa
 }
 netButton.onclick=netDialog;
 function netAttach(c){netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host'&&sharedGame)sendSharedState()});
-c.on('data',d=>{if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
+c.on('open',()=>{netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host')sendHousehold78();if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('data',d=>{if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
 c.on('close',()=>{netConn=null;netRemote=null;netSay('other player disconnected · room '+netRoom)});
 c.on('error',e=>netSay('connection error: '+(e.type||e.message||'unknown')));
 }
@@ -344,7 +344,20 @@ document.getElementById('menu').onclick=gameMenu;
 const ECON77_KEY='our-slice-economy-77';
 let econ77={money:0,vanTimber:0,toolbelt:{axe:150,hammer:200},panels:{floor:0,wall:0,door:0,window:0}};
 try{const e=JSON.parse(localStorage.getItem(ECON77_KEY)||'{}');econ77={...econ77,...e,toolbelt:{...econ77.toolbelt,...(e.toolbelt||{})},panels:{...econ77.panels,...(e.panels||{})}}}catch{}
-function saveEcon77(){try{localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{}}
+let householdBaseline78=null;
+function householdSnapshot78(){return {money:econ77.money,garden:JSON.parse(JSON.stringify(gardenState78()))}}
+function sendHousehold78(){if(!netConn?.open)return;const state=householdSnapshot78();householdBaseline78=JSON.stringify(state);netConn.send({type:'household-state78',state})}
+function handleHousehold78(d){
+ if(!d||d.type!=='household-state78')return false;
+ const v=d.state,g=v?.garden;
+ if(!Number.isSafeInteger(v?.money)||v.money<0||!g||!Array.isArray(g.plots)||g.plots.length>24||!Number.isFinite(g.day)||!Number.isFinite(g.elapsed)||!g.seeds||typeof g.pump!=='boolean')return true;
+ if(g.plots.some(p=>!p||!Number.isFinite(p.age)||(p.crop!==null&&!Object.hasOwn(crops78,p.crop))))return true;
+ econ77.money=v.money;econ77.garden=JSON.parse(JSON.stringify(g));
+ householdBaseline78=JSON.stringify(householdSnapshot78());
+ try{localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{}
+ return true;
+}
+function saveEcon77(){try{localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{}if(netConn?.open&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78()}
 function pocketSlots77(){return Object.values(inventory).reduce((n,v)=>n+Math.ceil(Math.max(0,Number(v)||0)/100),0)}
 function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,10-pocketSlots77())*100+(n%100?100-n%100:0)}
 
@@ -368,7 +381,7 @@ function plotWater78(g,p,network){
  const bed=buildObjects.find(o=>o.id===p.bedId&&!o.deleted&&o.kind==='crop-bed');
  return !!bed&&network.reached.some(o=>o.kind==='water-pipe'&&Math.hypot(o.x-bed.x,o.y-bed.y)<=45);
 }
-function gardenTick78(dt){const g=gardenState78();g.elapsed+=dt;gardenCheckpoint78+=dt;if(gardenCheckpoint78>=30000){gardenCheckpoint78=0;saveEcon77()}while(g.elapsed>=3600000){g.elapsed-=3600000;g.day++;const network=irrigationNetwork78();for(const p of g.plots)if(plotWater78(g,p,network)&&p.crop&&crops78[p.crop])p.age=Math.min(crops78[p.crop].days,p.age+1);saveEcon77()}}
+function gardenTick78(dt){if(netConn?.open&&netRole==='guest')return;const g=gardenState78();g.elapsed+=dt;gardenCheckpoint78+=dt;if(gardenCheckpoint78>=30000){gardenCheckpoint78=0;saveEcon77()}while(g.elapsed>=3600000){g.elapsed-=3600000;g.day++;const network=irrigationNetwork78();for(const p of g.plots)if(plotWater78(g,p,network)&&p.crop&&crops78[p.crop])p.age=Math.min(crops78[p.crop].days,p.age+1);saveEcon77()}}
 function physicalPlots78(){
  const g=gardenState78();
  for(const bed of buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed')){
