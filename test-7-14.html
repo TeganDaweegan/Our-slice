@@ -668,14 +668,16 @@ function placeDecoration(x,y){
   if(buildObjects.filter(o=>!o.deleted).length>=40){say('Building limit reached.');return true}
   if(buildObjects.some(o=>!o.deleted&&o.kind==='room'&&left<o.x+o.w&&left+w>o.x&&top<o.y+o.h&&top+h>o.y)){say('That room overlaps an existing room. Choose a different area.');return true}
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  buildObjects.push({id,kind:'room',x:left,y:top,w,h,at:Date.now()});recordBuild(id,true);
-  buildMode=null;saveBuild();sendBuildSync();say('Room placed. Open Build / Decorate to add more.');return true;
+  buildObjects.push({id,kind:'room',x:left,y:top,w,h,at:Date.now()});
+  if(saveBuild()===false){buildObjects.pop();say('Room placement could not be saved. Try again.');return true}
+  recordBuild(id,true);buildMode=null;sendBuildSync();say('Room placed. Open Build / Decorate to add more.');return true;
  }
  if(x<90||x>W-90||y<90||y>H-90||Math.hypot(x-660,y-590)<100){say('Choose an open space away from the van and map edge.');return true}
  if(buildObjects.filter(o=>!o.deleted).length>=40){say('Building limit reached.');return true}
  const kind=buildMode.kind;
  buildObjects.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind,x:Math.round(x),y:Math.round(y),at:Date.now()});
- recordBuild(buildObjects[buildObjects.length-1].id,true);buildMode=null;saveBuild();sendBuildSync();say('Placed '+buildCatalog.find(c=>c.id===kind).name+'.');return true;
+ if(saveBuild()===false){buildObjects.pop();say('Placement could not be saved. Try again.');return true}
+ recordBuild(buildObjects[buildObjects.length-1].id,true);buildMode=null;sendBuildSync();say('Placed '+buildCatalog.find(c=>c.id===kind).name+'.');return true;
 }
 // Doors and windows belong to rooms so they survive save/load and multiplayer sync.
 function placeOpening(x,y,kind){
