@@ -480,3 +480,18 @@ test('shared calendar rolls through hours, seasons and years deterministically',
  assert.equal(c.gameCalendar(epoch+90*day).season,'Birak');
  assert.equal(c.gameCalendar(epoch-1).day,1);
 });
+
+test('seasonal visuals have bounded lighting and deterministic weather',()=>{
+ const c=vm.createContext({});
+ for(const [start,end] of [['function seasonalPalette(','function daylightOpacity('],['function daylightOpacity(','function drawDaylight(')]]) {
+ const a=html.indexOf(start),b=html.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),c);
+ }
+ assert.equal(c.daylightOpacity(0,0),.38);
+ assert.equal(c.daylightOpacity(12,0),0);
+ assert.ok(c.daylightOpacity(6,0)>0&&c.daylightOpacity(6,0)<.38);
+ assert.equal(c.daylightOpacity(21,0),.38);
+ const seasons=['Birak','Bunuru','Djeran','Makuru','Djilba','Kambarang'];
+ const counts=seasons.map(season=>Array.from({length:101},(_,i)=>c.seasonalWeather({season,day:i+1})).filter(w=>w==='rain').length);
+ assert.ok(counts[3]>counts[0]&&counts[4]>counts[1]);
+ assert.equal(new Set(seasons.map(s=>c.seasonalPalette(s)[0])).size,6);
+});
