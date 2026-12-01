@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync(require('node:path').join(__dirname,'..','test-7-14.html'),'utf8');
-const start=html.indexOf('function irrigationNetwork(){'),end=html.indexOf('function toggleNearbyGate(){',start);
+const start=html.indexOf('function cropCatalog(){'),end=html.indexOf('function toggleNearbyGate(){',start);
 assert.ok(start>=0&&end>start);
 function fixture(){
  let now=1000,saves=0;
@@ -125,4 +125,9 @@ test('older chapter restores inventory but retains harvest receipt history',()=>
 test('chapter restore cannot discard an undelivered harvest',()=>{
  const f=restoreFixture([{id:'bed',pendingCropAward:{token:'bed:1',room:'ABC123'}}]);
  const before=Array.from(f.entries);assert.throws(()=>f.c.restoreSave(f.data),/awaiting delivery/);assert.deepEqual(Array.from(f.entries),before);assert.equal(f.c.restoringChapter77,false);
+});
+
+test('radish and lettuce use their own growth durations',()=>{
+ const f=fixture();f.ctx.buildObjects[2].crop='radish';f.tick();for(let i=0;i<50;i++)f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,45000);
+ f.ctx.buildObjects[2].crop='lettuce';f.ctx.buildObjects[2].growthMs=0;for(let i=0;i<100;i++)f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,90000);
 });
