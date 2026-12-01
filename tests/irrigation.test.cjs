@@ -151,4 +151,5 @@ test('Bunnings seed purchases check money and pocket capacity',()=>{
  c.pocketSpace77=()=>0;buttons[2].onclick();assert.equal(c.inventory['Lettuce seeds'],undefined);assert.equal(c.econ77.money,8);
  c.pocketSpace77=()=>1;c.econ77.money=1;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],undefined);assert.equal(c.econ77.money,1);
  c.econ77.money=10;c.save=()=>false;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],0);assert.equal(c.econ77.money,10);
+ c.save=()=>true;c.saveEcon77=()=>false;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],0);assert.equal(c.econ77.money,10);
 });
