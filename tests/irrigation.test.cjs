@@ -212,3 +212,12 @@ test('guest sees remaining days and paused irrigation without sending premature 
  c.buildObjects[2].irrigated=false;c.tendNearbyCrop();assert.match(messages.at(-1),/Growth paused/);assert.equal(sent.length,0);
  c.buildObjects[2].growthMs=36000000;c.tendNearbyCrop();assert.equal(sent[0].type,'crop-tend');
 });
+
+test('full guest backpack permits crop inspection but blocks mature harvest',()=>{
+ const c=fixture().ctx,sent=[],messages=[];
+ Object.assign(c,{scene:'bush',buildMode:false,player:{x:180,y:100},netRole:'guest',netConn:{open:true,send:d=>sent.push(d)},say:s=>messages.push(s),pocketSpace77:()=>0});
+ Object.assign(c.buildObjects[2],{growthMs:3600000,irrigated:true});
+ c.tendNearbyCrop();assert.match(messages.at(-1),/9 days remaining/);
+ c.buildObjects[2].growthMs=36000000;c.tendNearbyCrop();assert.match(messages.at(-1),/Pockets full/);
+ assert.equal(sent.length,0);
+});
