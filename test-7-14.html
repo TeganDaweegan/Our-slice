@@ -371,7 +371,7 @@ document.getElementById('menu').onclick=gameMenu;
 const ECON77_KEY='our-slice-economy-77';
 let econ77={money:0,vanTimber:0,toolbelt:{axe:150,hammer:200},panels:{floor:0,wall:0,door:0,window:0}};
 try{const e=JSON.parse(testStorage.getItem(ECON77_KEY)||'{}');econ77={...econ77,...e,toolbelt:{...econ77.toolbelt,...(e.toolbelt||{})},panels:{...econ77.panels,...(e.panels||{})}}}catch{}
-function saveEcon77(){try{testStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{}}
+function saveEcon77(){try{testStorage.setItem(ECON77_KEY,JSON.stringify(econ77));return true}catch{return false}}
 function pocketSlots77(){return Object.values(inventory).reduce((n,v)=>n+Math.ceil(Math.max(0,Number(v)||0)/100),0)}
 function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,(10-pocketSlots77())*100+(n%100?100-n%100:0))}
 function hiAce77(){
@@ -395,7 +395,9 @@ function bunnings77(){
  if(pocketSpace77(c.seed)<1){say('Pockets full. Unload at the HiAce.');return}
  const previous=inventory[c.seed]||0;inventory[c.seed]=previous+1;
  if(save()===false){inventory[c.seed]=previous;say('Could not save seed purchase.');return}
- econ77.money-=c.price;saveEcon77();hud();bunnings77();
+ econ77.money-=c.price;
+ if(saveEcon77()===false){econ77.money+=c.price;inventory[c.seed]=previous;if(save()===false)say('Purchase rollback could not be saved. Export a recovery backup.');else say('Purchase cancelled: money could not be saved.');hud();return}
+ hud();bunnings77();
  });
  for(const [tool,cost,max] of [['axe',25,150],['hammer',20,200]])document.getElementById(tool+'77').onclick=()=>{if(econ77.money<cost){say('Not enough money.');return}econ77.money-=cost;econ77.toolbelt[tool]=max;saveEcon77();bunnings77()};
 
