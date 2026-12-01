@@ -26,3 +26,28 @@ test('foreshore interaction uses shared discovery helper',()=>{
  assert.match(body,/discoverCoast\('Cuntown beach'\)/);
  assert.match(body,/discoverCoast\('Goose Café'\)/);
 });
+
+test('walking across jetty shares entrance, end, and completed walk without frame spam',()=>{
+ const marker="if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50)";
+ const start=html.indexOf(marker);
+ const end=html.indexOf("if(!roadTrip",start);
+ assert.ok(start>=0&&end>start);
+ const snippet=html.slice(start,end);
+ const found=new Set();
+ let sends=0;
+ const ctx={
+  foreshore:{x:750},JETTY_END:2100,jettyWalked:false,
+  discoverCoast(name){if(found.has(name))return false;found.add(name);sends++;return true},
+  sendProgress(){sends++}
+ };
+ vm.runInNewContext(snippet,ctx,{timeout:1000});
+ vm.runInNewContext(snippet,ctx,{timeout:1000});
+ assert.deepEqual([...found],['Jetty entrance']);
+ assert.equal(sends,1);
+ ctx.foreshore.x=2010;
+ vm.runInNewContext(snippet,ctx,{timeout:1000});
+ vm.runInNewContext(snippet,ctx,{timeout:1000});
+ assert.deepEqual([...found],['Jetty entrance','Jetty end']);
+ assert.equal(ctx.jettyWalked,true);
+ assert.equal(sends,3);
+});
