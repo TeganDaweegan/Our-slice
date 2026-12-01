@@ -15,7 +15,7 @@ function peer(){
   jettyWalked:false,progressSentAt:Date.now(),Date,
   netConn:null,writes:0,messages:[],
   save(){this.writes++},cafeSave(){this.writes++},hud(){},
-  say(s){this.messages.push(s)}
+  say(s){ctx.messages.push(s)}
  };
  vm.createContext(ctx);
  vm.runInContext(source,ctx);
