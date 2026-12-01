@@ -419,3 +419,17 @@ test('undo at property capacity preserves history until a slot is freed',()=>{
  c.undoBuild();assert.equal(c.buildHistory.length,1);assert.equal(c.buildObjects.at(-1),after);
  c.buildObjects[0].deleted=true;c.undoBuild();assert.equal(c.buildHistory.length,0);assert.equal(c.buildRedo.length,1);assert.equal(c.buildObjects.filter(o=>!o.deleted).length,1000);
 });
+
+test('spatial irrigation matches brute force across a large branching property',()=>{
+ const f=fixture(),c=f.ctx;
+ c.buildObjects=[{id:'pump',kind:'water-pump',x:0,y:0}];
+ for(let i=0;i<999;i++)c.buildObjects.push({id:'n'+i,kind:i%3===0?'crop-bed':'water-pipe',x:(i%40)*30-60,y:Math.floor(i/40)*30-60,deleted:i%17===0});
+ const active=c.buildObjects.filter(o=>!o.deleted),queue=active.filter(o=>o.kind==='water-pump'),seen=new Set(queue.map(o=>o.id));
+ for(let i=0;i<queue.length;i++)for(const p of active)if(p.kind==='water-pipe'&&!seen.has(p.id)&&c.dist(queue[i],p)<=44){seen.add(p.id);queue.push(p)}
+ const expected=active.filter(o=>o.kind==='crop-bed'&&queue.some(p=>c.dist(p,o)<=44)).map(o=>o.id).sort();
+ assert.deepEqual(f.wet().sort(),expected);
+});
+test('irrigation includes exact connection distance but excludes farther beds',()=>{
+ const f=fixture();f.ctx.buildObjects=[{id:'p',kind:'water-pump',x:-44,y:0},{id:'a',kind:'crop-bed',x:0,y:0},{id:'b',kind:'crop-bed',x:0.01,y:0}];
+ assert.deepEqual(f.wet(),['a']);
+});
