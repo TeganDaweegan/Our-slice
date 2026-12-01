@@ -2,11 +2,13 @@ name: Our Slice browser tests
 on:
   push:
     paths:
+      - 'index.html'
       - 'test-7-*.html'
       - 'tests/**'
       - '.github/workflows/our-slice-tests.yml'
   pull_request:
     paths:
+      - 'index.html'
       - 'test-7-*.html'
       - 'tests/**'
       - '.github/workflows/our-slice-tests.yml'
@@ -22,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run household regression tests
+        run: node --test tests/household.cjs
       - run: npm install --no-save playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - name: Run browser tests
