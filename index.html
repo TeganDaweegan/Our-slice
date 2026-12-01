@@ -907,9 +907,11 @@ function drawBuildGuides(){
  ctx.restore();
 }
 function drawDecorations(){
+ let renderNetwork78=null;const network78=()=>renderNetwork78||(renderNetwork78=irrigationNetwork78());
+ const visible78=o=>o.x+(o.kind==='room'?o.w:80)>=camera.x&&o.x-80<=camera.x+canvas.width&&o.y+(o.kind==='room'?o.h:80)>=camera.y&&o.y-80<=camera.y+canvas.height;
  // Draw room floors first, then furniture so items remain visible inside rooms.
- for(const room of buildObjects){if(!room.deleted&&room.kind==='room')drawRoom(room)}
- for(const o of buildObjects){if(o.deleted||o.kind==='room')continue;
+ for(const room of buildObjects){if(!room.deleted&&room.kind==='room'&&visible78(room))drawRoom(room)}
+ for(const o of buildObjects){if(o.deleted||o.kind==='room'||!visible78(o))continue;
  if(o.kind.startsWith('panel-')){
   const t=o.kind.slice(6);ctx.save();ctx.fillStyle=t==='floor'?'#cbb994':t==='wall'?'#715844':t==='door'?'#b78a55':'#8cc5d2';
   if(t==='floor'){ctx.fillRect(o.x,o.y,40,40);ctx.strokeStyle='#7f6c54';ctx.strokeRect(o.x,o.y,40,40)}
@@ -933,11 +935,11 @@ function drawDecorations(){
   if(o.kind==='wire-gate'){ctx.strokeStyle=c.color;ctx.lineWidth=2;if(o.gateOpen===true){ctx.strokeRect(-17,-14,5,34)}else{ctx.strokeRect(-17,-14,34,17);ctx.beginPath();ctx.moveTo(-17,3);ctx.lineTo(17,-14);ctx.stroke()}}
  }
  else if(o.kind==='water-pump'){ctx.fillStyle='#485b61';ctx.fillRect(-13,-10,26,20);ctx.fillStyle=c.color;ctx.fillRect(-9,-17,18,15);ctx.fillStyle=gardenState78().pump?'#7fbd77':'#b57c60';ctx.fillRect(-3,-13,6,6)}
- else if(o.kind==='water-pipe'){ctx.strokeStyle=irrigationNetwork78().connected.has(o.id)&&gardenState78().pump?'#659bb0':'#777';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(22,0);ctx.stroke()}
+ else if(o.kind==='water-pipe'){ctx.strokeStyle=network78().connected.has(o.id)&&gardenState78().pump?'#659bb0':'#777';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(22,0);ctx.stroke()}
  else if(o.kind==='crop-bed'){
  ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);
  const g=gardenState78(),p=g.plots.find(p=>p.bedId===o.id);
- if(p&&plotWater78(g,p,irrigationNetwork78())){ctx.strokeStyle='#659bb0';ctx.beginPath();ctx.moveTo(-22,10);ctx.lineTo(22,10);ctx.stroke()}
+ if(p&&plotWater78(g,p,network78())){ctx.strokeStyle='#659bb0';ctx.beginPath();ctx.moveTo(-22,10);ctx.lineTo(22,10);ctx.stroke()}
  if(p?.crop&&crops78[p.crop]){ctx.fillStyle='#527b3d';for(const x of [-12,0,12]){const h=3+8*Math.min(1,p.age/crops78[p.crop].days);ctx.fillRect(x-2,3-h,4,h);if(p.age>=crops78[p.crop].days){ctx.fillStyle=p.crop==='carrot'?'#e58b42':p.crop==='radish'?'#c74d68':'#91bb60';ctx.fillRect(x-4,0,8,6);ctx.fillStyle='#527b3d'}}}
  }
  else if(o.kind==='chair'){ctx.fillRect(-12,-13,24,23);ctx.fillRect(-14,-19,28,7)}
