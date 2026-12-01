@@ -86,3 +86,14 @@ test('full pockets and failed saves leave reward unacknowledged',()=>{
  c.pocketSpace77=()=>1;c.save=()=>false;vm.runInContext(award,c);assert.equal(c.inventory.Carrot,0);assert.equal(sent.length,0);
  c.save=()=>true;vm.runInContext(award,c);assert.equal(c.inventory.Carrot,1);assert.equal(sent[0].type,'crop-ack');
 });
+
+test('restarted guest acknowledges a previously persisted harvest without duplicating inventory',()=>{
+ const c=fixture().ctx;c.netRole='guest';c.inventory={Carrot:1};c.hud=()=>{};c.say=()=>{};
+ const sent=[];c.netConn={open:true,send:d=>sent.push(d)};
+ c.testStorage={getItem:key=>JSON.stringify({cropAwards:['bed:1']})};
+ c.save=()=>{throw Error('Duplicate must not save inventory')};
+ const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);
+ vm.runInContext(html.slice(start,end),c);
+ vm.runInContext("handleCropMessage({type:'crop-award',token:'bed:1'})",c);
+ assert.equal(c.inventory.Carrot,1);assert.equal(sent[0].type,'crop-ack');
+});
