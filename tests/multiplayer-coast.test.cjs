@@ -9,11 +9,12 @@ assert.ok(a>=0&&b>a);
 const source=html.slice(a,b);
 test('new coast discoveries are shared once',()=>{
  const foreshoreFound=new Set(['Jetty entrance']);
- let sends=0;
- const ctx={foreshoreFound,sendProgress(){sends++}};
+ let sends=0,saves=0;
+ const ctx={foreshoreFound,sendProgress(){sends++},cafeSave(){saves++}};
  const result=vm.runInNewContext(source+'\n[discoverCoast("Cuntown beach"),discoverCoast("Cuntown beach"),discoverCoast("Jetty entrance")]',ctx,{timeout:1000});
  assert.deepEqual(Array.from(result),[true,false,false]);
  assert.equal(sends,1);
+ assert.equal(saves,1);
  assert.deepEqual([...foreshoreFound],['Jetty entrance','Cuntown beach']);
 });
 test('foreshore interaction uses shared discovery helper',()=>{
@@ -38,7 +39,7 @@ test('walking across jetty shares entrance, end, and completed walk without fram
  const ctx={
   foreshore:{x:750},JETTY_END:2100,jettyWalked:false,
   discoverCoast(name){if(found.has(name))return false;found.add(name);sends++;return true},
-  sendProgress(){sends++}
+  sendProgress(){sends++},cafeSave(){}
  };
  vm.runInNewContext(snippet,ctx,{timeout:1000});
  vm.runInNewContext(snippet,ctx,{timeout:1000});
