@@ -619,7 +619,7 @@ function placeDecoration(x,y){
    if(source.kind==='crop-bed'){for(const key of ['crop','growthMs','growthCheckedAt','irrigated','wateredAt','pendingCropAward','plantReceipts'])delete item[key]}
    buildObjects.push(item);
    if(saveBuild()===false){buildObjects.pop();say('Furniture duplication could not be saved. Try again.');return true}
-   recordBuild(item.id,true);sendBuildSync();buildMode=null;say('Furniture duplicated.');return true;
+   recordBuild(item.id,true);sendBuildSync([item]);buildMode=null;say('Furniture duplicated.');return true;
   }
   if(buildMode.action==='move'&&buildMode.selected){
    const o=buildObjects.find(o=>o.id===buildMode.selected);
@@ -674,7 +674,7 @@ function placeDecoration(x,y){
   if(saveEcon77()===false){econ77.panels[t]=previousPanels;econ77.toolbelt.hammer=previousHammer;say('Panel inventory could not be saved. Try again.');return true}
   buildObjects.push(o);
   if(saveBuild()===false){buildObjects.pop();econ77.panels[t]=previousPanels;econ77.toolbelt.hammer=previousHammer;if(saveEcon77()===false)say('Panel rollback could not be saved. Export a recovery backup.');else say('Panel placement could not be saved. Try again.');return true}
-  recordBuild(o.id,true);sendBuildSync();buildMode=null;say('Placed a 1m '+t+' panel.');return true;
+  recordBuild(o.id,true);sendBuildSync([o]);buildMode=null;say('Placed a 1m '+t+' panel.');return true;
  }
  if(buildMode.kind==='room'){
   const snap=v=>Math.round(v/20)*20,p={x:snap(x),y:snap(y)};
@@ -686,14 +686,14 @@ function placeDecoration(x,y){
   const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   buildObjects.push({id,kind:'room',x:left,y:top,w,h,at:Date.now()});
   if(saveBuild()===false){buildObjects.pop();say('Room placement could not be saved. Try again.');return true}
-  recordBuild(id,true);buildMode=null;sendBuildSync();say('Room placed. Open Build / Decorate to add more.');return true;
+  recordBuild(id,true);buildMode=null;sendBuildSync([buildObjects[buildObjects.length-1]]);say('Room placed. Open Build / Decorate to add more.');return true;
  }
  if(x<90||x>W-90||y<90||y>H-90||Math.hypot(x-660,y-590)<100){say('Choose an open space away from the van and map edge.');return true}
  if(buildObjects.filter(o=>!o.deleted).length>=1000){say('Property limit of 1,000 objects reached.');return true}
  const kind=buildMode.kind;
  buildObjects.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind,x:Math.round(x),y:Math.round(y),at:Date.now()});
  if(saveBuild()===false){buildObjects.pop();say('Placement could not be saved. Try again.');return true}
- recordBuild(buildObjects[buildObjects.length-1].id,true);buildMode=null;sendBuildSync();say('Placed '+buildCatalog.find(c=>c.id===kind).name+'.');return true;
+ recordBuild(buildObjects[buildObjects.length-1].id,true);buildMode=null;sendBuildSync([buildObjects[buildObjects.length-1]]);say('Placed '+buildCatalog.find(c=>c.id===kind).name+'.');return true;
 }
 // Doors and windows belong to rooms so they survive save/load and multiplayer sync.
 function placeOpening(x,y,kind){
