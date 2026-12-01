@@ -237,3 +237,28 @@ scenario('Connected irrigation grows a planted radish and preserves growth after
   {id:'wet-pump',kind:'water-pump',x:940,y:750,at:2}
  ]
 });
+
+
+scenario('Disconnected irrigation pauses crop growth across reload', async page => {
+ await tap(page,'#explore');
+ await tap(page,'[data-plant77="radish"]');
+ await page.waitForTimeout(5500);
+ const before=(await read(page,build)).find(o=>o.id==='dry-bed');
+ assert.equal(before.crop,'radish');
+ assert.equal(before.irrigated,false);
+ assert.equal(before.growthMs,0);
+ await page.reload();
+ await page.waitForTimeout(5500);
+ const after=(await read(page,build)).find(o=>o.id==='dry-bed');
+ assert.equal(after.crop,'radish');
+ assert.equal(after.irrigated,false);
+ assert.equal(after.growthMs,0);
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],0);
+}, {
+ [bush]: {...progress[bush],inventory:{'Radish seeds':1}},
+ [build]: [
+  {id:'dry-bed',kind:'crop-bed',x:860,y:750,at:2},
+  {id:'dry-pipe',kind:'water-pipe',x:900,y:750,at:2},
+  {id:'distant-pump',kind:'water-pump',x:1000,y:750,at:2}
+ ]
+});
