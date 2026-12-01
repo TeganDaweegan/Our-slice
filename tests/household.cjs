@@ -8,7 +8,7 @@ const end=html.indexOf('function saveEcon77()',start);
 assert.ok(start>=0&&end>start);
 function fixture(){
  const messages=[],g={day:0,elapsed:0,pump:false,seeds:{radish:1},plots:[{bedId:'bed',crop:'radish',age:4}]};
- const c={netRole:'host',netConn:{send:x=>messages.push(x)},econ77:{money:25,garden:g},gardenState78:()=>g,crops78:{radish:{days:4,name:'Radish'}},panelPrices77:{wall:20},purchaseReceipts78:new Map(),harvestReceipts78:new Map(),saleReceipts78:new Map(),saveEcon77(){},sendHousehold78(){},persistTransactions78(){}};
+ const c={netRole:'host',netConn:{send:x=>messages.push(x)},econ77:{money:25,garden:g},gardenState78:()=>g,physicalPlots78:()=>g,buildObjects:[{id:'bed',kind:'crop-bed'}],crops78:{radish:{days:4,name:'Radish'}},panelPrices77:{wall:20},purchaseReceipts78:new Map(),harvestReceipts78:new Map(),saleReceipts78:new Map(),saveEcon77(){},sendHousehold78(){},persistTransactions78(){}};
  vm.createContext(c);vm.runInContext(html.slice(start,end),c);
  return {c,g,messages,act:d=>c.handleHousehold78({type:'household-action78',...d})};
 }
