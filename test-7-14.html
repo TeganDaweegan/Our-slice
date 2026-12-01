@@ -788,9 +788,13 @@ function updateNativeWildlife(dt){
   if(!wildlifeActive(a,g))continue;
   const threat=dist(a,dog)<95?dog:dist(a,player)<65?player:null;
   const angle=threat?Math.atan2(a.y-threat.y,a.x-threat.x):a.phase+Math.sin(Date.now()/18000+a.phase);
-  const speed=threat?(threat===dog?.095:.055):.009;
+  const birdSpecies=a.species==='Australian magpie'||a.species==='Australian ringneck';
+  if(birdSpecies&&threat)a.flightMs=1800;
+  else a.flightMs=Math.max(0,(a.flightMs||0)-dt);
+  const flying=birdSpecies&&a.flightMs>0;
+  const speed=flying?.14:threat?(threat===dog?.095:.055):.009;
   const x=Math.max(35,Math.min(W-35,a.x+Math.cos(angle)*speed*dt)),y=Math.max(35,Math.min(H-35,a.y+Math.sin(angle)*speed*dt));
-  if(Math.abs(y-(670-x*.07))>50&&!fenceBlocks(a.x,a.y,x,y)&&!buildObjects.some(o=>!o.deleted&&o.kind==='room'&&x>=o.x-15&&y>=o.y-15&&x<=o.x+(o.w||0)+15&&y<=o.y+(o.h||0)+15)){a.x=x;a.y=y}else a.phase+=.1;
+  if(flying||Math.abs(y-(670-x*.07))>50&&!fenceBlocks(a.x,a.y,x,y)&&!buildObjects.some(o=>!o.deleted&&o.kind==='room'&&x>=o.x-15&&y>=o.y-15&&x<=o.x+(o.w||0)+15&&y<=o.y+(o.h||0)+15)){a.x=x;a.y=y}else a.phase+=.1;
  }
 }
 function drawNativeWildlife(){
@@ -798,7 +802,7 @@ function drawNativeWildlife(){
  for(const a of nativeWildlife){
   if(!wildlifeActive(a,g))continue;
   if(a.x<camera.x-35||a.x>camera.x+canvas.width+35||a.y<camera.y-35||a.y>camera.y+canvas.height+35)continue;
-  const {x,y}=a;
+  const x=a.x,y=a.y-(a.flightMs>0?Math.min(22,a.flightMs/30):0);
   if(a.species==='Australian magpie'||a.species==='Australian ringneck'){
    const magpie=a.species==='Australian magpie';
    ellipse(x,y,8,5,magpie?'#292e30':'#477e46');
