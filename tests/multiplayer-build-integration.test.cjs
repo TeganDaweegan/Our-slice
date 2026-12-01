@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','test-7-14.html'),'utf8');
-const start=html.indexOf('function sendBuildSync(){');
+const start=html.indexOf('function sendBuildSync(');
 const end=html.indexOf("const BUILD_HISTORY_KEY=",start);
 assert.ok(start>=0&&end>start);
 const source=html.slice(start,end);
@@ -40,4 +40,13 @@ test('invalid incoming records are ignored without changing saved state',()=>{
  assert.equal(a.buildObjects.length,1);
  assert.equal(a.buildObjects[0].x,1);
  assert.equal(a.writes,0);
+});
+
+test('delta sync updates one object without losing other property records',()=>{
+ const a=peer([{id:'bed',x:1,y:2,at:2},{id:'chair',x:3,y:4,at:1}]);
+ const b=peer([{id:'bed',x:1,y:2,at:1},{id:'chair',x:3,y:4,at:1}]);
+ let count=0;a.netConn={open:true,send:d=>{count=d.objects.length;b.handleBuildMessage(d)}};
+ a.sendBuildSync([a.buildObjects[0]]);
+ assert.equal(count,1);assert.equal(b.buildObjects[0].at,2);assert.equal(b.buildObjects.length,2);
+ a.sendBuildSync();assert.equal(count,2);
 });
