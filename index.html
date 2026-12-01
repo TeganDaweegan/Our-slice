@@ -38,7 +38,7 @@ document.getElementById('travel').insertAdjacentElement('afterend',netButton);
 const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t}
 function netClean(){if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';sharedGame=null;sharedTrip=null;netSay('offline')}
-function netDialog(){open('Our Slice · Two-player test',`<p>Use two browser tabs on one phone to test. Each tab must choose a different player.</p><button id="create-room">Create room · Tegan</button><button id="join-room">Join room · Kieran</button><button id="leave-room">Disconnect</button><p id="room-feedback">${netRoom?'Current room: '+netRoom:'Not connected'}</p><p>Experimental internet connection using a public PeerJS signalling service. No account or private server required for this test; service availability is not guaranteed.</p>`);
+function netDialog(){open('Our Slice · Two-player test',`<p>Open Our Slice on both phones. Choose a different player on each device.</p><button id="create-room">Create room · Tegan</button><button id="join-room">Join room · Kieran</button><button id="leave-room">Disconnect</button><p id="room-feedback">${netRoom?'Current room: '+netRoom:'Not connected'}</p><p>Experimental internet connection using a public PeerJS signalling service. No account or private server required for this test; service availability is not guaranteed.</p>`);
 document.getElementById('create-room').onclick=netCreate;
 document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p>Enter the six-character code shown on Tegan’s screen.</p><input id="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ROOM CODE" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room">Join as Kieran</button>`);document.getElementById('connect-room').onclick=()=>netJoin(document.getElementById('join-code').value)};
 document.getElementById('leave-room').onclick=()=>{netClean();panel.style.display='none'};
@@ -47,16 +47,20 @@ netButton.onclick=netDialog;
 function netAttach(c){householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
 c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host')sendHousehold78();else retryTransactions78();if(netRole==='host'&&sharedGame)sendSharedState()});
 c.on('data',d=>{if(netConn!==c)return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
-c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;sharedTrip=null;netSay('other player disconnected · room '+netRoom)});
+c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
 function netCreate(){if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='host';netRoom=Math.random().toString(36).slice(2,8).toUpperCase();netSay('creating room…');netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase());
-netPeer.on('open',()=>{netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b>${netRoom}</b></p><p>Open a second tab and join as Kieran using this code. Keep this tab open.</p><button id="room-close-panel">Continue playing</button>`);document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
-netPeer.on('connection',c=>{if(netConn&&netConn.open){c.close();return}netAttach(c)});
+const peer=netPeer;
+netPeer.on('open',()=>{if(netPeer!==peer)return;netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b>${netRoom}</b></p><p>Open a second tab and join as Kieran using this code. Keep this tab open.</p><button id="room-close-panel">Continue playing</button>`);document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
+netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}netAttach(c)});
 netPeer.on('error',e=>netSay('room error: '+(e.type||e.message||'unknown')+'. Try a new code.'));
 }
 function netJoin(raw){const code=String(raw||'').trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){netSay('enter a six-character room code');return}if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='guest';netRoom=code;netSay('joining room '+code+'…');netPeer=new Peer();
-netPeer.on('open',()=>netAttach(netPeer.connect(NET_PREFIX+code.toLowerCase(),{reliable:true})));
+const peer=netPeer;
+const reconnect=()=>{if(netPeer!==peer||netConn)return;netAttach(peer.connect(NET_PREFIX+code.toLowerCase(),{reliable:true}))};
+peer.on('open',reconnect);
+peer.on('disconnected',()=>{if(netPeer===peer&&!peer.destroyed)try{peer.reconnect()}catch{}});
 netPeer.on('error',e=>netSay('join error: '+(e.type||e.message||'unknown')));
 }
 function netPosition(){if(isAwayCamp77(scene))return controlledPosition();if(shops[scene])return{x:shopPos.x,y:shopPos.y};if(scene==='cafe')return cafePos;if(scene==='foreshore')return foreshore;return player}
