@@ -366,3 +366,16 @@ test('restoration blocks garden and gate interactions without saving',()=>{
  assert.equal(c.tendNearbyCrop(),true);assert.equal(c.toggleNearbyGate(),true);
  assert.equal(JSON.stringify(c.buildObjects),before);assert.equal(notices.length,2);
 });
+
+test('moving a growing bed preserves growth and resets irrigation timing',()=>{
+ const f=fixture(),c=f.ctx;f.tick();f.tick();const old=c.buildObjects[2];
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'move',selected:'bed'},say:()=>{},recordBuildChange:()=>{}});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(400,400);
+ assert.equal(c.buildObjects[2].growthMs,old.growthMs);
+ assert.equal(c.buildObjects[2].irrigated,false);
+ f.tick();assert.equal(c.buildObjects[2].growthMs,old.growthMs);
+ c.buildMode={action:'move',selected:'bed'};c.placeDecoration(180,100);
+ f.tick();assert.equal(c.buildObjects[2].growthMs,old.growthMs);
+ f.tick();assert.equal(c.buildObjects[2].growthMs,old.growthMs+1000);
+});
