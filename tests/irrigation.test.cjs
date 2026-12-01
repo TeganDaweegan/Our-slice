@@ -308,3 +308,12 @@ test('furniture duplication failure leaves no extra object or history',()=>{
  c.placeDecoration(480,400);assert.equal(c.buildObjects.length,5);assert.equal(c.buildObjects.at(-1),item);assert.equal(history,0);assert.equal(sync,0);
  c.saveBuild=()=>true;c.placeDecoration(480,400);assert.equal(c.buildObjects.length,6);assert.notEqual(c.buildObjects.at(-1).id,item.id);assert.equal(history,1);assert.equal(sync,1);
 });
+
+test('room relocation failure preserves room and openings',()=>{
+ const c=fixture().ctx,room={id:'room',kind:'room',x:400,y:200,w:120,h:120,at:2000,openings:[{side:'top',pos:60,kind:'door'}]};let sync=0,history=0;
+ c.buildObjects.push(room);
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'move-room',selected:'room',offset:{x:0,y:0}},say:()=>{},saveBuild:()=>false,recordBuildChange:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(480,240);assert.equal(c.buildObjects.at(-1),room);assert.equal(history,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.placeDecoration(480,240);assert.equal(c.buildObjects.at(-1).x,480);assert.equal(c.buildObjects.at(-1).openings,room.openings);assert.equal(history,1);assert.equal(sync,1);
+});
