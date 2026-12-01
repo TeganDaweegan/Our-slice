@@ -11,7 +11,7 @@ const code=html.slice(start,end);
 function harness(){
  const ctx={netConn:null,netRole:'host',netRoom:'ABC123',netRemote:{scene:'bush'},panel:{style:{display:'block'}},calls:[],
  netSay(s){ctx.calls.push(s)},netSend(){},sendProgress(){},sendBuildSync(){},sharedGame:null,
- handleBuildMessage(){return false},handleProgressMessage(){return false},handleTravelMessage(){return false},handleSharedMessage(){return false}};
+ handleCropMessage(){return false},handleBuildMessage(){return false},handleProgressMessage(){return false},handleTravelMessage(){return false},handleSharedMessage(){return false}};
  vm.createContext(ctx);vm.runInContext(code,ctx);
  const connection=()=>{const handlers={};return {on(k,fn){handlers[k]=fn},emit(k,...args){handlers[k]?.(...args)}}};
  return {ctx,connection};
