@@ -463,3 +463,20 @@ test('host rejects inherited crop identifiers and returns only stale bed state',
  c.handleCropMessage({type:'crop-tend',id:'bed',expectedAt:0,planted:true});
  assert.equal(sent.length,1);assert.equal(sent[0].length,1);assert.equal(sent[0][0].id,'bed');
 });
+
+test('shared calendar rolls through hours, seasons and years deterministically',()=>{
+ const c=vm.createContext({});
+ vm.runInContext(html.slice(html.indexOf('function gameCalendar('),html.indexOf('function updateGameCalendar(')),c);
+ const epoch=Date.UTC(2026,11,1),day=3600000;
+ assert.equal(c.gameCalendar(epoch).season,'Birak');
+ assert.equal(c.gameCalendar(epoch+day/2).hour,12);
+ assert.equal(c.gameCalendar(epoch+day-1).minute,59);
+ assert.equal(c.gameCalendar(epoch+day).seasonDay,2);
+ for(const [i,season] of ['Birak','Bunuru','Djeran','Makuru','Djilba','Kambarang'].entries()){
+  assert.equal(c.gameCalendar(epoch+i*15*day).season,season);
+  assert.equal(c.gameCalendar(epoch+i*15*day).seasonDay,1);
+ }
+ assert.equal(c.gameCalendar(epoch+90*day).year,2);
+ assert.equal(c.gameCalendar(epoch+90*day).season,'Birak');
+ assert.equal(c.gameCalendar(epoch-1).day,1);
+});
