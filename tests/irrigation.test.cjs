@@ -227,3 +227,10 @@ test('crop status retains remaining days when dry and uses singular day correctl
  assert.equal(c.cropStatus({crop:'lettuce',growthMs:14400000},false),'Lettuce — Growth paused: connect irrigation. 2 days remaining.');
  assert.equal(c.cropStatus({crop:'radish',growthMs:13000000},true),'Radish growing: 1 day remaining.');
 });
+
+test('guest reopening an empty bed retries pending planting instead of opening seed selection',()=>{
+ const c=fixture().ctx,messages=[];let retries=0;
+ const bed=c.buildObjects[2];delete bed.crop;
+ Object.assign(c,{scene:'bush',buildMode:false,player:{x:180,y:100},netRole:'guest',netRoom:'garden',netConn:{open:true},say:s=>messages.push(s),pendingPlantRequests:new Map([['token',{id:bed.id,room:'garden'}]]),resendPlantRequests:()=>retries++,open:()=>{throw Error('unexpected seed selection')}});
+ assert.equal(c.tendNearbyCrop(),true);assert.equal(retries,1);assert.match(messages.at(-1),/Planting confirmation pending/);
+});
