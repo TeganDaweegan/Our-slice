@@ -545,8 +545,10 @@ function undoBuild(redo=false){
  const i=buildObjects.findIndex(o=>o.id===change.after.id);
  if(i<0)return;
  if(buildObjects[i].kind==='crop-bed'&&(buildObjects[i].crop||buildObjects[i].pendingCropAward)){from.push(change);say('Harvest this bed before changing its construction history.');return}
- buildObjects[i]={...(redo?change.after:change.before),at:Date.now()};
- to.push(change);saveBuild();saveBuildHistory();sendBuildSync();say((redo?'Redone. ':'Undone. ')+(redo?buildRedo.length:buildHistory.length)+' more available.');
+ const previous=buildObjects[i];
+ buildObjects[i]={...(redo?change.after:change.before),at:Math.max(Date.now(),previous.at+1)};
+ if(saveBuild()===false){buildObjects[i]=previous;from.push(change);say('Construction change could not be saved.');return}
+ to.push(change);saveBuildHistory();sendBuildSync();say((redo?'Redone. ':'Undone. ')+(redo?buildRedo.length:buildHistory.length)+' more available.');
 }
 function buildMenu(){
  if(scene!=='bush'){say('Travel to Our Slice to build and decorate.');return}
