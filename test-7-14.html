@@ -764,6 +764,7 @@ function tendNearbyCrop(){
  }
  if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery. Reconnect to room '+bed.pendingCropAward.room+' to collect it.');return true}
  const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
+ if(!bed.crop&&netRole==='guest'&&netConn?.open&&[...pendingPlantRequests.values()].some(p=>p.id===bed.id&&p.room===netRoom)){resendPlantRequests();say('Planting confirmation pending.');return true}
  if(!cropCatalog()[bed.crop]){
  const choices=Object.entries(cropCatalog()).filter(([id,c])=>(inventory[c.seed]||0)>0);
  if(!choices.length){say('Buy vegetable seeds at Bunnings first.');return true}
