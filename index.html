@@ -259,7 +259,7 @@ function startGame(){gameRound=[...questions].sort(()=>Math.random()-.5).slice(0
 function showQuestion(){if(gameStep>=gameRound.length){cafeGames++;cafeBest=Math.max(cafeBest,gameScore);cafeSave();open('Maddie · Results',`<p>“Well, that was revealing.”</p><p>You matched <b>${gameScore} out of ${gameRound.length}</b> answers.</p><p>Games played: ${cafeGames} · Best: ${cafeBest}/${gameRound.length}</p><button id="again">Play again</button><button id="done">Finish date</button>`);document.getElementById('again').onclick=startGame;document.getElementById('done').onclick=()=>{panel.style.display='none';say('First date memory added to your journal. You can return to Maddie any time.')};return}
 const item=gameRound[gameStep];const chooser=gameAnswers.secret===undefined?'Kieran':'Tegan';const role=chooser==='Kieran'?'Kieran secretly chooses their own answer. Tegan must look away.':'Tegan guesses what Kieran chose. Kieran must look away.';open(`Question ${gameStep+1} of ${gameRound.length}`,`<p><b>${escapeHtml(item.q)}</b></p><p>${role}</p>${item.a.map((a,i)=>`<button class="guess-option" data-answer="${i}">${escapeHtml(a)}</button>`).join('')}<p><small>Keep answers private until both have chosen.</small></p>`);panel.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.answer);if(gameAnswers.secret===undefined){gameAnswers.secret=n;open('Pass the phone',`<p>Kieran's choice is hidden.</p><p>Pass the phone to Tegan. Don't peek!</p><button id="continueguess">Ready to guess</button>`);document.getElementById('continueguess').onclick=showQuestion}else{const correct=n===gameAnswers.secret;if(correct)gameScore++;open('Reveal!',`<p>${correct?'You matched!':'Different answers this time.'}</p><p>Kieran chose: <b>${escapeHtml(item.a[gameAnswers.secret])}</b></p><p>Tegan guessed: <b>${escapeHtml(item.a[n])}</b></p><button id="nextguess">${gameStep===gameRound.length-1?'See results':'Next question'}</button>`);document.getElementById('nextguess').onclick=()=>{gameStep++;gameAnswers={};showQuestion()}}})}
 document.getElementById('travel').onclick=travel;
-let taken=new Set();try{const save=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');if(save.inventory)inventory=save.inventory;if(save.stored)stored=save.stored;if(save.taken)taken=new Set(save.taken);if(save.discovered)discovered=new Set(save.discovered);if(save.camp)camp=save.camp;if(save.player)player=save.player}catch{}function save(){if(restoringChapter)return;try{localStorage.setItem('our-slice-bush-v2',JSON.stringify({inventory,stored,taken:[...taken],discovered:[...discovered],camp,player,awayCamps:{...awayCamp77},northSearch:northProgress77,oreDay:oreDay77}));return true}catch(e){say('Could not save on this device. Use Save / Restore to make a backup.');return false}}let progressSentAt=0;
+let taken=new Set();try{const save=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');if(save.inventory)inventory=save.inventory;if(save.stored)stored=save.stored;if(save.taken)taken=new Set(save.taken);if(save.discovered)discovered=new Set(save.discovered);if(save.camp)camp=save.camp;if(save.player)player=save.player}catch{}function save(){if(restoringChapter)return;try{localStorage.setItem('our-slice-bush-v2',JSON.stringify({inventory,stored,taken:[...taken],discovered:[...discovered],camp,player,awayCamps:{...awayCamp77},northSearch:northProgress77,oreDay:oreDay77,vanTransfer:{pending:pendingVan78,receipts:[...vanReceipts78]}}));return true}catch(e){say('Could not save on this device. Use Save / Restore to make a backup.');return false}}let progressSentAt=0;
 function sendProgress(){
  if(!netConn||!netConn.open)return;
  progressSentAt=Date.now();
@@ -980,13 +980,13 @@ function say(s){msg.textContent=s}function hud(){if(isAwayCamp77(scene)){documen
 function nearVan(){return dist(player,spots[0])<135}function sendVanStorage78(){if(netRole==='host'&&netConn?.open)netConn.send({type:'van-storage78',items:{...stored}})}
 let pendingVan78=null;
 const vanReceipts78=new Map();
-try{const v=JSON.parse(localStorage.getItem('our-slice-van-transfers78')||'{}');pendingVan78=v.pending||null;for(const [id,q] of v.receipts||[])vanReceipts78.set(id,q)}catch{}
+try{const bush=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');const v=bush.vanTransfer||JSON.parse(localStorage.getItem('our-slice-van-transfers78')||'{}');pendingVan78=v.pending||null;for(const [id,q] of v.receipts||[])vanReceipts78.set(id,q)}catch{}
 function persistVan78(){localStorage.setItem('our-slice-van-transfers78',JSON.stringify({pending:pendingVan78,receipts:[...vanReceipts78]}))}
 function requestVan78(k,n,inward){
  if(pendingVan78){say('A van transfer is already pending.');return}
  const q={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),room:netRoom,k,n,inward};
- if(inward){inventory[k]-=n;if(save()===false){inventory[k]+=n;return}}
- pendingVan78=q;try{persistVan78()}catch{pendingVan78=null;if(inward){inventory[k]+=n;save()}say('Unable to record transfer.');return}
+ if(inward)inventory[k]-=n;
+ pendingVan78=q;if(save()===false){pendingVan78=null;if(inward)inventory[k]+=n;return}
  netConn.send({type:'van-request78',...q});storage();
 }
 function handleVanStorage78(d){
@@ -995,14 +995,14 @@ function handleVanStorage78(d){
   if(typeof d.id!=='string'||d.id.length>100||d.room!==netRoom||typeof d.k!=='string'||!d.k.length||d.k.length>80||['__proto__','constructor','prototype'].includes(d.k)||!Number.isSafeInteger(d.n)||d.n<1||d.n>1000||typeof d.inward!=='boolean')return true;
   if(vanReceipts78.has(d.id)){netConn.send(vanReceipts78.get(d.id));sendVanStorage78();return true}
   const old=stored[d.k]||0;let ok=d.inward?Number.isSafeInteger(old+d.n):old>=d.n;
-  if(ok){stored[d.k]=old+(d.inward?d.n:-d.n);if(save()===false){stored[d.k]=old;ok=false}}
-  const receipt={type:'van-result78',id:d.id,ok};vanReceipts78.set(d.id,receipt);try{persistVan78()}catch{say('Van transfer receipt could not be saved.')}
+  if(ok)stored[d.k]=old+(d.inward?d.n:-d.n);
+  const receipt={type:'van-result78',id:d.id,ok};vanReceipts78.set(d.id,receipt);if(save()===false){stored[d.k]=old;vanReceipts78.delete(d.id);return true}
   netConn.send(receipt);sendVanStorage78();if(document.getElementById('storageRows78'))storage();return true;
  }
  if(d?.type==='van-result78'){
   if(netRole!=='guest'||!pendingVan78||pendingVan78.room!==netRoom||pendingVan78.id!==d.id)return true;
-  const q=pendingVan78;if((q.inward&&!d.ok)||(!q.inward&&d.ok))inventory[q.k]=(inventory[q.k]||0)+q.n;
-  if(save()===false)return true;pendingVan78=null;try{persistVan78()}catch{}hud();if(document.getElementById('storageRows78'))storage();return true;
+  const q=pendingVan78,old=inventory[q.k]||0;if((q.inward&&!d.ok)||(!q.inward&&d.ok))inventory[q.k]=old+q.n;
+  pendingVan78=null;if(save()===false){inventory[q.k]=old;pendingVan78=q;return true}hud();if(document.getElementById('storageRows78'))storage();return true;
  }
  if(d?.type!=='van-storage78')return false;if(netRole!=='guest')return true;const v=d.items;if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length>200||Object.entries(v).some(([k,n])=>k.length>80||['__proto__','constructor','prototype'].includes(k)||!Number.isSafeInteger(n)||n<0))return true;stored=Object.fromEntries(Object.entries(v));save();if(document.getElementById('storageRows78'))storage();return true
 }
