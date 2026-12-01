@@ -399,27 +399,27 @@ const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
 function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}))}catch{}}
 function restoreTransactions78(){try{const v=JSON.parse(localStorage.getItem('our-slice-transactions78')||'{}');pendingPurchase78=v.purchase||null;pendingHarvest78=v.harvest||null;pendingSale78=v.sale||null;for(const [m,rows] of [[purchaseReceipts78,v.pr],[harvestReceipts78,v.hr],[saleReceipts78,v.sr]])if(Array.isArray(rows))for(const [k,x] of rows.slice(-256))m.set(k,x)}catch{}}
-function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if(pendingPurchase78)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
+function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if([pendingPurchase78,pendingSale78,pendingHarvest78].some(q=>q&&q.room!==netRoom))say('An earlier transaction is unresolved. Rejoin its original room to recover it safely.');if(pendingPurchase78?.room===netRoom)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78?.room===netRoom)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId&&pendingHarvest78.room===netRoom)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
 restoreTransactions78();
 function householdSnapshot78(){return {money:econ77.money,garden:JSON.parse(JSON.stringify(gardenState78()))}}
 function sendHousehold78(){if(!netConn?.open)return;const state=householdSnapshot78();householdBaseline78=JSON.stringify(state);netConn.send({type:'household-state78',state,revision:++householdRevision78})}
 function handleHousehold78(d){
  if(d?.type==='sale-result78'){
- if(netRole!=='guest'||!pendingSale78||d.id!==pendingSale78.id)return true;
+ if(netRole!=='guest'||!pendingSale78||pendingSale78.room!==netRoom||d.id!==pendingSale78.id)return true;
  const q=pendingSale78;pendingSale78=null;
  if(!d.ok){inventory.Timber=(inventory.Timber||0)+q.pocket;econ77.vanTimber+=q.van}
  save();saveEcon77();persistTransactions78();hud();say(d.ok?'Timber sold.':'Sale declined; timber returned.');
  return true;
  }
  if(d?.type==='purchase-result78'){
- if(netRole!=='guest'||!pendingPurchase78||d.id!==pendingPurchase78.id)return true;
+ if(netRole!=='guest'||!pendingPurchase78||pendingPurchase78.room!==netRoom||d.id!==pendingPurchase78.id)return true;
  const q=pendingPurchase78;pendingPurchase78=null;
  if(d.ok){if(q.kind==='panel')econ77.panels[q.item]++;else econ77.toolbelt[q.item]=q.item==='axe'?150:200;saveEcon77();say('Purchase completed.')}else say('Purchase declined: insufficient funds or invalid item.');
  persistTransactions78();if(panel.style.display!=='none'&&document.getElementById('seed-shop78'))bunnings77();
  return true;
  }
  if(d?.type==='harvest-result78'){
- if(netRole!=='guest'||!pendingHarvest78||d.id!==pendingHarvest78.id)return true;
+ if(netRole!=='guest'||!pendingHarvest78||pendingHarvest78.room!==netRoom||d.id!==pendingHarvest78.id)return true;
  const pending=pendingHarvest78;pendingHarvest78=null;
  if(d.ok&&d.crop===pending.crop&&Object.hasOwn(crops78,d.crop)){
  const k=crops78[d.crop].name;inventory[k]=(inventory[k]||0)+1;save();hud();say('Harvested '+k);
@@ -530,7 +530,7 @@ function gardenMenu78(){
  document.getElementById('garden-add').onclick=()=>{if(!householdWritable78())return;if(g.plots.length>=24){say('Maximum 24 plots.');return}g.plots.push({crop:null,age:0,piped:false});refresh()};
  panel.querySelectorAll('[data-pipe]').forEach(b=>b.onclick=()=>{if(!householdWritable78())return;const p=g.plots[Number(b.dataset.pipe)];p.piped=!p.piped;refresh()});
  panel.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.plant.split(':');const p=g.plots[Number(i)];if(netConn?.open&&netRole==='guest'){if(p.bedId)netConn.send({type:'household-action78',action:'plant',bedId:p.bedId,crop:k});say('Planting request sent for physical bed.');return}if(!p.crop&&g.seeds[k]>0){g.seeds[k]--;p.crop=k;p.age=0;refresh()}});
- panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingHarvest78||pocketSpace77(k)<1){say('Harvest unavailable or already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingHarvest78={id,crop:p.crop,bedId:p.bedId};persistTransactions78();netConn.send({type:'household-action78',action:'harvest',id,bedId:p.bedId,crop:p.crop});say('Harvest requested.');return}if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
+ panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingHarvest78||pocketSpace77(k)<1){say('Harvest unavailable or already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingHarvest78={id,crop:p.crop,bedId:p.bedId,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'harvest',id,bedId:p.bedId,crop:p.crop});say('Harvest requested.');return}if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
 }
 function seedShop78(){const g=gardenState78();open('Bunnings seeds','<p>Money: '+econ77.money+' Dollarydoos</p>'+Object.keys(crops78).map(k=>'<p>'+crops78[k].name+' · '+crops78[k].days+' days · 2 Dollarydoos <button data-seed="'+k+'">Buy seed</button></p>').join('')+'<button id="seed-back">Back</button>');panel.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(netConn?.open&&netRole==='guest'){netConn.send({type:'household-action78',action:'seed',crop:b.dataset.seed});say('Seed purchase requested.');return}if(econ77.money<2){say('Not enough money.');return}econ77.money-=2;const k=b.dataset.seed;g.seeds[k]=(g.seeds[k]||0)+1;saveEcon77();seedShop78()});document.getElementById('seed-back').onclick=bunnings77}
 
@@ -543,13 +543,13 @@ function hiAce77(){
  panel.querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=()=>transfer(items[Number(b.dataset.withdraw)],false));
 }
 const panelPrices77={floor:12,wall:20,door:35,window:30};
-function requestPurchase78(kind,item){if(pendingPurchase78){say('Purchase already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingPurchase78={id,kind,item};persistTransactions78();netConn.send({type:'household-action78',action:'purchase',id,kind,item});say('Purchase requested.')}
+function requestPurchase78(kind,item){if(pendingPurchase78){say('Purchase already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingPurchase78={id,kind,item,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'purchase',id,kind,item});say('Purchase requested.')}
 function bunnings77(){
  const total=(inventory.Timber||0)+econ77.vanTimber;
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
  open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<button id="seed-shop78">Seeds</button><h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
  document.getElementById('seed-shop78').onclick=seedShop78;
- const sell=qty=>{if(netConn?.open&&netRole==='guest'){if(pendingSale78){say('Sale already pending.');return}const n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber,10000);if(n<=0)return;const pocket=Math.min(n,inventory.Timber||0),van=n-pocket,id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingSale78={id,pocket,van};inventory.Timber=(inventory.Timber||0)-pocket;econ77.vanTimber-=van;save();saveEcon77();persistTransactions78();hud();netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});say('Sale requested.');return}let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
+ const sell=qty=>{if(netConn?.open&&netRole==='guest'){if(pendingSale78){say('Sale already pending.');return}const n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber,10000);if(n<=0)return;const pocket=Math.min(n,inventory.Timber||0),van=n-pocket,id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingSale78={id,pocket,van,room:netRoom};inventory.Timber=(inventory.Timber||0)-pocket;econ77.vanTimber-=van;save();saveEcon77();persistTransactions78();hud();netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});say('Sale requested.');return}let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
  document.getElementById('sell1').onclick=()=>sell(1);
  document.getElementById('sell10').onclick=()=>sell(10);
  document.getElementById('sellall').onclick=()=>sell(total);
