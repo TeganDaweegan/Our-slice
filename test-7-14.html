@@ -703,7 +703,9 @@ function placeOpening(x,y,kind){
   say('Leave more space between doors and windows.');return true;
  }
  const next={...room,openings:[...openings,{side,pos,kind}],at:Date.now()};
- recordBuildChange(room,next);buildMode=null;saveBuild();sendBuildSync();say(kind==='door'?'Door added.':'Window added.');return true;
+ const i=buildObjects.indexOf(room);buildObjects[i]=next;
+ if(saveBuild()===false){buildObjects[i]=room;say('Opening could not be saved. Try again.');return true}
+ recordBuildChange(room,next);buildMode=null;sendBuildSync();say(kind==='door'?'Door added.':'Window added.');return true;
 }
 function removeOpening(x,y){
  let best=null,dist=24;
