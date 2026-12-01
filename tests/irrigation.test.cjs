@@ -153,3 +153,16 @@ test('Bunnings seed purchases check money and pocket capacity',()=>{
  c.econ77.money=10;c.save=()=>false;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],0);assert.equal(c.econ77.money,10);
  c.save=()=>true;c.saveEcon77=()=>false;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],0);assert.equal(c.econ77.money,10);
 });
+
+test('local harvest preserves mature crop on either storage failure and retries safely',()=>{
+ const c=fixture().ctx;
+ Object.assign(c,{scene:'bush',buildMode:false,player:{x:180,y:100},inventory:{Carrot:2},hud(){},say(){},save:()=>false});
+ c.buildObjects[2].growthMs=36000000;
+ const original=JSON.stringify(c.buildObjects[2]);
+ c.tendNearbyCrop();
+ assert.equal(c.inventory.Carrot,2);assert.equal(JSON.stringify(c.buildObjects[2]),original);
+ c.save=()=>true;c.saveBuild=()=>false;c.tendNearbyCrop();
+ assert.equal(c.inventory.Carrot,2);assert.equal(JSON.stringify(c.buildObjects[2]),original);
+ c.saveBuild=()=>true;c.tendNearbyCrop();
+ assert.equal(c.inventory.Carrot,3);assert.equal(c.buildObjects[2].crop,undefined);
+});
