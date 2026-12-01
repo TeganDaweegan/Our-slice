@@ -253,3 +253,10 @@ test('construction undo preserves object and history on failed save',()=>{
  c.saveBuild=()=>true;c.undoBuild();assert.equal(c.buildObjects.at(-1).gateOpen,false);assert.ok(c.buildObjects.at(-1).at>after.at);assert.equal(c.buildRedo.length,1);assert.equal(sync,1);
  c.saveBuild=()=>false;c.undoBuild(true);assert.equal(c.buildObjects.at(-1).gateOpen,false);assert.equal(c.buildRedo.length,1);assert.equal(sync,1);
 });
+
+test('missing construction object does not consume undo history',()=>{
+ const c=fixture().ctx,change={before:{id:'missing'},after:{id:'missing'}};
+ Object.assign(c,{buildHistory:[change],buildRedo:[],say:()=>{},saveBuild:()=>{throw Error('unexpected save')}});
+ vm.runInContext(html.slice(html.indexOf('function undoBuild('),html.indexOf('function buildMenu()')),c);
+ c.undoBuild();assert.equal(c.buildHistory[0],change);assert.equal(c.buildRedo.length,0);
+});
