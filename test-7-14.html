@@ -489,7 +489,7 @@ function handleCropMessage(d){
  if(bed.pendingCropAward){resendCropAwards();return true}
  if(d.expectedAt!==bed.at||d.planted!==Boolean(cropCatalog()[bed.crop])){sendBuildSync();return true}
  if(!d.planted)return true;
- else if((bed.growthMs||0)>=cropCatalog()[bed.crop].growthMs||(bed.crop==='carrot'&&Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
+ else if((bed.growthMs||0)>=cropCatalog()[bed.crop].growthMs){
   delete next.crop;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;delete next.wateredAt;
   next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom,item:cropCatalog()[bed.crop].item};buildObjects[i]=next;if(saveBuild()===false){buildObjects[i]=bed;return true}sendBuildSync();resendCropAwards();return true;
  }else return true;
@@ -781,7 +781,7 @@ function tendNearbyCrop(){
  });return true
  }
  const crop=cropCatalog()[bed.crop];
- if((bed.growthMs||0)>=crop.growthMs||(bed.crop==='carrot'&&Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
+ if((bed.growthMs||0)>=crop.growthMs){
  if(pocketSpace77(crop.item)<1){say('Pockets full. Unload at the HiAce.');return true}
  const previous=inventory[crop.item]||0,i=buildObjects.findIndex(o=>o.id===bed.id);
  inventory[crop.item]=previous+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;
@@ -932,7 +932,7 @@ function drawDecorations(){
  ctx.fillStyle=network.beds.has(o.id)?'#73b7c3':'#b5a18b';ctx.fillRect(-20,8,40,3);
  const crop=cropCatalog()[o.crop];if(crop){
  const progress=Math.min(1,Math.max(0,(o.growthMs||0)/crop.growthMs));
- const ripe=progress>=1||(o.crop==='carrot'&&Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000);
+ const ripe=progress>=1;
  for(const x of [-12,0,12]){
  if(progress<0.15&&!ripe){ctx.fillStyle='#c4a475';ctx.fillRect(x-1,-2,2,2);continue}
  const h=ripe?12:progress<0.45?4:8;
