@@ -53,8 +53,8 @@ netButton.onclick=netDialog;
 function netAttach(c){netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
 c.on('open',()=>{netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host'&&sharedGame)sendSharedState()});
 c.on('data',d=>{if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
-c.on('close',()=>{netConn=null;netRemote=null;netSay('other player disconnected · room '+netRoom)});
-c.on('error',e=>netSay('connection error: '+(e.type||e.message||'unknown')));
+c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;netSay('other player disconnected · room '+netRoom)});
+c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
 function netCreate(){if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='host';netRoom=Math.random().toString(36).slice(2,8).toUpperCase();netSay('creating room…');netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase());
 netPeer.on('open',()=>{netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b>${netRoom}</b></p><p>Open a second tab and join as Kieran using this code. Keep this tab open.</p><button id="room-close-panel">Continue playing</button>`);document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
