@@ -35,7 +35,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8765/test-7-13.html -o /dev/null
-          node --test --test-concurrency=1 tests/smoke.cjs tests/property-history.cjs
+          node --test --test-concurrency=1 tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs
       - name: Upload failure screenshots
         if: failure()
         uses: actions/upload-artifact@v4
