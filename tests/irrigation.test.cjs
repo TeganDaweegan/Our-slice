@@ -317,3 +317,11 @@ test('room relocation failure preserves room and openings',()=>{
  c.placeDecoration(480,240);assert.equal(c.buildObjects.at(-1),room);assert.equal(history,0);assert.equal(sync,0);
  c.saveBuild=()=>true;c.placeDecoration(480,240);assert.equal(c.buildObjects.at(-1).x,480);assert.equal(c.buildObjects.at(-1).openings,room.openings);assert.equal(history,1);assert.equal(sync,1);
 });
+
+test('ordinary construction placement failure leaves no extra object',()=>{
+ const c=fixture().ctx;let sync=0,history=0;
+ Object.assign(c,{W:1200,H:900,buildMode:{kind:'chair'},buildCatalog:[{id:'chair',name:'Chair'}],say:()=>{},saveBuild:()=>false,recordBuild:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(480,240);assert.equal(c.buildObjects.length,4);assert.equal(history,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.placeDecoration(480,240);assert.equal(c.buildObjects.length,5);assert.equal(history,1);assert.equal(sync,1);
+});
