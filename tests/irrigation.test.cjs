@@ -221,3 +221,9 @@ test('full guest backpack permits crop inspection but blocks mature harvest',()=
  c.buildObjects[2].growthMs=36000000;c.tendNearbyCrop();assert.match(messages.at(-1),/Pockets full/);
  assert.equal(sent.length,0);
 });
+
+test('crop status retains remaining days when dry and uses singular day correctly',()=>{
+ const c=fixture().ctx;
+ assert.equal(c.cropStatus({crop:'lettuce',growthMs:14400000},false),'Lettuce — Growth paused: connect irrigation. 2 days remaining.');
+ assert.equal(c.cropStatus({crop:'radish',growthMs:13000000},true),'Radish growing: 1 day remaining.');
+});
