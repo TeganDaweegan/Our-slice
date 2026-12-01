@@ -752,10 +752,9 @@ function tendNearbyCrop(){
  const bed=buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed'&&dist(o,player)<=48).sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(!bed)return false;
  if(netConn&&netConn.open&&netRole==='guest'&&cropCatalog()[bed.crop]){
-  if(cropCatalog()[bed.crop]&&pocketSpace77(cropCatalog()[bed.crop].item)<1){say('Pockets full. Unload at the HiAce.');return true}
-  if(!cropCatalog()[bed.crop]){say('Ask the host to plant this bed for now.');return true}
   const crop=cropCatalog()[bed.crop];
   if((bed.growthMs||0)<crop.growthMs){say(bed.irrigated?crop.item+' growing: '+Math.ceil((crop.growthMs-(bed.growthMs||0))/3600000)+' days remaining.':'Growth paused: connect irrigation.');return true}
+  if(pocketSpace77(crop.item)<1){say('Pockets full. Unload at the HiAce.');return true}
   netConn.send({type:'crop-tend',id:bed.id,expectedAt:bed.at,planted:true});say('Garden request sent.');return true
  }
  if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery. Reconnect to room '+bed.pendingCropAward.room+' to collect it.');return true}
