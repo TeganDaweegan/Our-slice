@@ -348,11 +348,20 @@ let householdBaseline78=null;
 let householdRevision78=0;
 let pendingHarvest78=null;
 let pendingPurchase78=null;
+let pendingSale78=null;
+const saleReceipts78=new Map();
 const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
 function householdSnapshot78(){return {money:econ77.money,garden:JSON.parse(JSON.stringify(gardenState78()))}}
 function sendHousehold78(){if(!netConn?.open)return;const state=householdSnapshot78();householdBaseline78=JSON.stringify(state);netConn.send({type:'household-state78',state,revision:++householdRevision78})}
 function handleHousehold78(d){
+ if(d?.type==='sale-result78'){
+ if(netRole!=='guest'||!pendingSale78||d.id!==pendingSale78.id)return true;
+ const q=pendingSale78;pendingSale78=null;
+ if(!d.ok){inventory.Timber=(inventory.Timber||0)+q.pocket;econ77.vanTimber+=q.van}
+ save();saveEcon77();hud();say(d.ok?'Timber sold.':'Sale declined; timber returned.');
+ return true;
+ }
  if(d?.type==='purchase-result78'){
  if(netRole!=='guest'||!pendingPurchase78||d.id!==pendingPurchase78.id)return true;
  const q=pendingPurchase78;pendingPurchase78=null;
@@ -371,6 +380,15 @@ function handleHousehold78(d){
  if(d?.type==='household-action78'){
  if(netRole!=='host')return true;
  const g=gardenState78(),k=d.crop,p=g.plots.find(p=>p.bedId===d.bedId&&p.bedId);
+ if(d.action==='sell-timber'){
+ if(typeof d.id!=='string'||d.id.length>100)return true;
+ if(saleReceipts78.has(d.id)){netConn.send(saleReceipts78.get(d.id));return true}
+ const ok=Number.isSafeInteger(d.qty)&&d.qty>0&&d.qty<=10000&&Number.isSafeInteger(econ77.money+d.qty*2);
+ if(ok){econ77.money+=d.qty*2;saveEcon77()}
+ const receipt={type:'sale-result78',id:d.id,ok};saleReceipts78.set(d.id,receipt);
+ if(saleReceipts78.size>256)saleReceipts78.delete(saleReceipts78.keys().next().value);
+ netConn.send(receipt);sendHousehold78();return true;
+ }
  if(d.action==='purchase'){
  if(typeof d.id!=='string'||d.id.length>100)return true;
  if(purchaseReceipts78.has(d.id)){netConn.send(purchaseReceipts78.get(d.id));return true}
@@ -478,7 +496,7 @@ function bunnings77(){
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
  open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<button id="seed-shop78">Seeds</button><h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
  document.getElementById('seed-shop78').onclick=seedShop78;
- const sell=qty=>{if(!householdWritable78())return;let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
+ const sell=qty=>{if(netConn?.open&&netRole==='guest'){if(pendingSale78){say('Sale already pending.');return}const n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber,10000);if(n<=0)return;const pocket=Math.min(n,inventory.Timber||0),van=n-pocket,id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingSale78={id,pocket,van};inventory.Timber=(inventory.Timber||0)-pocket;econ77.vanTimber-=van;save();saveEcon77();hud();netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});say('Sale requested.');return}let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
  document.getElementById('sell1').onclick=()=>sell(1);
  document.getElementById('sell10').onclick=()=>sell(10);
  document.getElementById('sellall').onclick=()=>sell(total);
