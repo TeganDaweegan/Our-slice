@@ -618,6 +618,7 @@ function placeDecoration(x,y){
    if(!o||o.deleted){buildMode=null;say('That item is no longer available.');return true}
    if(x<40||x>W-40||y<40||y>H-40||Math.hypot(x-660,y-590)<100){say('Choose a location within the property, away from the van.');return true}
    const i=buildObjects.indexOf(o),next={...o,x:Math.round(x),y:Math.round(y),at:Math.max(Date.now(),o.at+1)};
+   if(o.kind==='crop-bed'&&o.crop){next.growthCheckedAt=Date.now();next.irrigated=false}
    buildObjects[i]=next;
    if(saveBuild()===false){buildObjects[i]=o;say('Furniture move could not be saved. Try again.');return true}
    recordBuildChange(o,next);buildMode=null;sendBuildSync();say('Furniture moved.');return true;
