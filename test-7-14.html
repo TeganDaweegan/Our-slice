@@ -770,7 +770,10 @@ const nativeWildlife=[
  {species:'Western grey kangaroo',x:420,y:1040,phase:0},
  {species:'Western grey kangaroo',x:1460,y:1120,phase:2},
  {species:'Quenda',x:850,y:1170,phase:4},
- {species:'Quenda',x:340,y:390,phase:6}
+ {species:'Quenda',x:340,y:390,phase:6},
+ {species:'Australian magpie',x:510,y:430,phase:1},
+ {species:'Australian magpie',x:1250,y:990,phase:3},
+ {species:'Australian ringneck',x:1520,y:350,phase:5}
 ];
 function wildlifeActive(a,g){
  const hour=g.hour+g.minute/60;
@@ -796,7 +799,14 @@ function drawNativeWildlife(){
   if(!wildlifeActive(a,g))continue;
   if(a.x<camera.x-35||a.x>camera.x+canvas.width+35||a.y<camera.y-35||a.y>camera.y+canvas.height+35)continue;
   const {x,y}=a;
-  if(a.species==='Quenda'){ellipse(x,y,10,5,'#74634e');ellipse(x+8,y-1,5,3,'#8b775e');line([[x-8,y],[x-17,y+3]],'#74634e',2)}
+  if(a.species==='Australian magpie'||a.species==='Australian ringneck'){
+   const magpie=a.species==='Australian magpie';
+   ellipse(x,y,8,5,magpie?'#292e30':'#477e46');
+   ellipse(x+6,y-5,4,4,magpie?'#25292b':'#34413b');
+   ellipse(x-2,y-2,4,2,magpie?'#f1eee3':'#e3c849');
+   line([[x-6,y],[x-15,y+3]],magpie?'#292e30':'#365b65',3);
+   line([[x+9,y-5],[x+13,y-4]],'#aaa89a',1);
+  }else if(a.species==='Quenda'){ellipse(x,y,10,5,'#74634e');ellipse(x+8,y-1,5,3,'#8b775e');line([[x-8,y],[x-17,y+3]],'#74634e',2)}
   else{ellipse(x,y,9,13,'#968675');ellipse(x+4,y-15,5,7,'#a29481');ellipse(x+1,y-24,2,7,'#968675');ellipse(x+7,y-24,2,7,'#968675');line([[x-5,y+5],[x-16,y+13],[x-25,y+13]],'#968675',4);ellipse(x+4,y+12,8,3,'#827461')}
  }
 }
