@@ -398,3 +398,13 @@ test('duplicated empty beds do not inherit planting receipts or irrigation times
  for(const key of ['plantReceipts','growthCheckedAt','irrigated','crop','pendingCropAward'])assert.equal(copy[key],undefined);
  assert.deepEqual(bed.plantReceipts,['old']);
 });
+
+test('multiplayer accepts 1000 active objects and rolls back failed incoming saves',()=>{
+ const c=fixture().ctx;c.buildObjects=[];c.validBuild=()=>true;c.say=()=>{};
+ vm.runInContext(html.slice(html.indexOf('function handleBuildMessage(d){'),html.indexOf("const BUILD_HISTORY_KEY=")),c);
+ const objects=Array.from({length:1001},(_,i)=>({id:'item-'+i,kind:'chair',x:100,y:100,at:1}));
+ c.handleBuildMessage({type:'build-sync',objects});assert.equal(c.buildObjects.length,1000);
+ c.saveBuild=()=>false;c.handleBuildMessage({type:'build-sync',objects:[{...objects[0],at:2,x:200}]});assert.equal(c.buildObjects[0].x,100);
+ c.saveBuild=()=>true;c.handleBuildMessage({type:'build-sync',objects:[{...objects[0],at:2,deleted:true},objects[1000]]});
+ assert.equal(c.buildObjects.filter(o=>!o.deleted).length,1000);assert.equal(c.buildObjects.length,1001);
+});
