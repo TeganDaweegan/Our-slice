@@ -595,8 +595,10 @@ function placeDecoration(x,y){
    if(buildObjects.some(o=>!o.deleted&&o.kind==='room'&&o.id!==room.id&&nx<o.x+o.w&&nx+room.w>o.x&&ny<o.y+o.h&&ny+room.h>o.y)){
     say('That position overlaps another room. Choose somewhere else.');return true;
    }
-   recordBuildChange(room,{...room,x:nx,y:ny,at:Date.now()});
-   buildMode=null;saveBuild();sendBuildSync();say('Room moved. Its doors and windows moved with it.');return true;
+   const i=buildObjects.indexOf(room),next={...room,x:nx,y:ny,at:Math.max(Date.now(),room.at+1)};
+   buildObjects[i]=next;
+   if(saveBuild()===false){buildObjects[i]=room;say('Room move could not be saved. Try again.');return true}
+   recordBuildChange(room,next);buildMode=null;sendBuildSync();say('Room moved. Its doors and windows moved with it.');return true;
   }
   if(buildMode.action==='copy'&&buildMode.selected){
    const source=buildObjects.find(o=>o.id===buildMode.selected&&!o.deleted);
