@@ -334,3 +334,12 @@ test('construction removal failure preserves furniture and history',()=>{
  c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1),item);assert.equal(history,0);assert.equal(sync,0);
  c.saveBuild=()=>true;c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1).deleted,true);assert.equal(history,1);assert.equal(sync,1);
 });
+
+test('room finish selection remains available after failed save',()=>{
+ const c=fixture().ctx,room={id:'room',kind:'room',x:400,y:200,w:120,h:120,at:2000,material:'old'},button={dataset:{roomFinish:'new'}};let sync=0,history=0;
+ c.buildObjects.push(room);
+ Object.assign(c,{buildMode:{action:'material'},ROOM_MATERIALS:{new:{label:'New'}},panel:{style:{display:'block'},querySelectorAll:()=>[button]},open:()=>{},say:()=>{},saveBuild:()=>false,recordBuildChange:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function selectRoomFinish('),html.indexOf('function cropCatalog()')),c);
+ c.selectRoomFinish(440,240,'material');button.onclick();assert.equal(c.buildObjects.at(-1),room);assert.equal(c.panel.style.display,'block');assert.equal(sync,0);
+ c.saveBuild=()=>true;button.onclick();assert.equal(c.buildObjects.at(-1).material,'new');assert.equal(c.panel.style.display,'none');assert.equal(history,1);assert.equal(sync,1);
+});
