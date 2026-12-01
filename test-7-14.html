@@ -556,7 +556,7 @@ function undoBuild(redo=false){
  if(previous.kind==='crop-bed'){for(const key of ['crop','growthMs','growthCheckedAt','irrigated','wateredAt','pendingCropAward','plantReceipts']){delete next[key];if(Object.hasOwn(previous,key))next[key]=previous[key]}}
  buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=previous;from.push(change);say('Construction change could not be saved.');return}
- to.push(change);saveBuildHistory();sendBuildSync();say((redo?'Redone. ':'Undone. ')+(redo?buildRedo.length:buildHistory.length)+' more available.');
+ to.push(change);saveBuildHistory();sendBuildSync([next]);say((redo?'Redone. ':'Undone. ')+(redo?buildRedo.length:buildHistory.length)+' more available.');
 }
 function buildMenu(){
  if(scene!=='bush'){say('Travel to Our Slice to build and decorate.');return}
@@ -607,7 +607,7 @@ function placeDecoration(x,y){
    const i=buildObjects.indexOf(room),next={...room,x:nx,y:ny,at:Math.max(Date.now(),room.at+1)};
    buildObjects[i]=next;
    if(saveBuild()===false){buildObjects[i]=room;say('Room move could not be saved. Try again.');return true}
-   recordBuildChange(room,next);buildMode=null;sendBuildSync();say('Room moved. Its doors and windows moved with it.');return true;
+   recordBuildChange(room,next);buildMode=null;sendBuildSync([next]);say('Room moved. Its doors and windows moved with it.');return true;
   }
   if(buildMode.action==='copy'&&buildMode.selected){
    const source=buildObjects.find(o=>o.id===buildMode.selected&&!o.deleted);
@@ -629,7 +629,7 @@ function placeDecoration(x,y){
    if(o.kind==='crop-bed'&&o.crop){next.growthCheckedAt=Date.now();next.irrigated=false}
    buildObjects[i]=next;
    if(saveBuild()===false){buildObjects[i]=o;say('Furniture move could not be saved. Try again.');return true}
-   recordBuildChange(o,next);buildMode=null;sendBuildSync();say('Furniture moved.');return true;
+   recordBuildChange(o,next);buildMode=null;sendBuildSync([next]);say('Furniture moved.');return true;
   }
   // Prefer a nearby furniture item over the room underneath it.
   let best=null,distBest=42;
@@ -647,7 +647,7 @@ function placeDecoration(x,y){
    const i=buildObjects.indexOf(best),next={...best,at:Math.max(Date.now(),best.at+1),deleted:true};
    buildObjects[i]=next;
    if(saveBuild()===false){buildObjects[i]=best;say('Item removal could not be saved. Try again.');return true}
-   recordBuildChange(best,next);buildMode=null;sendBuildSync();say('Item removed.');return true;
+   recordBuildChange(best,next);buildMode=null;sendBuildSync([next]);say('Item removed.');return true;
   }
   if(best.kind==='room'){say('Choose furniture, not a room.');return true}
   if(buildMode.action==='copy'){
@@ -659,7 +659,7 @@ function placeDecoration(x,y){
   const i=buildObjects.indexOf(best),next={...best,rotation:((best.rotation||0)+90)%360,at:Math.max(Date.now(),best.at+1)};
   buildObjects[i]=next;
   if(saveBuild()===false){buildObjects[i]=best;say('Furniture rotation could not be saved. Try again.');return true}
-  recordBuildChange(best,next);buildMode=null;sendBuildSync();say('Furniture rotated.');return true;
+  recordBuildChange(best,next);buildMode=null;sendBuildSync([next]);say('Furniture rotated.');return true;
  }
  if(buildMode.kind.startsWith('panel-')){
   const t=buildMode.kind.slice(6),px=Math.round(x/40)*40,py=Math.round(y/40)*40;
@@ -723,7 +723,7 @@ function placeOpening(x,y,kind){
  const next={...room,openings:[...openings,{side,pos,kind}],at:Math.max(Date.now(),room.at+1)};
  const i=buildObjects.indexOf(room);buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=room;say('Opening could not be saved. Try again.');return true}
- recordBuildChange(room,next);buildMode=null;sendBuildSync();say(kind==='door'?'Door added.':'Window added.');return true;
+ recordBuildChange(room,next);buildMode=null;sendBuildSync([next]);say(kind==='door'?'Door added.':'Window added.');return true;
 }
 function removeOpening(x,y){
  let best=null,dist=24;
@@ -741,7 +741,7 @@ function removeOpening(x,y){
  const i=buildObjects.indexOf(room),next={...room,openings:room.openings.filter((_,i)=>i!==index),at:Math.max(Date.now(),room.at+1)};
  buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=room;say('Opening removal could not be saved. Try again.');return true}
- recordBuildChange(room,next);buildMode=null;sendBuildSync();say('Opening removed.');return true;
+ recordBuildChange(room,next);buildMode=null;sendBuildSync([next]);say('Opening removed.');return true;
 }
 function selectRoomFinish(x,y,property){
  const room=[...buildObjects].reverse().find(o=>!o.deleted&&o.kind==='room'&&x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h);
@@ -757,7 +757,7 @@ function selectRoomFinish(x,y,property){
   const i=buildObjects.indexOf(current),next={...current,[property]:b.dataset.roomFinish,at:Math.max(Date.now(),current.at+1)};
   buildObjects[i]=next;
   if(saveBuild()===false){buildObjects[i]=current;say('Room finish could not be saved. Try again.');return}
-  recordBuildChange(current,next);sendBuildSync();panel.style.display='none';say('Room finish updated.');
+  recordBuildChange(current,next);sendBuildSync([next]);panel.style.display='none';say('Room finish updated.');
  });
  return true;
 }
@@ -857,7 +857,7 @@ function toggleNearbyGate(){
  const i=buildObjects.findIndex(o=>o.id===gate.id);
  buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=gate;say('Gate change could not be saved.');return true}
- recordBuildChange(gate,next);sendBuildSync();say(next.gateOpen?'Gate opened.':'Gate closed.');return true;
+ recordBuildChange(gate,next);sendBuildSync([next]);say(next.gateOpen?'Gate opened.':'Gate closed.');return true;
 }
 function fenceBlocks(x1,y1,x2,y2){
  for(const o of buildObjects){
