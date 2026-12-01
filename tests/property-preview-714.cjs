@@ -213,3 +213,27 @@ scenario('Harvest mature lettuce and retain reward after reload', async page => 
 }, {
  [build]: [{id:'lettuce-bed',kind:'crop-bed',x:860,y:750,at:2,crop:'lettuce',growthMs:21600000}]
 });
+
+
+scenario('Connected irrigation grows a planted radish and preserves growth after reload', async page => {
+ await tap(page, '#explore');
+ await tap(page, '[data-plant77="radish"]');
+ await page.waitForFunction(key => {
+   const bed=JSON.parse(localStorage.getItem(key)).find(o=>o.id==='wet-bed');
+   return bed.irrigated===true && bed.growthMs>0;
+ }, prefix+build, {timeout:12000});
+ const before=(await read(page,build)).find(o=>o.id==='wet-bed');
+ await page.reload();
+ const after=(await read(page,build)).find(o=>o.id==='wet-bed');
+ assert.equal(after.crop,'radish');
+ assert.ok(after.growthMs>=before.growthMs);
+ assert.equal(after.irrigated,true);
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],0);
+}, {
+ [bush]: {...progress[bush],inventory:{'Radish seeds':1}},
+ [build]: [
+  {id:'wet-bed',kind:'crop-bed',x:860,y:750,at:2},
+  {id:'wet-pipe',kind:'water-pipe',x:900,y:750,at:2},
+  {id:'wet-pump',kind:'water-pump',x:940,y:750,at:2}
+ ]
+});
