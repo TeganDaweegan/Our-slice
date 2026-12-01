@@ -379,3 +379,11 @@ test('moving a growing bed preserves growth and resets irrigation timing',()=>{
  f.tick();assert.equal(c.buildObjects[2].growthMs,old.growthMs);
  f.tick();assert.equal(c.buildObjects[2].growthMs,old.growthMs+1000);
 });
+
+test('undo and redo cannot resurrect harvested crops or overwrite planting receipts',()=>{
+ const c=fixture().ctx,before={id:'bed',kind:'crop-bed',x:180,y:100,crop:'carrot',growthMs:36000000,at:1},after={...before,x:400,at:2};
+ c.buildObjects[2]={id:'bed',kind:'crop-bed',x:400,y:100,at:3,plantReceipts:['latest']};
+ Object.assign(c,{buildHistory:[{before,after}],buildRedo:[],say:()=>{},saveBuildHistory:()=>{}});
+ vm.runInContext(html.slice(html.indexOf('function undoBuild('),html.indexOf('function buildMenu()')),c);
+ for(const redo of [false,true]){c.undoBuild(redo);assert.equal(c.buildObjects[2].crop,undefined);assert.equal(c.buildObjects[2].growthMs,undefined);assert.deepEqual(c.buildObjects[2].plantReceipts,['latest']);assert.equal(c.buildObjects[2].x,redo?400:180)}
+});
