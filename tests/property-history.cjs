@@ -145,3 +145,41 @@ scenario('Full backpack does not consume a mature crop', async page => {
   [bush]: { ...progress[bush], inventory: { Timber: 1000 } },
   [build]: [{ id: 'full-pocket-crop', kind: 'crop-bed', x: 860, y: 750, crop: 'carrot', wateredAt: 1, at: 2 }],
 });
+
+scenario('Room relocation preserves openings and survives reload and history', async page => {
+  await placeRoom(page);
+  await tool(page, 'Structures', 'door');
+  await world(page, 900, 750);
+  await message(page, 'Door added');
+  await tool(page, 'Structures', 'window');
+  await world(page, 980, 680);
+  await message(page, 'Window added');
+  const [original] = await read(page, build);
+  assert.equal(original.openings.length, 2);
+  await tool(page, 'Utilities', 'move-room');
+  await world(page, 980, 740);
+  await message(page, 'Room selected');
+  await world(page, 1020, 840);
+  await message(page, 'Room moved');
+  const [moved] = await read(page, build);
+  assert.equal(moved.id, original.id);
+  assert.equal(moved.x, original.x + 40);
+  assert.equal(moved.y, original.y + 100);
+  assert.equal(moved.w, original.w);
+  assert.equal(moved.h, original.h);
+  assert.deepEqual(moved.openings, original.openings);
+  await page.reload();
+  assert.deepEqual(await read(page, build), [moved]);
+  await tool(page, 'Utilities', 'undo');
+  await page.reload();
+  const [undone] = await read(page, build);
+  assert.equal(undone.x, original.x);
+  assert.equal(undone.y, original.y);
+  assert.deepEqual(undone.openings, original.openings);
+  await tool(page, 'Utilities', 'redo');
+  await page.reload();
+  const [redone] = await read(page, build);
+  assert.equal(redone.x, moved.x);
+  assert.equal(redone.y, moved.y);
+  assert.deepEqual(redone.openings, moved.openings);
+});
