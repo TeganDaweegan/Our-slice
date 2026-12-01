@@ -50,3 +50,15 @@ test('delta sync updates one object without losing other property records',()=>{
  assert.equal(count,1);assert.equal(b.buildObjects[0].at,2);assert.equal(b.buildObjects.length,2);
  a.sendBuildSync();assert.equal(count,2);
 });
+
+test('full property accepts replacement regardless of incoming order',()=>{
+ const a=peer(Array.from({length:1000},(_,i)=>({id:'item'+i,x:i,y:1,at:1})));
+ a.handleBuildMessage({type:'build-sync',objects:[{id:'new',x:1,y:1,at:2},{id:'item0',x:0,y:1,at:2,deleted:true}]});
+ assert.equal(a.buildObjects.filter(o=>!o.deleted).length,1000);
+ assert.ok(a.buildObjects.some(o=>o.id==='new'));assert.equal(a.buildObjects[0].deleted,true);
+});
+test('only latest incoming revision per object is applied',()=>{
+ const a=peer([{id:'chair',x:1,y:1,at:1}]);
+ a.handleBuildMessage({type:'build-sync',objects:[{id:'chair',x:4,y:1,at:4},{id:'chair',x:2,y:1,at:2,deleted:true},{id:'chair',x:3,y:1,at:3}]});
+ assert.equal(a.buildObjects.length,1);assert.equal(a.buildObjects[0].x,4);assert.equal(a.writes,1);
+});
