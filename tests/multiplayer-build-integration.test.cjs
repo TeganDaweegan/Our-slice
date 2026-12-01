@@ -9,7 +9,7 @@ const end=html.indexOf("const BUILD_HISTORY_KEY=",start);
 assert.ok(start>=0&&end>start);
 const source=html.slice(start,end);
 function peer(initial=[]){
- const ctx={buildObjects:initial.map(o=>({...o})),netConn:null,netRole:'host',writes:0,messages:[],
+ const ctx={buildObjects:initial.map(o=>({...o})),netConn:null,netRole:'host',restoringChapter77:false,writes:0,messages:[],
  validBuild:o=>o&&typeof o.id==='string'&&Number.isFinite(o.at)&&Number.isFinite(o.x)&&Number.isFinite(o.y),
  saveBuild(){ctx.writes++},say(s){ctx.messages.push(s)}};
  vm.createContext(ctx);vm.runInContext(source,ctx);
