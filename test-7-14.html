@@ -497,7 +497,8 @@ function handleCropMessage(d){
 }
 function handleBuildMessage(d){
  if(!d||d.type!=='build-sync')return false;
- if(!Array.isArray(d.objects))return true;
+ if(!Array.isArray(d.objects)||restoringChapter77)return true;
+ const snapshot=buildObjects.slice();
  let changed=false;
  let active=buildObjects.filter(o=>!o.deleted).length;
  for(const o of d.objects){
@@ -507,12 +508,12 @@ function handleBuildMessage(d){
   if(previous&&o.at<=previous.at)continue;
   if(netRole==='host'&&previous?.kind==='crop-bed'&&(previous.crop||previous.pendingCropAward))continue;
   const nextActive=active+Number(!o.deleted)-Number(Boolean(previous&&!previous.deleted));
-  if(nextActive>40&&nextActive>active)continue;
+  if(nextActive>1000&&nextActive>active)continue;
   if(previous)buildObjects[i]=o;
   else buildObjects.push(o);
   active=nextActive;changed=true;
  }
- if(changed){saveBuild();say('Decorations synced from the other player.')}
+ if(changed){if(saveBuild()===false){buildObjects.splice(0,buildObjects.length,...snapshot);return true}say('Decorations synced from the other player.')}
  return true;
 }
 const BUILD_HISTORY_KEY='our-slice-build-history-v1';
