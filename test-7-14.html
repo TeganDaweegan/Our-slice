@@ -658,7 +658,12 @@ function placeDecoration(x,y){
   if(buildObjects.some(o=>!o.deleted&&o.kind===buildMode.kind&&o.x===px&&o.y===py)){say('That panel is already there.');return true}
   if(t!=='floor'&&econ77.toolbelt.hammer<=0){say('Your hammer has worn out. Buy a replacement.');return true}
   const o={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),kind:buildMode.kind,x:px,y:py,at:Date.now()};
-  buildObjects.push(o);recordBuild(o.id,true);econ77.panels[t]--;if(t!=='floor')econ77.toolbelt.hammer--;saveEcon77();saveBuild();sendBuildSync();buildMode=null;say('Placed a 1m '+t+' panel.');return true;
+  const previousPanels=econ77.panels[t],previousHammer=econ77.toolbelt.hammer;
+  econ77.panels[t]--;if(t!=='floor')econ77.toolbelt.hammer--;
+  if(saveEcon77()===false){econ77.panels[t]=previousPanels;econ77.toolbelt.hammer=previousHammer;say('Panel inventory could not be saved. Try again.');return true}
+  buildObjects.push(o);
+  if(saveBuild()===false){buildObjects.pop();econ77.panels[t]=previousPanels;econ77.toolbelt.hammer=previousHammer;if(saveEcon77()===false)say('Panel rollback could not be saved. Export a recovery backup.');else say('Panel placement could not be saved. Try again.');return true}
+  recordBuild(o.id,true);sendBuildSync();buildMode=null;say('Placed a 1m '+t+' panel.');return true;
  }
  if(buildMode.kind==='room'){
   const snap=v=>Math.round(v/20)*20,p={x:snap(x),y:snap(y)};
