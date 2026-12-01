@@ -260,3 +260,14 @@ test('missing construction object does not consume undo history',()=>{
  vm.runInContext(html.slice(html.indexOf('function undoBuild('),html.indexOf('function buildMenu()')),c);
  c.undoBuild();assert.equal(c.buildHistory[0],change);assert.equal(c.buildRedo.length,0);
 });
+
+test('room opening changes roll back on failed saves and advance revision on retry',()=>{
+ const c=fixture().ctx,room={id:'room',kind:'room',x:100,y:100,w:160,h:160,at:2000,openings:[]};let history=0,sync=0;
+ c.buildObjects=[room];
+ Object.assign(c,{buildMode:{kind:'door'},say:()=>{},saveBuild:()=>false,recordBuildChange:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeOpening('),html.indexOf('function selectRoomFinish(')),c);
+ c.placeOpening(180,100,'door');assert.equal(c.buildObjects[0],room);assert.equal(history,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.placeOpening(180,100,'door');assert.equal(c.buildObjects[0].openings.length,1);assert.ok(c.buildObjects[0].at>room.at);
+ const placed=c.buildObjects[0];c.saveBuild=()=>false;c.removeOpening(180,100);assert.equal(c.buildObjects[0],placed);assert.equal(history,1);assert.equal(sync,1);
+ c.saveBuild=()=>true;c.removeOpening(180,100);assert.equal(c.buildObjects[0].openings.length,0);assert.equal(sync,2);
+});
