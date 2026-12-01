@@ -28,7 +28,7 @@
 #panel.game-menu .menu-section button{font-size:14px;background:#54725c;padding:10px 13px}
 #panel.game-menu label{display:block;margin:12px 0;font-size:14px}
 #panel.game-menu input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin-right:9px}
-</style><script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script></head><body><header><strong>Our Slice</strong><span>Cuntown · Update 7.8</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
+</style><script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script></head><body><header><strong>Our Slice</strong><span>Cuntown · Update 7.8</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),panel=document.getElementById('panel');const W=1900,H=1450;let player={x:830,y:750},dog={x:860,y:772},camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},inventory={},stored={},camp='none',discovered=new Set(),last=0,bird=0,swear=0;const spots=[{x:660,y:590,n:'Campervan',desc:'Your silver-grey HiAce with its pop-top and awning.'},{x:1100,y:440,n:'Granite lookout',desc:'A broad granite outcrop, warm in the afternoon sun.'},{x:960,y:1040,n:'Seasonal creek',desc:'A winding seasonal creek running through the property.'},{x:425,y:960,n:'Old walking trail',desc:'A quiet track through the woodland.'},{x:1510,y:770,n:'Secret clearing',desc:'A sheltered clearing with room to build or garden.'},{x:1400,y:1160,n:'Unusual tree',desc:'There is a tiny, curious hollow in the trunk.'}];const finds=[{x:745,y:690,n:'Fallen branch',item:'Timber',qty:2},{x:1190,y:520,n:'Smooth stones',item:'Stone',qty:3},{x:520,y:875,n:'Gumnuts',item:'Gumnuts',qty:4},{x:1520,y:815,n:'Interesting bottle',item:'Vintage bottle',qty:1},{x:1130,y:1130,n:'Driftwood',item:'Driftwood',qty:1},{x:370,y:490,n:'Old tin',item:'Vintage tin',qty:1},{x:720,y:850,n:'Fallen log',item:'Timber',qty:5,visual:'log'},{x:1290,y:1000,n:'Fallen log',item:'Timber',qty:5,visual:'log'}];let foreshore={x:350,y:430},fishCaught={},jettyWalked=false,foreshoreFound=new Set(),trainRides=0;let scene='cafe', cafePos={x:365,y:310}, cafeGames=0, cafeBest=0, gameRound=null, gameStep=0, gameAnswers={}, gameScore=0;
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
 const NET_PREFIX='ourslice-xmas70-';
@@ -1066,7 +1066,112 @@ ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText(roadTrip.to=
 ctx.font='14px system-ui';ctx.fillText('Road trip · '+(netRole==='guest'?'Kieran':'Tegan')+' and Aggie',15,55);
 if(p>=1)finishRoadTrip();
 }
-function draw(t){if(roadTrip){drawRoadTrip(t);return}if(shops[scene]){drawShop();return}if(scene==='foreshore'){drawForeshore(t);return}if(scene==='cafe'){drawCafe(t);return}const w=canvas.width,h=canvas.height;camera.x=Math.max(0,Math.min(W-w,player.x-w/2));camera.y=Math.max(0,Math.min(H-h,player.y-h/2));ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(-camera.x,-camera.y);ctx.fillStyle='#a1b183';ctx.fillRect(0,0,W,H);for(let i=0;i<900;i++){const x=(i*193+41)%W,y=(i*317+37)%H;ellipse(x,y,2+(i%4),2,'#8fa879')}line([[0,680],[260,665],[420,630],[600,620],[800,610],[1020,590],[1370,560],[1900,520]],'#c2ad86',62);line([[160,1450],[320,1290],[590,1180],[830,1040],[970,880],[1060,690],[1170,460],[1260,240],[1390,0]],'#7ea8a5',45);line([[160,1450],[320,1290],[590,1180],[830,1040],[970,880],[1060,690],[1170,460],[1260,240],[1390,0]],'#b0c5ad',3);line([[380,670],[390,820],[425,960],[600,1080],[760,1200]],'#b4a184',17);for(let i=0;i<145;i++){const x=(i*271+87)%W,y=(i*197+101)%H;if(Math.hypot(x-660,y-590)<145||Math.hypot(x-1510,y-770)<100||Math.abs(y-(670-x*.07))<45)continue;tree(x,y,.7+(i%5)*.15)}for(let i=0;i<260;i++){const x=(i*383+81)%W,y=(i*227+113)%H;if(Math.hypot(x-660,y-590)<100)continue;if(i%4===0)shrub(x,y,.55+(i%3)*.18);else grass(x,y)}for(let i=0;i<finds.length;i++){const f=finds[i];if(f.visual==='log'&&!taken.has(i))fallenLog(f.x,f.y)}ellipse(1100,440,95,60,'#979487');ellipse(1080,425,52,33,'#b5b0a1');ellipse(1510,770,130,95,'#b4b38d');for(let i=0;i<17;i++){const a=i*2.399,rad=17+(i*31)%87;ellipse(1100+Math.cos(a)*rad,440+Math.sin(a)*rad*.57,3+(i%4),2+(i%3),'#878578')}van();drawDecorations();drawBuildGuides();for(let i=0;i<finds.length;i++){if(taken.has(i))continue;const o=finds[i];if(o.visual==='log')continue;ellipse(o.x,o.y,8,5,'#b58c56');ellipse(o.x,o.y-4,3,3,'#eee0b5')}for(const s of spots){ctx.fillStyle='#273f31bb';ctx.fillRect(s.x-47,s.y-89,94,19);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText(s.n,s.x,s.y-75)}const bx=1100+Math.sin(t*.0005)*120,by=330+Math.sin(t*.002)*12;ctx.fillStyle='#313d34';ctx.beginPath();ctx.moveTo(bx-12,by);ctx.lineTo(bx,by-6);ctx.lineTo(bx+12,by);ctx.lineTo(bx,by+5);ctx.fill();ellipse(dog.x,dog.y,16,9,'#352b2b');ctx.fillStyle='#252323';ctx.beginPath();ctx.moveTo(dog.x+5,dog.y-4);ctx.lineTo(dog.x+8,dog.y-24);ctx.lineTo(dog.x+15,dog.y-4);ctx.fill();ellipse(dog.x+12,dog.y-4,7,7,'#302829');ctx.fillStyle='#e3e1d5';ctx.fillRect(dog.x-10,dog.y+4,5,10);ctx.fillRect(dog.x+8,dog.y+4,5,10);line([[dog.x-15,dog.y],[dog.x-25,dog.y-12]],'#302829',4);drawPerson(player.x,player.y,netRole==='guest'?'#3d6665':'#ad5967','#6e503b',netRole!=='guest');ctx.fillStyle='#fffbe8';ctx.strokeStyle='#203f2b';ctx.lineWidth=3;ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.strokeText(netRole==='guest'?'Kieran':'Tegan',player.x,player.y-48);ctx.fillText(netRole==='guest'?'Kieran':'Tegan',player.x,player.y-48);ctx.textAlign='left';ctx.restore();if(t-swear>12000&&Math.hypot(dog.x-bx,dog.y-by)<280){swear=t;say('Aggie: WOOF! ... Fuck!')}}const WALK_SPEED=.19,DRIVE_SPEED=.55;
+function gameCalendar(now=Date.now()){
+ const dayMs=60*60*1000,epoch=Date.UTC(2026,11,1);
+ const elapsed=Math.max(0,now-epoch),day=Math.floor(elapsed/dayMs),minute=Math.floor((elapsed%dayMs)*1440/dayMs);
+ const seasons=['Birak','Bunuru','Djeran','Makuru','Djilba','Kambarang'];
+ return {day:day+1,year:Math.floor(day/90)+1,season:seasons[Math.floor(day/15)%6],seasonDay:day%15+1,hour:Math.floor(minute/60),minute:minute%60};
+}
+const nativeWildlife=[
+ {species:'Western grey kangaroo',x:420,y:1040,phase:0},
+ {species:'Western grey kangaroo',x:1460,y:1120,phase:2},
+ {species:'Quenda',x:850,y:1170,phase:4},
+ {species:'Quenda',x:340,y:390,phase:6},
+ {species:'Australian magpie',x:510,y:430,phase:1},
+ {species:'Australian magpie',x:1250,y:990,phase:3},
+ {species:'Australian ringneck',x:1520,y:350,phase:5}
+];
+function wildlifeActive(a,g){
+ const hour=g.hour+g.minute/60;
+ if(a.species==='Quenda')return hour<6||hour>=18;
+ if(a.species==='Western grey kangaroo')return hour<10||hour>=15;
+ return hour>=5&&hour<19;
+}
+function updateNativeWildlife(dt){
+ if(scene!=='bush'||roadTrip)return;
+ const g=gameCalendar();
+ for(const a of nativeWildlife){
+  if(!wildlifeActive(a,g))continue;
+  const threat=dist(a,dog)<95?dog:dist(a,player)<65?player:null;
+  const angle=threat?Math.atan2(a.y-threat.y,a.x-threat.x):a.phase+Math.sin(Date.now()/18000+a.phase);
+  const birdSpecies=a.species==='Australian magpie'||a.species==='Australian ringneck';
+  if(birdSpecies&&threat)a.flightMs=1800;
+  else a.flightMs=Math.max(0,(a.flightMs||0)-dt);
+  const flying=birdSpecies&&a.flightMs>0;
+  const speed=flying?.14:threat?(threat===dog?.095:.055):.009;
+  const x=Math.max(35,Math.min(W-35,a.x+Math.cos(angle)*speed*dt)),y=Math.max(35,Math.min(H-35,a.y+Math.sin(angle)*speed*dt));
+  if(flying||Math.abs(y-(670-x*.07))>50&&!fenceBlocks(a.x,a.y,x,y)&&!buildObjects.some(o=>!o.deleted&&o.kind==='room'&&x>=o.x-15&&y>=o.y-15&&x<=o.x+(o.w||0)+15&&y<=o.y+(o.h||0)+15)){a.x=x;a.y=y}else a.phase+=.1;
+ }
+}
+function drawNativeWildlife(){
+ const g=gameCalendar();
+ for(const a of nativeWildlife){
+  if(!wildlifeActive(a,g))continue;
+  if(a.x<camera.x-35||a.x>camera.x+canvas.width+35||a.y<camera.y-35||a.y>camera.y+canvas.height+35)continue;
+  const x=a.x,y=a.y-(a.flightMs>0?Math.min(22,a.flightMs/30):0);
+  if(a.species==='Australian magpie'||a.species==='Australian ringneck'){
+   const magpie=a.species==='Australian magpie';
+   ellipse(x,y,8,5,magpie?'#292e30':'#477e46');
+   ellipse(x+6,y-5,4,4,magpie?'#25292b':'#34413b');
+   ellipse(x-2,y-2,4,2,magpie?'#f1eee3':'#e3c849');
+   line([[x-6,y],[x-15,y+3]],magpie?'#292e30':'#365b65',3);
+   line([[x+9,y-5],[x+13,y-4]],'#aaa89a',1);
+  }else if(a.species==='Quenda'){ellipse(x,y,10,5,'#74634e');ellipse(x+8,y-1,5,3,'#8b775e');line([[x-8,y],[x-17,y+3]],'#74634e',2)}
+  else{ellipse(x,y,9,13,'#968675');ellipse(x+4,y-15,5,7,'#a29481');ellipse(x+1,y-24,2,7,'#968675');ellipse(x+7,y-24,2,7,'#968675');line([[x-5,y+5],[x-16,y+13],[x-25,y+13]],'#968675',4);ellipse(x+4,y+12,8,3,'#827461')}
+ }
+}
+function drawSeasonalFlowers(season){
+ const count={Birak:16,Bunuru:8,Djeran:12,Makuru:18,Djilba:65,Kambarang:100}[season]||0;
+ const colors=season==='Djilba'?['#e9cf65','#eee7ce']:season==='Kambarang'?['#e9cf65','#bca0d4','#eee7ce']:['#eee7ce','#d8bd72'];
+ for(let i=0;i<count;i++){
+  const x=(i*383+127)%W,y=(i*227+193)%H;
+  if(Math.hypot(x-660,y-590)<150||Math.abs(y-(670-x*.07))<55)continue;
+  if(x<camera.x-12||x>camera.x+canvas.width+12||y<camera.y-12||y>camera.y+canvas.height+12)continue;
+  for(let j=0;j<3;j++)ellipse(x+j*4,y+(j%2)*3,2,2,colors[(i+j)%colors.length]);
+ }
+}
+function seasonalPalette(season){
+ return ({Birak:['#b5ad79','#a49c69'],Bunuru:['#bcb17b','#aa9d68'],Djeran:['#a5b28a','#91a47b'],Makuru:['#8da78b','#79977b'],Djilba:['#9db78a','#88a779'],Kambarang:['#a8b783','#96aa72']})[season]||['#a1b183','#8fa879'];
+}
+function daylightOpacity(hour,minute){
+ const time=hour+minute/60;
+ if(time<5||time>=21)return .38;
+ if(time<7)return .38*(7-time)/2;
+ if(time>=18)return .38*(time-18)/3;
+ return 0;
+}
+function seasonalWeather(g){
+ const chance={Birak:8,Bunuru:5,Djeran:22,Makuru:65,Djilba:42,Kambarang:15};
+ const roll=((g.day*73+19)%101);
+ return roll<(chance[g.season]||0)?'rain':roll<85?'clear':'cloudy';
+}
+function drawSeasonalWeather(t){
+ if(roadTrip||!['bush','foreshore'].includes(scene))return;
+ const weather=seasonalWeather(gameCalendar());
+ if(weather==='clear')return;
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);
+ ctx.fillStyle=weather==='rain'?'rgba(105,125,140,.10)':'rgba(130,140,150,.08)';
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+ if(weather==='rain'){
+  ctx.strokeStyle='rgba(205,225,235,.45)';ctx.lineWidth=1;ctx.beginPath();
+  for(let i=0;i<65;i++){const x=(i*137+t*.09)%(canvas.width+20)-10,y=(i*79+t*.32)%(canvas.height+20)-10;ctx.moveTo(x,y);ctx.lineTo(x+4,y+12)}
+  ctx.stroke();
+ }
+ ctx.restore();
+}
+function drawDaylight(){
+ if(roadTrip||!['bush','foreshore'].includes(scene))return;
+ const g=gameCalendar(),opacity=daylightOpacity(g.hour,g.minute);
+ if(opacity<=0)return;
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(20,32,65,'+opacity+')';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
+}
+function updateGameCalendar(){
+ const el=document.getElementById('game-calendar');if(!el)return;
+ const g=gameCalendar(),pad=n=>String(n).padStart(2,'0');
+ el.textContent=g.season+' '+g.seasonDay+'/15 · Year '+g.year+' · '+pad(g.hour)+':'+pad(g.minute)+' · '+seasonalWeather(g);
+}
+
+function draw(t){if(roadTrip){drawRoadTrip(t);return}if(shops[scene]){drawShop();return}if(scene==='foreshore'){drawForeshore(t);return}if(scene==='cafe'){drawCafe(t);return}const w=canvas.width,h=canvas.height;camera.x=Math.max(0,Math.min(W-w,player.x-w/2));camera.y=Math.max(0,Math.min(H-h,player.y-h/2));ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(-camera.x,-camera.y);const palette=seasonalPalette(gameCalendar().season);ctx.fillStyle=palette[0];ctx.fillRect(0,0,W,H);for(let i=0;i<900;i++){const x=(i*193+41)%W,y=(i*317+37)%H;ellipse(x,y,2+(i%4),2,palette[1])}line([[0,680],[260,665],[420,630],[600,620],[800,610],[1020,590],[1370,560],[1900,520]],'#c2ad86',62);line([[160,1450],[320,1290],[590,1180],[830,1040],[970,880],[1060,690],[1170,460],[1260,240],[1390,0]],'#7ea8a5',45);line([[160,1450],[320,1290],[590,1180],[830,1040],[970,880],[1060,690],[1170,460],[1260,240],[1390,0]],'#b0c5ad',3);line([[380,670],[390,820],[425,960],[600,1080],[760,1200]],'#b4a184',17);drawSeasonalFlowers(gameCalendar().season);for(let i=0;i<145;i++){const x=(i*271+87)%W,y=(i*197+101)%H;if(Math.hypot(x-660,y-590)<145||Math.hypot(x-1510,y-770)<100||Math.abs(y-(670-x*.07))<45)continue;tree(x,y,.7+(i%5)*.15)}for(let i=0;i<260;i++){const x=(i*383+81)%W,y=(i*227+113)%H;if(Math.hypot(x-660,y-590)<100)continue;if(i%4===0)shrub(x,y,.55+(i%3)*.18);else grass(x,y)}for(let i=0;i<finds.length;i++){const f=finds[i];if(f.visual==='log'&&!taken.has(i))fallenLog(f.x,f.y)}ellipse(1100,440,95,60,'#979487');ellipse(1080,425,52,33,'#b5b0a1');ellipse(1510,770,130,95,'#b4b38d');for(let i=0;i<17;i++){const a=i*2.399,rad=17+(i*31)%87;ellipse(1100+Math.cos(a)*rad,440+Math.sin(a)*rad*.57,3+(i%4),2+(i%3),'#878578')}drawNativeWildlife();van();drawDecorations();drawBuildGuides();for(let i=0;i<finds.length;i++){if(taken.has(i))continue;const o=finds[i];if(o.visual==='log')continue;ellipse(o.x,o.y,8,5,'#b58c56');ellipse(o.x,o.y-4,3,3,'#eee0b5')}for(const s of spots){ctx.fillStyle='#273f31bb';ctx.fillRect(s.x-47,s.y-89,94,19);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText(s.n,s.x,s.y-75)}const bx=1100+Math.sin(t*.0005)*120,by=330+Math.sin(t*.002)*12;ctx.fillStyle='#313d34';ctx.beginPath();ctx.moveTo(bx-12,by);ctx.lineTo(bx,by-6);ctx.lineTo(bx+12,by);ctx.lineTo(bx,by+5);ctx.fill();ellipse(dog.x,dog.y,16,9,'#352b2b');ctx.fillStyle='#252323';ctx.beginPath();ctx.moveTo(dog.x+5,dog.y-4);ctx.lineTo(dog.x+8,dog.y-24);ctx.lineTo(dog.x+15,dog.y-4);ctx.fill();ellipse(dog.x+12,dog.y-4,7,7,'#302829');ctx.fillStyle='#e3e1d5';ctx.fillRect(dog.x-10,dog.y+4,5,10);ctx.fillRect(dog.x+8,dog.y+4,5,10);line([[dog.x-15,dog.y],[dog.x-25,dog.y-12]],'#302829',4);drawPerson(player.x,player.y,netRole==='guest'?'#3d6665':'#ad5967','#6e503b',netRole!=='guest');ctx.fillStyle='#fffbe8';ctx.strokeStyle='#203f2b';ctx.lineWidth=3;ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.strokeText(netRole==='guest'?'Kieran':'Tegan',player.x,player.y-48);ctx.fillText(netRole==='guest'?'Kieran':'Tegan',player.x,player.y-48);ctx.textAlign='left';ctx.restore();if(t-swear>12000&&Math.hypot(dog.x-bx,dog.y-by)<280){swear=t;say('Aggie: WOOF! ... Fuck!')}}const WALK_SPEED=.19,DRIVE_SPEED=.55;
 const touchMove={active:false,pointerId:null,goal:null,velocity:{x:0,y:0}};
 function controlledPosition(){if(shops[scene])return shopPos;if(scene==='cafe')return cafePos;if(scene==='foreshore')return vanDrive.active?vanDrive:foreshore;return player}
 function touchWorldPosition(e){
@@ -1115,6 +1220,6 @@ function movementVector(dt){
  if(v>1){touchMove.velocity.x/=v;touchMove.velocity.y/=v}
  return touchMove.velocity;
 }
-function frame(t){const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
-if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){foreshoreFound.add('Jetty end');if(foreshore.x>JETTY_END-110)jettyWalked=true}if(foreshore.x>700&&foreshore.x<800)foreshoreFound.add('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}hud();setScene(scene);setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);requestAnimationFrame(frame)})();
+function frame(t){const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
+if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){foreshoreFound.add('Jetty end');if(foreshore.x>JETTY_END-110)jettyWalked=true}if(foreshore.x>700&&foreshore.x<800)foreshoreFound.add('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);drawSeasonalWeather(t);drawDaylight();netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}hud();setScene(scene);setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);updateGameCalendar();setInterval(updateGameCalendar,1000);requestAnimationFrame(frame)})();
 </script></body></html>
