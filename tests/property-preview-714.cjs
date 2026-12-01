@@ -189,3 +189,27 @@ scenario('Active furniture survives older deleted objects in 7.14', async page =
   await tap(page, '#backup');
   assert.match(await page.locator('.story-note').first().innerText(), /Active property: 1 building object/);
 }, { [build]: [...Array.from({length:40}, (_,i)=>({id:'old-'+i,kind:'chair',x:970,y:720,at:1,deleted:true})),{id:'active-chair',kind:'chair',x:970,y:720,at:2}] });
+
+scenario('Plant purchased radish seed and preserve crop after reload', async page => {
+ await tap(page, '#explore');
+ await tap(page, '[data-plant77="radish"]');
+ const planted=(await read(page,build))[0];
+ assert.equal(planted.crop,'radish');
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],0);
+ await page.reload();
+ assert.equal((await read(page,build))[0].crop,'radish');
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],0);
+}, {
+ [bush]: {...progress[bush],inventory:{'Radish seeds':1}},
+ [build]: [{id:'seed-bed',kind:'crop-bed',x:860,y:750,at:2}]
+});
+scenario('Harvest mature lettuce and retain reward after reload', async page => {
+ await tap(page,'#explore');
+ await message(page,'Harvested Lettuce');
+ assert.equal((await read(page,bush)).inventory.Lettuce,1);
+ assert.equal((await read(page,build))[0].crop,undefined);
+ await page.reload();
+ assert.equal((await read(page,bush)).inventory.Lettuce,1);
+}, {
+ [build]: [{id:'lettuce-bed',kind:'crop-bed',x:860,y:750,at:2,crop:'lettuce',growthMs:21600000}]
+});
