@@ -441,3 +441,16 @@ test('irrigation sends only changed crop records after initialization',()=>{
  assert.equal(sent.length,1);assert.equal(JSON.stringify(sent[0]),'["bed"]');
  c.saveBuild=()=>false;f.tick();assert.equal(sent.length,1);
 });
+
+test('failed harvest acknowledgement save retains reward for retry',()=>{
+ const c=fixture().ctx,sent=[];
+ c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};
+ const old={...c.buildObjects[2],crop:undefined,pendingCropAward:{token:'bed:1',room:'ABC123',item:'Carrot'}};
+ c.buildObjects[2]=old;c.sendBuildSync=objects=>sent.push(objects);
+ vm.runInContext(html.slice(html.indexOf('const receivedCropAwards=new Set();'),html.indexOf('function handleBuildMessage(d){')),c);
+ c.saveBuild=()=>false;c.handleCropMessage({type:'crop-ack',token:'bed:1'});
+ assert.equal(c.buildObjects[2],old);assert.equal(sent.length,0);
+ c.saveBuild=()=>true;c.handleCropMessage({type:'crop-ack',token:'bed:1'});
+ assert.equal(c.buildObjects[2].pendingCropAward,undefined);assert.equal(sent.length,1);assert.equal(sent[0].length,1);
+ c.handleCropMessage({type:'crop-ack',token:'bed:1'});assert.equal(sent.length,1);
+});
