@@ -433,3 +433,11 @@ test('irrigation includes exact connection distance but excludes farther beds',(
  const f=fixture();f.ctx.buildObjects=[{id:'p',kind:'water-pump',x:-44,y:0},{id:'a',kind:'crop-bed',x:0,y:0},{id:'b',kind:'crop-bed',x:0.01,y:0}];
  assert.deepEqual(f.wet(),['a']);
 });
+
+test('irrigation sends only changed crop records after initialization',()=>{
+ const f=fixture(),c=f.ctx,sent=[];
+ c.sendBuildSync=objects=>sent.push(objects.map(o=>o.id));
+ f.tick();sent.length=0;f.tick();
+ assert.equal(sent.length,1);assert.equal(JSON.stringify(sent[0]),'["bed"]');
+ c.saveBuild=()=>false;f.tick();assert.equal(sent.length,1);
+});
