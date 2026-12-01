@@ -131,3 +131,11 @@ test('radish and lettuce use their own growth durations',()=>{
  const f=fixture();f.ctx.buildObjects[2].crop='radish';f.tick();f.ctx.buildObjects[2].growthMs=14399500;f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,14400000);
  f.ctx.buildObjects[2].crop='lettuce';f.ctx.buildObjects[2].growthMs=21599500;f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,21600000);
 });
+
+test('host accepts guest planting only once and rejects competing seeds',()=>{
+ const c=fixture().ctx,sent=[];c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};delete c.buildObjects[2].crop;
+ const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);vm.runInContext(html.slice(start,end),c);
+ c.request={type:'crop-plant',id:'bed',expectedAt:1,crop:'radish',token:'plant:1'};
+ vm.runInContext('handleCropMessage(request);handleCropMessage(request);handleCropMessage({...request,token:"plant:2",crop:"lettuce"})',c);
+ assert.equal(c.buildObjects[2].crop,'radish');assert.equal(c.buildObjects[2].plantReceipts.length,1);assert.deepEqual(sent.map(d=>d.accepted),[true,true,false]);
+});
