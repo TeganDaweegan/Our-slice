@@ -783,9 +783,13 @@ function tendNearbyCrop(){
  const crop=cropCatalog()[bed.crop];
  if((bed.growthMs||0)>=crop.growthMs||(bed.crop==='carrot'&&Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
  if(pocketSpace77(crop.item)<1){say('Pockets full. Unload at the HiAce.');return true}
- inventory[crop.item]=(inventory[crop.item]||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested '+crop.item+'.');
+ const previous=inventory[crop.item]||0,i=buildObjects.findIndex(o=>o.id===bed.id);
+ inventory[crop.item]=previous+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;
+ if(save()===false){inventory[crop.item]=previous;say('Harvest cancelled: inventory could not be saved.');return true}
+ buildObjects[i]=next;
+ if(saveBuild()===false){buildObjects[i]=bed;inventory[crop.item]=previous;if(save()===false)say('Harvest rollback could not be saved. Export a recovery backup.');else say('Harvest cancelled: garden could not be saved.');hud();return true}
+ sendBuildSync();hud();say('Harvested '+crop.item+'.');return true;
  }else{say(wet?crop.item+' growing: '+Math.ceil((crop.growthMs-(bed.growthMs||0))/3600000)+' days remaining.':'Growth paused: connect irrigation.');return true}
- buildObjects[buildObjects.findIndex(o=>o.id===bed.id)]=next;saveBuild();sendBuildSync();return true;
 }
 function toggleNearbyGate(){
  if(scene!=='bush'||buildMode)return false;
