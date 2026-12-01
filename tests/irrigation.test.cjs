@@ -325,3 +325,12 @@ test('ordinary construction placement failure leaves no extra object',()=>{
  c.placeDecoration(480,240);assert.equal(c.buildObjects.length,4);assert.equal(history,0);assert.equal(sync,0);
  c.saveBuild=()=>true;c.placeDecoration(480,240);assert.equal(c.buildObjects.length,5);assert.equal(history,1);assert.equal(sync,1);
 });
+
+test('construction removal failure preserves furniture and history',()=>{
+ const c=fixture().ctx,item={id:'chair',kind:'chair',x:400,y:400,at:2000};let sync=0,history=0;
+ c.buildObjects.push(item);
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'remove'},say:()=>{},saveBuild:()=>false,recordBuildChange:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1),item);assert.equal(history,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1).deleted,true);assert.equal(history,1);assert.equal(sync,1);
+});
