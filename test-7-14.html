@@ -784,6 +784,7 @@ function tendNearbyCrop(){
  if(scene!=='bush'||buildMode)return false;
  const bed=buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed'&&dist(o,player)<=48).sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(!bed)return false;
+ if(restoringChapter77){say('Garden unavailable while restoring a backup.');return true}
  if(netConn&&netConn.open&&netRole==='guest'&&cropCatalog()[bed.crop]){
   const crop=cropCatalog()[bed.crop];
   if((bed.growthMs||0)<crop.growthMs){say(cropStatus(bed,bed.irrigated));return true}
