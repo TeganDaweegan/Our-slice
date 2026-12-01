@@ -343,3 +343,10 @@ test('room finish selection remains available after failed save',()=>{
  c.selectRoomFinish(440,240,'material');button.onclick();assert.equal(c.buildObjects.at(-1),room);assert.equal(c.panel.style.display,'block');assert.equal(sync,0);
  c.saveBuild=()=>true;button.onclick();assert.equal(c.buildObjects.at(-1).material,'new');assert.equal(c.panel.style.display,'none');assert.equal(history,1);assert.equal(sync,1);
 });
+
+test('restoration blocks construction before modifying objects',()=>{
+ const c=fixture().ctx;const before=JSON.stringify(c.buildObjects);
+ Object.assign(c,{restoringChapter77:true,buildMode:{action:'remove'},say:()=>{},saveBuild:()=>{throw Error('unexpected save')},sendBuildSync:()=>{throw Error('unexpected sync')}});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ assert.equal(c.placeDecoration(180,100),true);assert.equal(JSON.stringify(c.buildObjects),before);
+});
