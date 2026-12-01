@@ -196,3 +196,10 @@ test('crop catalog expresses every duration in sixty-minute game days',()=>{
   assert.equal(c[name].growthMs,days*60*60*1000);
  }
 });
+
+test('failed growth save also restores timestamps of disconnected beds',()=>{
+ const f=fixture();f.tick();
+ const before=JSON.stringify(f.ctx.buildObjects);
+ f.ctx.saveBuild=()=>false;f.tick();
+ assert.equal(JSON.stringify(f.ctx.buildObjects),before);
+});
