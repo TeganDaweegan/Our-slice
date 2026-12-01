@@ -110,3 +110,19 @@ test('host storage failure preserves ripe crop and does not issue reward',()=>{
  vm.runInContext("handleCropMessage({type:'crop-tend',id:'bed',expectedAt:1,planted:true})",c);
  assert.equal(c.buildObjects[2].crop,undefined);assert.equal(sent[0].type,'crop-award');
 });
+
+function restoreFixture(build=[],awards=[]){
+ const entries=new Map([['build',JSON.stringify(build)],['our-slice-bush-v2',JSON.stringify({inventory:{Carrot:1},cropAwards:awards})]]);
+ const c={restoringChapter77:false,BUILD_KEY:'build',ECON77_KEY:'economy',restoreName77:'test',Date,confirm:()=>true,location:{reload(){}},testStorage:{getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v),removeItem:k=>entries.delete(k)}};
+ const start=html.indexOf('function restoreSave(data){'),end=html.indexOf('function backupPanel(){',start);
+ vm.createContext(c);vm.runInContext(html.slice(start,end),c);
+ return {c,entries,data:{format:'our-slice-backup',version:1,bush:{inventory:{}},cafe:{},foreshore:{},build:[]}};
+}
+test('older chapter restores inventory but retains harvest receipt history',()=>{
+ const f=restoreFixture([],['bed:1']);f.data.bush.cropAwards=['bed:2'];f.c.restoreSave(f.data);
+ const saved=JSON.parse(f.entries.get('our-slice-bush-v2'));assert.deepEqual(saved.cropAwards,['bed:1','bed:2']);assert.deepEqual(saved.inventory,{});
+});
+test('chapter restore cannot discard an undelivered harvest',()=>{
+ const f=restoreFixture([{id:'bed',pendingCropAward:{token:'bed:1',room:'ABC123'}}]);
+ const before=Array.from(f.entries);assert.throws(()=>f.c.restoreSave(f.data),/awaiting delivery/);assert.deepEqual(Array.from(f.entries),before);assert.equal(f.c.restoringChapter77,false);
+});
