@@ -289,3 +289,13 @@ test('planted beds cannot be removed or duplicated through construction tools',(
  c.buildMode={action:'copy'};c.placeDecoration(180,100);assert.equal(c.buildMode.selected,undefined);
  c.buildMode={action:'copy',selected:'bed'};c.placeDecoration(400,400);assert.equal(c.buildObjects.length,4);assert.equal(writes,0);
 });
+
+test('furniture movement and rotation preserve original object on failed saves',()=>{
+ const c=fixture().ctx,item={id:'chair',kind:'chair',x:400,y:400,at:2000,rotation:0};let sync=0,history=0;
+ c.buildObjects.push(item);
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'move',selected:'chair'},say:()=>{},saveBuild:()=>false,recordBuildChange:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(480,400);assert.equal(c.buildObjects.at(-1),item);assert.equal(sync,0);
+ c.buildMode={action:'rotate'};c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1),item);assert.equal(history,0);
+ c.saveBuild=()=>true;c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1).rotation,90);assert.equal(sync,1);assert.equal(history,1);
+});
