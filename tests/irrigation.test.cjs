@@ -166,3 +166,12 @@ test('local harvest preserves mature crop on either storage failure and retries 
  c.saveBuild=()=>true;c.tendNearbyCrop();
  assert.equal(c.inventory.Carrot,3);assert.equal(c.buildObjects[2].crop,undefined);
 });
+
+test('legacy carrot watering timestamp cannot bypass full growth duration',()=>{
+ const c=fixture().ctx;
+ Object.assign(c,{scene:'bush',buildMode:false,player:{x:180,y:100},inventory:{},hud(){},say(){},save:()=>true});
+ Object.assign(c.buildObjects[2],{wateredAt:-120000,growthMs:1000});
+ c.tendNearbyCrop();
+ assert.equal(c.inventory.Carrot,undefined);
+ assert.equal(c.buildObjects[2].crop,'carrot');
+});
