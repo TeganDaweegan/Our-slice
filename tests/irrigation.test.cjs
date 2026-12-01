@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync(require('node:path').join(__dirname,'..','test-7-14.html'),'utf8');
-const start=html.indexOf('function irrigatedBedIds(){'),end=html.indexOf('function toggleNearbyGate(){',start);
+const start=html.indexOf('function irrigationNetwork(){'),end=html.indexOf('function toggleNearbyGate(){',start);
 assert.ok(start>=0&&end>start);
 function fixture(){
  let now=1000,saves=0;
