@@ -473,7 +473,7 @@ function handleCropMessage(d){
  hud();say(d.accepted?'Seeds planted.':'Planting rejected. Seed returned.');return true
  }
  if(d.type==='crop-ack'){
-  if(netRole==='host'&&!restoringChapter77){const o=buildObjects.find(o=>o.pendingCropAward?.token===d.token&&o.pendingCropAward.room===netRoom);if(o){delete o.pendingCropAward;o.at=Math.max(Date.now(),o.at+1);saveBuild();sendBuildSync()}}return true;
+  if(netRole==='host'&&!restoringChapter77){const i=buildObjects.findIndex(o=>o.pendingCropAward?.token===d.token&&o.pendingCropAward.room===netRoom);if(i>=0){const old=buildObjects[i],next={...old,at:Math.max(Date.now(),old.at+1)};delete next.pendingCropAward;buildObjects[i]=next;if(saveBuild()===false){buildObjects[i]=old;return true}sendBuildSync([next])}}return true;
  }
  if(d.type==='crop-award'){
   if(netRole!=='guest'||typeof d.token!=='string')return true;
@@ -491,9 +491,8 @@ function handleCropMessage(d){
  if(!d.planted)return true;
  else if((bed.growthMs||0)>=cropCatalog()[bed.crop].growthMs){
   delete next.crop;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;delete next.wateredAt;
-  next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom,item:cropCatalog()[bed.crop].item};buildObjects[i]=next;if(saveBuild()===false){buildObjects[i]=bed;return true}sendBuildSync();resendCropAwards();return true;
+  next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom,item:cropCatalog()[bed.crop].item};buildObjects[i]=next;if(saveBuild()===false){buildObjects[i]=bed;return true}sendBuildSync([next]);resendCropAwards();return true;
  }else return true;
- buildObjects[i]=next;saveBuild();sendBuildSync();return true;
 }
 function handleBuildMessage(d){
  if(!d||d.type!=='build-sync')return false;
@@ -834,7 +833,7 @@ function tendNearbyCrop(){
  if(save()===false){inventory[c.seed]++;say('Could not save planting.');return}
  buildObjects[i]={...old,crop:id,growthMs:0,growthCheckedAt:Date.now(),irrigated:irrigatedBedIds().has(old.id),at:Math.max(Date.now(),old.at+1)};
  if(saveBuild()===false){buildObjects[i]=old;inventory[c.seed]++;if(save()===false)say('Planting rollback could not be saved. Export a recovery backup.');else say('Could not save garden bed.');hud();return}
- sendBuildSync();hud();panel.querySelectorAll('[data-plant77]').forEach(button=>button.disabled=true);say(c.seed+' planted.');
+ sendBuildSync([buildObjects[i]]);hud();panel.querySelectorAll('[data-plant77]').forEach(button=>button.disabled=true);say(c.seed+' planted.');
  });return true
  }
  const crop=cropCatalog()[bed.crop];
