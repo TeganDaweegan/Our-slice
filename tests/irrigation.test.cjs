@@ -52,3 +52,23 @@ test('connected guest does not advance shared crop growth',()=>{
  const f=fixture();f.ctx.netConn={open:true};f.ctx.netRole='guest';f.tick();assert.equal(f.saves,0);
  f.ctx.netRole='host';f.tick();f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,1000);
 });
+
+test('host accepts a harvest only once and rejects stale requests',()=>{
+ const f=fixture(),sent=[];const c=f.ctx;
+ c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};
+ c.buildObjects[2].growthMs=60000;
+ const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);
+ assert.ok(start>=0&&end>start);
+ vm.runInContext(html.slice(start,end),c);
+ c.request={type:'crop-tend',id:'bed',expectedAt:1,planted:true};
+ vm.runInContext('handleCropMessage(request);handleCropMessage(request)',c);
+ assert.equal(sent.filter(d=>d.type==='crop-award').length,1);
+ assert.equal(c.buildObjects[2].crop,undefined);
+});
+test('guest ignores duplicate harvest award messages within a session',()=>{
+ const f=fixture(),c=f.ctx;c.netRole='guest';c.inventory={};c.save=()=>{};c.hud=()=>{};c.say=()=>{};
+ const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);
+ vm.runInContext(html.slice(start,end),c);
+ vm.runInContext("handleCropMessage({type:'crop-award',token:'bed:1'});handleCropMessage({type:'crop-award',token:'bed:1'})",c);
+ assert.equal(c.inventory.Carrot,1);
+});
