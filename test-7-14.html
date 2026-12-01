@@ -735,7 +735,7 @@ function irrigationNetwork(){
 function irrigatedBedIds(){return irrigationNetwork().beds}
 function advanceIrrigation(){
  if(restoringChapter77||(netConn&&netConn.open&&netRole==='guest'))return;
- const now=Date.now(),wet=irrigatedBedIds();let changed=false;
+ const now=Date.now(),wet=irrigatedBedIds(),previous=buildObjects.slice();let changed=false;
  for(let i=0;i<buildObjects.length;i++){
   const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||!Object.hasOwn(cropCatalog(),o.crop))continue;
   const old=Number.isFinite(o.growthMs)?o.growthMs:0;
@@ -745,7 +745,7 @@ function advanceIrrigation(){
    buildObjects[i]={...o,growthMs:growth,growthCheckedAt:now,irrigated:wet.has(o.id),at:Math.max(now,o.at+1)};changed=true;
   }else o.growthCheckedAt=now;
  }
- if(changed){saveBuild();sendBuildSync()}
+ if(changed){if(saveBuild()===false){for(let i=0;i<previous.length;i++)buildObjects[i]=previous[i];return}sendBuildSync()}
 }
 function tendNearbyCrop(){
  if(scene!=='bush'||buildMode)return false;
