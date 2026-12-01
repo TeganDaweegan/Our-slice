@@ -772,18 +772,19 @@ function tendNearbyCrop(){
  const id=b.dataset.plant77,c=cropCatalog()[id],i=buildObjects.findIndex(o=>o.id===bed.id&&!o.deleted&&!o.crop&&!o.pendingCropAward);
  if(i<0||!c||!(inventory[c.seed]>0)){say('Bed or seed unavailable.');return}
  const old=buildObjects[i];
+ if(b.disabled)return;
  if(netRole==='guest'&&netConn?.open){
  if([...pendingPlantRequests.values()].some(p=>p.id===old.id&&p.room===netRoom)){resendPlantRequests();say('Planting confirmation pending.');return}
  const p={token:old.id+':'+Date.now()+':'+Math.random().toString(36).slice(2),id:old.id,expectedAt:old.at,crop:id,room:netRoom};
  inventory[c.seed]--;pendingPlantRequests.set(p.token,p);
  if(save()===false){inventory[c.seed]++;pendingPlantRequests.delete(p.token);return}
- resendPlantRequests();hud();b.disabled=true;return
+ resendPlantRequests();hud();panel.querySelectorAll('[data-plant77]').forEach(button=>button.disabled=true);return
  }
  inventory[c.seed]--;
  if(save()===false){inventory[c.seed]++;say('Could not save planting.');return}
  buildObjects[i]={...old,crop:id,growthMs:0,growthCheckedAt:Date.now(),irrigated:irrigatedBedIds().has(old.id),at:Math.max(Date.now(),old.at+1)};
  if(saveBuild()===false){buildObjects[i]=old;inventory[c.seed]++;save();say('Could not save garden bed.');return}
- sendBuildSync();hud();b.disabled=true;say(c.seed+' planted.');
+ sendBuildSync();hud();panel.querySelectorAll('[data-plant77]').forEach(button=>button.disabled=true);say(c.seed+' planted.');
  });return true
  }
  const crop=cropCatalog()[bed.crop];
