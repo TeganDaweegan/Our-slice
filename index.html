@@ -349,6 +349,14 @@ let householdRevision78=0;
 function householdSnapshot78(){return {money:econ77.money,garden:JSON.parse(JSON.stringify(gardenState78()))}}
 function sendHousehold78(){if(!netConn?.open)return;const state=householdSnapshot78();householdBaseline78=JSON.stringify(state);netConn.send({type:'household-state78',state,revision:++householdRevision78})}
 function handleHousehold78(d){
+ if(d?.type==='household-action78'){
+ if(netRole!=='host')return true;
+ const g=gardenState78(),k=d.crop,p=g.plots.find(p=>p.bedId===d.bedId&&p.bedId);
+ if(d.action==='seed'&&Object.hasOwn(crops78,k)&&econ77.money>=2){econ77.money-=2;g.seeds[k]=(g.seeds[k]||0)+1}
+ else if(d.action==='plant'&&p&&!p.crop&&Object.hasOwn(crops78,k)&&g.seeds[k]>0){g.seeds[k]--;p.crop=k;p.age=0}
+ else if(d.action==='pump'&&typeof d.enabled==='boolean')g.pump=d.enabled;
+ saveEcon77();sendHousehold78();return true;
+ }
  if(!d||d.type!=='household-state78')return false;
  const v=d.state,g=v?.garden;
  if(!Number.isSafeInteger(v?.money)||v.money<0||!g||!Array.isArray(g.plots)||g.plots.length>24||!Number.isFinite(g.day)||!Number.isFinite(g.elapsed)||!g.seeds||typeof g.pump!=='boolean')return true;
@@ -403,18 +411,18 @@ function tendNearbyCrop78(){
  physicalPlots78();saveEcon77();gardenMenu78();return true;
 }
 function householdWritable78(){if(netConn?.open&&netRole==='guest'){say('Shared household changes are temporarily managed by Tegan while connected.');return false}return true}
-function gardenMenu78(){if(!householdWritable78())return;
+function gardenMenu78(){
  if(scene!=='bush'){say('Return to Our Slice to tend your garden.');return}
  const g=physicalPlots78();
  open('Kitchen garden','<p>Day '+(g.day+1)+' · One game day is 60 minutes of play.</p><p>Pump: '+(g.pump?'Connected':'Not connected')+'. Place a pump and pipe sections within 45 world pixels of each other and the bed. Crops grow only with connected irrigation and never die from lack of water.</p><button id="garden-pump">'+(g.pump?'Disconnect pump':'Connect pump')+'</button><button id="garden-add">Prepare a plot</button>'+g.plots.map((p,i)=>'<p><b>Plot '+(i+1)+'</b> · '+(plotWater78(g,p,irrigationNetwork78())?'Water connected':'Dry')+' · '+(p.crop?crops78[p.crop].name+' '+p.age+'/'+crops78[p.crop].days+' days':'Empty')+'</p><button data-pipe="'+i+'" '+(p.bedId?'disabled':'')+'>'+(p.piped?'Disconnect pipe':'Connect pipe')+'</button>'+(p.crop?'<button data-harvest="'+i+'" '+(p.age<crops78[p.crop].days?'disabled':'')+'>Harvest</button>':Object.keys(crops78).map(k=>'<button data-plant="'+i+':'+k+'" '+(!(g.seeds[k]>0)?'disabled':'')+'>'+crops78[k].name+' ('+(g.seeds[k]||0)+' seeds)</button>').join(''))).join(''));
  const refresh=()=>{saveEcon77();gardenMenu78()};
- document.getElementById('garden-pump').onclick=()=>{g.pump=!g.pump;refresh()};
- document.getElementById('garden-add').onclick=()=>{if(g.plots.length>=24){say('Maximum 24 plots.');return}g.plots.push({crop:null,age:0,piped:false});refresh()};
- panel.querySelectorAll('[data-pipe]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.pipe)];p.piped=!p.piped;refresh()});
- panel.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.plant.split(':');const p=g.plots[Number(i)];if(!p.crop&&g.seeds[k]>0){g.seeds[k]--;p.crop=k;p.age=0;refresh()}});
- panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
+ document.getElementById('garden-pump').onclick=()=>{if(netConn?.open&&netRole==='guest'){netConn.send({type:'household-action78',action:'pump',enabled:!g.pump});say('Pump request sent.');return}g.pump=!g.pump;refresh()};
+ document.getElementById('garden-add').onclick=()=>{if(!householdWritable78())return;if(g.plots.length>=24){say('Maximum 24 plots.');return}g.plots.push({crop:null,age:0,piped:false});refresh()};
+ panel.querySelectorAll('[data-pipe]').forEach(b=>b.onclick=()=>{if(!householdWritable78())return;const p=g.plots[Number(b.dataset.pipe)];p.piped=!p.piped;refresh()});
+ panel.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.plant.split(':');const p=g.plots[Number(i)];if(netConn?.open&&netRole==='guest'){if(p.bedId)netConn.send({type:'household-action78',action:'plant',bedId:p.bedId,crop:k});say('Planting request sent for physical bed.');return}if(!p.crop&&g.seeds[k]>0){g.seeds[k]--;p.crop=k;p.age=0;refresh()}});
+ panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{if(!householdWritable78())return;const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
 }
-function seedShop78(){if(!householdWritable78())return;const g=gardenState78();open('Bunnings seeds','<p>Money: '+econ77.money+' Dollarydoos</p>'+Object.keys(crops78).map(k=>'<p>'+crops78[k].name+' · '+crops78[k].days+' days · 2 Dollarydoos <button data-seed="'+k+'">Buy seed</button></p>').join('')+'<button id="seed-back">Back</button>');panel.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(econ77.money<2){say('Not enough money.');return}econ77.money-=2;const k=b.dataset.seed;g.seeds[k]=(g.seeds[k]||0)+1;saveEcon77();seedShop78()});document.getElementById('seed-back').onclick=bunnings77}
+function seedShop78(){const g=gardenState78();open('Bunnings seeds','<p>Money: '+econ77.money+' Dollarydoos</p>'+Object.keys(crops78).map(k=>'<p>'+crops78[k].name+' · '+crops78[k].days+' days · 2 Dollarydoos <button data-seed="'+k+'">Buy seed</button></p>').join('')+'<button id="seed-back">Back</button>');panel.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(netConn?.open&&netRole==='guest'){netConn.send({type:'household-action78',action:'seed',crop:b.dataset.seed});say('Seed purchase requested.');return}if(econ77.money<2){say('Not enough money.');return}econ77.money-=2;const k=b.dataset.seed;g.seeds[k]=(g.seeds[k]||0)+1;saveEcon77();seedShop78()});document.getElementById('seed-back').onclick=bunnings77}
 
 function hiAce77(){
  const items=[...new Set([...Object.keys(inventory),...Object.keys(stored),'Timber'])].filter(k=>(inventory[k]||0)+(k==='Timber'?econ77.vanTimber||0:stored[k]||0)>0);
@@ -425,7 +433,7 @@ function hiAce77(){
  panel.querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=()=>transfer(items[Number(b.dataset.withdraw)],false));
 }
 const panelPrices77={floor:12,wall:20,door:35,window:30};
-function bunnings77(){if(!householdWritable78())return;
+function bunnings77(){if(!householdWritable78()){seedShop78();return}
  const total=(inventory.Timber||0)+econ77.vanTimber;
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
  open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<button id="seed-shop78">Seeds</button><h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
