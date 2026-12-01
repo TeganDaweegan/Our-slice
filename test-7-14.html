@@ -546,8 +546,10 @@ function undoBuild(redo=false){
  const i=buildObjects.findIndex(o=>o.id===change.after.id);
  if(i<0){from.push(change);say('Construction item unavailable. History preserved.');return}
  if(buildObjects[i].kind==='crop-bed'&&(buildObjects[i].crop||buildObjects[i].pendingCropAward)){from.push(change);say('Harvest this bed before changing its construction history.');return}
- const previous=buildObjects[i];
- buildObjects[i]={...(redo?change.after:change.before),at:Math.max(Date.now(),previous.at+1)};
+ const previous=buildObjects[i],target=redo?change.after:change.before;
+ const next={...target,at:Math.max(Date.now(),previous.at+1)};
+ if(previous.kind==='crop-bed'){for(const key of ['crop','growthMs','growthCheckedAt','irrigated','wateredAt','pendingCropAward','plantReceipts']){delete next[key];if(Object.hasOwn(previous,key))next[key]=previous[key]}}
+ buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=previous;from.push(change);say('Construction change could not be saved.');return}
  to.push(change);saveBuildHistory();sendBuildSync();say((redo?'Redone. ':'Undone. ')+(redo?buildRedo.length:buildHistory.length)+' more available.');
 }
