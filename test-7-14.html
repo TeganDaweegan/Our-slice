@@ -302,6 +302,12 @@ function restoreSave(data){if(!data||data.format!=='our-slice-backup'||data.vers
  const before={};for(const key of keys)before[key]=testStorage.getItem(key);
  let existingBuild;try{existingBuild=JSON.parse(testStorage.getItem(BUILD_KEY)||'[]')}catch(e){restoringChapter77=false;throw Error('Current building data could not be read. No progress was changed; export a complete recovery archive before restoring.')}
  if(!Array.isArray(existingBuild)||existingBuild.some(o=>!o||typeof o!=='object'||Array.isArray(o))){restoringChapter77=false;throw Error('Current building data has an unexpected format. No progress was changed; export a complete recovery archive before restoring.')}
+ let currentAwards=[];
+ try{const saved=JSON.parse(before['our-slice-bush-v2']||'{}');if(Array.isArray(saved.cropAwards))currentAwards=saved.cropAwards.filter(t=>typeof t==='string')}catch{}
+ const restoredAwards=Array.isArray(data.bush.cropAwards)?data.bush.cropAwards.filter(t=>typeof t==='string'):[];
+ if(currentAwards.some(t=>!restoredAwards.includes(t))){
+  restoringChapter77=false;throw Error('This chapter predates a collected multiplayer harvest. Restoring it could invalidate reward records. Export a complete recovery archive before proceeding with recovery support.');
+ }
  const pendingTokens=existingBuild.filter(o=>o.pendingCropAward).map(o=>o.pendingCropAward.token);
  if(pendingTokens.some(token=>!Array.isArray(data.build)||!data.build.some(o=>o.pendingCropAward?.token===token))){
   restoringChapter77=false;throw Error('A multiplayer harvest is awaiting delivery. Reconnect and collect it before restoring a different chapter. No progress was changed.');
