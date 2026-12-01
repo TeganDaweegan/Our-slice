@@ -638,13 +638,14 @@ function selectRoomFinish(x,y,property){
  });
  return true;
 }
-function irrigatedBedIds(){
+function irrigationNetwork(){
  const active=buildObjects.filter(o=>!o.deleted);
  const pipes=active.filter(o=>o.kind==='water-pipe');
  const queue=active.filter(o=>o.kind==='water-pump'),seen=new Set(queue.map(o=>o.id));
  for(let i=0;i<queue.length;i++)for(const p of pipes)if(!seen.has(p.id)&&dist(queue[i],p)<=44){seen.add(p.id);queue.push(p)}
- return new Set(active.filter(o=>o.kind==='crop-bed'&&queue.some(p=>dist(p,o)<=44)).map(o=>o.id));
+ return {nodes:queue,beds:new Set(active.filter(o=>o.kind==='crop-bed'&&queue.some(p=>dist(p,o)<=44)).map(o=>o.id))};
 }
+function irrigatedBedIds(){return irrigationNetwork().beds}
 function advanceIrrigation(){
  if(restoringChapter77)return;
  const now=Date.now(),wet=irrigatedBedIds();let changed=false;
@@ -793,8 +794,8 @@ function drawDecorations(){
  ctx.fillStyle=c.color;
  if(o.kind==='garden'){for(let j=-2;j<=2;j++){ctx.beginPath();ctx.arc(j*8,0,8,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#e8c88a';ctx.fillRect(-2,-6,4,5)}
  else if(o.kind==='water-pump'){ctx.fillRect(-14,-12,28,24);ctx.fillStyle='#b9d9df';ctx.fillRect(-5,-18,10,8)}
- else if(o.kind==='water-pipe'){ctx.fillRect(-20,-3,40,6);ctx.fillRect(-4,-6,8,12)}
- else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=60000||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
+ else if(o.kind==='water-pipe'){const live=irrigationNetwork().nodes.some(p=>p.id===o.id);ctx.fillStyle=live?'#4da5b7':'#827c70';ctx.fillRect(-20,-3,40,6);ctx.fillRect(-4,-6,8,12);ctx.fillStyle=live?'#b9e3e5':'#b6aa98';ctx.fillRect(-3,-3,6,6)}
+ else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);ctx.fillStyle=irrigatedBedIds().has(o.id)?'#73b7c3':'#b5a18b';ctx.fillRect(-20,8,40,3);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=60000||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
  else if(o.kind==='firepit'){ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#de7c32';ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(0,-22);ctx.lineTo(8,0);ctx.fill()}
  else if(o.kind==='lantern'){ctx.fillRect(-2,-24,4,28);ctx.fillRect(-9,-27,18,13);ctx.fillStyle='#fff3aa';ctx.fillRect(-5,-24,10,7)}
  else if(o.kind==='planter'){ctx.fillRect(-13,-8,26,18);ctx.fillStyle='#4f753b';ctx.beginPath();ctx.arc(0,-13,14,0,Math.PI*2);ctx.fill()}
