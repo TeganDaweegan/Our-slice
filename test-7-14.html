@@ -720,8 +720,10 @@ function removeOpening(x,y){
  }
  if(!best){say('Tap closer to the door or window you want to remove.');return true}
  const {room,index}=best;
- recordBuildChange(room,{...room,openings:room.openings.filter((_,i)=>i!==index),at:Date.now()});
- buildMode=null;saveBuild();sendBuildSync();say('Opening removed.');return true;
+ const i=buildObjects.indexOf(room),next={...room,openings:room.openings.filter((_,i)=>i!==index),at:Math.max(Date.now(),room.at+1)};
+ buildObjects[i]=next;
+ if(saveBuild()===false){buildObjects[i]=room;say('Opening removal could not be saved. Try again.');return true}
+ recordBuildChange(room,next);buildMode=null;sendBuildSync();say('Opening removed.');return true;
 }
 function selectRoomFinish(x,y,property){
  const room=[...buildObjects].reverse().find(o=>!o.deleted&&o.kind==='room'&&x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h);
