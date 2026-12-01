@@ -778,6 +778,17 @@ function drawBuildGuides(){
  ctx.restore();
 }
 function drawDecorations(){
+ const network=irrigationNetwork(),liveIds=new Set(network.nodes.map(o=>o.id));
+ const irrigationObjects=buildObjects.filter(o=>!o.deleted&&['water-pump','water-pipe','crop-bed'].includes(o.kind));
+ ctx.save();ctx.lineCap='round';
+ for(let i=0;i<irrigationObjects.length;i++)for(let j=i+1;j<irrigationObjects.length;j++){
+  const a=irrigationObjects[i],b=irrigationObjects[j];
+  if(dist(a,b)>44||(![a.kind,b.kind].includes('water-pipe')&&![a.kind,b.kind].includes('water-pump'))||(a.kind==='crop-bed'&&b.kind==='crop-bed'))continue;
+  const supplied=o=>liveIds.has(o.id)||network.beds.has(o.id);
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=6;ctx.strokeStyle='#514f46';ctx.stroke();
+  ctx.lineWidth=3;ctx.strokeStyle=supplied(a)&&supplied(b)?'#4da5b7':'#827c70';ctx.stroke();
+ }
+ ctx.restore();
  // Draw room floors first, then furniture so items remain visible inside rooms.
  for(const room of buildObjects){if(!room.deleted&&room.kind==='room')drawRoom(room)}
  for(const o of buildObjects){if(o.deleted||o.kind==='room')continue;
@@ -794,8 +805,8 @@ function drawDecorations(){
  ctx.fillStyle=c.color;
  if(o.kind==='garden'){for(let j=-2;j<=2;j++){ctx.beginPath();ctx.arc(j*8,0,8,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#e8c88a';ctx.fillRect(-2,-6,4,5)}
  else if(o.kind==='water-pump'){ctx.fillRect(-14,-12,28,24);ctx.fillStyle='#b9d9df';ctx.fillRect(-5,-18,10,8)}
- else if(o.kind==='water-pipe'){const live=irrigationNetwork().nodes.some(p=>p.id===o.id);ctx.fillStyle=live?'#4da5b7':'#827c70';ctx.fillRect(-20,-3,40,6);ctx.fillRect(-4,-6,8,12);ctx.fillStyle=live?'#b9e3e5':'#b6aa98';ctx.fillRect(-3,-3,6,6)}
- else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);ctx.fillStyle=irrigatedBedIds().has(o.id)?'#73b7c3':'#b5a18b';ctx.fillRect(-20,8,40,3);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=60000||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
+ else if(o.kind==='water-pipe'){const live=liveIds.has(o.id);ctx.fillStyle=live?'#4da5b7':'#827c70';ctx.fillRect(-7,-7,14,14);ctx.fillStyle=live?'#b9e3e5':'#b6aa98';ctx.fillRect(-3,-3,6,6)}
+ else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);ctx.fillStyle=network.beds.has(o.id)?'#73b7c3':'#b5a18b';ctx.fillRect(-20,8,40,3);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=60000||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
  else if(o.kind==='firepit'){ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#de7c32';ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(0,-22);ctx.lineTo(8,0);ctx.fill()}
  else if(o.kind==='lantern'){ctx.fillRect(-2,-24,4,28);ctx.fillRect(-9,-27,18,13);ctx.fillStyle='#fff3aa';ctx.fillRect(-5,-24,10,7)}
  else if(o.kind==='planter'){ctx.fillRect(-13,-8,26,18);ctx.fillStyle='#4f753b';ctx.beginPath();ctx.arc(0,-13,14,0,Math.PI*2);ctx.fill()}
