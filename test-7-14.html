@@ -448,7 +448,7 @@ function handleCropMessage(d){
  if(bed.pendingCropAward){resendCropAwards();return true}
  if(d.expectedAt!==bed.at||d.planted!==(bed.crop==='carrot')){sendBuildSync();return true}
  if(!d.planted){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=irrigatedBedIds().has(bed.id);delete next.wateredAt}
- else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
+ else if((bed.growthMs||0)>=cropCatalog().carrot.growthMs||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
   delete next.crop;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;delete next.wateredAt;
   next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom};buildObjects[i]=next;if(saveBuild()===false){buildObjects[i]=bed;return true}sendBuildSync();resendCropAwards();return true;
  }else return true;
@@ -679,7 +679,8 @@ function selectRoomFinish(x,y,property){
  return true;
 }
 function cropCatalog(){
- return {carrot:{item:'Carrot',seed:'Carrot seeds',growthMs:60000,price:2},radish:{item:'Radish',seed:'Radish seeds',growthMs:45000,price:2},lettuce:{item:'Lettuce',seed:'Lettuce seeds',growthMs:90000,price:3}};
+ const day=60*60*1000;
+ return {carrot:{item:'Carrot',seed:'Carrot seeds',days:10,growthMs:10*day,price:2},radish:{item:'Radish',seed:'Radish seeds',days:4,growthMs:4*day,price:2},lettuce:{item:'Lettuce',seed:'Lettuce seeds',days:6,growthMs:6*day,price:3}};
 }
 function irrigationNetwork(){
  const active=buildObjects.filter(o=>!o.deleted);
@@ -714,7 +715,7 @@ function tendNearbyCrop(){
  if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery. Reconnect to room '+bed.pendingCropAward.room+' to collect it.');return true}
  const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
  if(bed.crop!=='carrot'){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=wet;delete next.wateredAt;say(wet?'Carrot seeds planted. Irrigation connected.':'Carrot seeds planted. Connect a pump and pipes to grow.')}
- else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
+ else if((bed.growthMs||0)>=cropCatalog().carrot.growthMs||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
  else{say(wet?'Carrots growing.':'Growth paused: connect irrigation.');return true}
  buildObjects[buildObjects.findIndex(o=>o.id===bed.id)]=next;saveBuild();sendBuildSync();return true;
 }
@@ -854,7 +855,7 @@ function drawDecorations(){
  if(o.kind==='garden'){for(let j=-2;j<=2;j++){ctx.beginPath();ctx.arc(j*8,0,8,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#e8c88a';ctx.fillRect(-2,-6,4,5)}
  else if(o.kind==='water-pump'){ctx.fillRect(-14,-12,28,24);ctx.fillStyle='#b9d9df';ctx.fillRect(-5,-18,10,8)}
  else if(o.kind==='water-pipe'){const live=liveIds.has(o.id);ctx.fillStyle=live?'#4da5b7':'#827c70';ctx.fillRect(-7,-7,14,14);ctx.fillStyle=live?'#b9e3e5':'#b6aa98';ctx.fillRect(-3,-3,6,6)}
- else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);ctx.fillStyle=network.beds.has(o.id)?'#73b7c3':'#b5a18b';ctx.fillRect(-20,8,40,3);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=60000||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
+ else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);ctx.fillStyle=network.beds.has(o.id)?'#73b7c3':'#b5a18b';ctx.fillRect(-20,8,40,3);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=cropCatalog().carrot.growthMs||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
  else if(o.kind==='firepit'){ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#de7c32';ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(0,-22);ctx.lineTo(8,0);ctx.fill()}
  else if(o.kind==='lantern'){ctx.fillRect(-2,-24,4,28);ctx.fillRect(-9,-27,18,13);ctx.fillStyle='#fff3aa';ctx.fillRect(-5,-24,10,7)}
  else if(o.kind==='planter'){ctx.fillRect(-13,-8,26,18);ctx.fillStyle='#4f753b';ctx.beginPath();ctx.arc(0,-13,14,0,Math.PI*2);ctx.fill()}
