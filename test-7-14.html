@@ -502,8 +502,10 @@ function handleBuildMessage(d){
  let changed=false;
  let active=buildObjects.filter(o=>!o.deleted).length;
  const indices=new Map(buildObjects.map((o,i)=>[o.id,i]));
- for(const o of d.objects){
-  if(!validBuild(o))continue;
+ const latest=new Map();
+ for(const o of d.objects)if(validBuild(o)&&(!latest.has(o.id)||o.at>latest.get(o.id).at))latest.set(o.id,o);
+ const incoming=[...latest.values()].sort((a,b)=>Number(Boolean(b.deleted))-Number(Boolean(a.deleted)));
+ for(const o of incoming){
   const i=indices.get(o.id);
   const previous=buildObjects[i];
   if(previous&&o.at<=previous.at)continue;
