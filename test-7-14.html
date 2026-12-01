@@ -709,7 +709,7 @@ function placeOpening(x,y,kind){
  if(openings.some(o=>o.side===side&&Math.abs(o.pos-pos)<(o.kind==='door'?32:24)/2+width/2+8)){
   say('Leave more space between doors and windows.');return true;
  }
- const next={...room,openings:[...openings,{side,pos,kind}],at:Date.now()};
+ const next={...room,openings:[...openings,{side,pos,kind}],at:Math.max(Date.now(),room.at+1)};
  const i=buildObjects.indexOf(room);buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=room;say('Opening could not be saved. Try again.');return true}
  recordBuildChange(room,next);buildMode=null;sendBuildSync();say(kind==='door'?'Door added.':'Window added.');return true;
