@@ -188,3 +188,11 @@ test('failed irrigation save rolls back growth and suppresses multiplayer sync',
  assert.ok(f.ctx.buildObjects[2].growthMs>before);
  assert.equal(syncs,1);
 });
+
+test('crop catalog expresses every duration in sixty-minute game days',()=>{
+ const c=fixture().ctx.cropCatalog();
+ for(const [name,days] of Object.entries({carrot:10,radish:4,lettuce:6})){
+  assert.equal(c[name].days,days);
+  assert.equal(c[name].growthMs,days*60*60*1000);
+ }
+});
