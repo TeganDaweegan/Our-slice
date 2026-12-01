@@ -543,7 +543,7 @@ function undoBuild(redo=false){
  const from=redo?buildRedo:buildHistory,to=redo?buildHistory:buildRedo,change=from.pop();
  if(!change){say('Nothing to '+(redo?'redo':'undo')+'.');return}
  const i=buildObjects.findIndex(o=>o.id===change.after.id);
- if(i<0)return;
+ if(i<0){from.push(change);say('Construction item unavailable. History preserved.');return}
  if(buildObjects[i].kind==='crop-bed'&&(buildObjects[i].crop||buildObjects[i].pendingCropAward)){from.push(change);say('Harvest this bed before changing its construction history.');return}
  const previous=buildObjects[i];
  buildObjects[i]={...(redo?change.after:change.before),at:Math.max(Date.now(),previous.at+1)};
