@@ -735,8 +735,10 @@ function selectRoomFinish(x,y,property){
  panel.querySelectorAll('[data-room-finish]').forEach(b=>b.onclick=()=>{
   const current=buildObjects.find(o=>o.id===room.id);
   if(!current||current.deleted){say('Room no longer exists.');panel.style.display='none';return}
-  const next={...current,[property]:b.dataset.roomFinish,at:Date.now()};
-  recordBuildChange(current,next);saveBuild();sendBuildSync();panel.style.display='none';say('Room finish updated.');
+  const i=buildObjects.indexOf(current),next={...current,[property]:b.dataset.roomFinish,at:Math.max(Date.now(),current.at+1)};
+  buildObjects[i]=next;
+  if(saveBuild()===false){buildObjects[i]=current;say('Room finish could not be saved. Try again.');return}
+  recordBuildChange(current,next);sendBuildSync();panel.style.display='none';say('Room finish updated.');
  });
  return true;
 }
