@@ -97,3 +97,16 @@ test('restarted guest acknowledges a previously persisted harvest without duplic
  vm.runInContext("handleCropMessage({type:'crop-award',token:'bed:1'})",c);
  assert.equal(c.inventory.Carrot,1);assert.equal(sent[0].type,'crop-ack');
 });
+
+test('host storage failure preserves ripe crop and does not issue reward',()=>{
+ const c=fixture().ctx;const sent=[];c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};
+ c.buildObjects[2].growthMs=60000;c.saveBuild=()=>false;
+ const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);
+ vm.runInContext(html.slice(start,end),c);
+ vm.runInContext("handleCropMessage({type:'crop-tend',id:'bed',expectedAt:1,planted:true})",c);
+ assert.equal(c.buildObjects[2].crop,'carrot');assert.equal(c.buildObjects[2].growthMs,60000);
+ assert.equal(c.buildObjects[2].pendingCropAward,undefined);assert.equal(sent.length,0);
+ c.saveBuild=()=>true;
+ vm.runInContext("handleCropMessage({type:'crop-tend',id:'bed',expectedAt:1,planted:true})",c);
+ assert.equal(c.buildObjects[2].crop,undefined);assert.equal(sent[0].type,'crop-award');
+});
