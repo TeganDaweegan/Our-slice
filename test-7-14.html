@@ -412,7 +412,7 @@ const buildCatalog=[
 let buildObjects=[];
 try{const a=JSON.parse(testStorage.getItem(BUILD_KEY)||'[]');if(Array.isArray(a))buildObjects=a.filter(validBuild)}catch{}
 function validBuild(o){return o&&typeof o==='object'&&(buildCatalog.some(c=>c.id===o.kind)||['panel-floor','panel-wall','panel-door','panel-window'].includes(o.kind))&&typeof o.id==='string'&&o.id.length<80&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=20&&o.x<=W-20&&o.y>=20&&o.y<=H-20&&Number.isFinite(o.at)&&(o.kind!=='room'||(Number.isFinite(o.w)&&Number.isFinite(o.h)&&o.w>=40&&o.h>=40&&o.x+o.w<=W-20&&o.y+o.h<=H-20&&(!o.material||Object.hasOwn(ROOM_MATERIALS,o.material))&&(!o.floor||Object.hasOwn(ROOM_FLOORS,o.floor))&&(!('openings' in o)||(Array.isArray(o.openings)&&o.openings.length<=30&&o.openings.every(p=>p&&['door','window'].includes(p.kind)&&['top','bottom','left','right'].includes(p.side)&&Number.isFinite(p.pos)&&p.pos>=0&&p.pos<=((p.side==='top'||p.side==='bottom')?o.w:o.h))))))}
-function saveBuild(){try{testStorage.setItem(BUILD_KEY,JSON.stringify(buildObjects))}catch{say('Unable to save decorations on this device.')}}
+function saveBuild(){try{testStorage.setItem(BUILD_KEY,JSON.stringify(buildObjects));return true}catch{say('Unable to save decorations on this device.');return false}}
 function sendBuildSync(){if(netConn&&netConn.open)netConn.send({type:'build-sync',objects:buildObjects})}
 const receivedCropAwards=new Set();
 try{for(const token of JSON.parse(testStorage.getItem('our-slice-bush-v2')||'{}').cropAwards||[])if(typeof token==='string')receivedCropAwards.add(token)}catch{}
@@ -441,7 +441,7 @@ function handleCropMessage(d){
  if(!d.planted){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=irrigatedBedIds().has(bed.id);delete next.wateredAt}
  else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
   delete next.crop;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;delete next.wateredAt;
-  next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom};buildObjects[i]=next;saveBuild();sendBuildSync();resendCropAwards();return true;
+  next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom};buildObjects[i]=next;if(saveBuild()===false){buildObjects[i]=bed;return true}sendBuildSync();resendCropAwards();return true;
  }else return true;
  buildObjects[i]=next;saveBuild();sendBuildSync();return true;
 }
