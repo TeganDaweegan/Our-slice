@@ -243,3 +243,13 @@ test('gate save failure rolls back without history or multiplayer broadcast',()=
  assert.equal(c.toggleNearbyGate(),true);assert.equal(c.buildObjects.at(-1),gate);assert.equal(history,0);assert.equal(sync,0);
  c.saveBuild=()=>true;c.toggleNearbyGate();assert.equal(c.buildObjects.at(-1).gateOpen,true);assert.equal(history,1);assert.equal(sync,1);
 });
+
+test('construction undo preserves object and history on failed save',()=>{
+ const c=fixture().ctx, before={id:'gate',kind:'wire-gate',at:1,gateOpen:false},after={...before,at:2000,gateOpen:true},change={before,after};let sync=0;
+ c.buildObjects.push(after);
+ Object.assign(c,{buildHistory:[change],buildRedo:[],say:()=>{},saveBuild:()=>false,saveBuildHistory:()=>{},sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function undoBuild('),html.indexOf('function buildMenu()')),c);
+ c.undoBuild();assert.equal(c.buildObjects.at(-1),after);assert.equal(c.buildHistory.length,1);assert.equal(c.buildRedo.length,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.undoBuild();assert.equal(c.buildObjects.at(-1).gateOpen,false);assert.ok(c.buildObjects.at(-1).at>after.at);assert.equal(c.buildRedo.length,1);assert.equal(sync,1);
+ c.saveBuild=()=>false;c.undoBuild(true);assert.equal(c.buildObjects.at(-1).gateOpen,false);assert.equal(c.buildRedo.length,1);assert.equal(sync,1);
+});
