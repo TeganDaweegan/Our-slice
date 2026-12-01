@@ -540,6 +540,7 @@ function recordBuild(id,added){
  buildHistory.push({before,after});if(buildHistory.length>40)buildHistory.shift();buildRedo.length=0;saveBuildHistory();
 }
 function undoBuild(redo=false){
+ if(restoringChapter77){say('Construction unavailable while restoring a backup.');return}
  const from=redo?buildRedo:buildHistory,to=redo?buildHistory:buildRedo,change=from.pop();
  if(!change){say('Nothing to '+(redo?'redo':'undo')+'.');return}
  const i=buildObjects.findIndex(o=>o.id===change.after.id);
@@ -574,6 +575,7 @@ function buildMenu(){
 let buildMode=null;
 function placeDecoration(x,y){
  if(!buildMode)return false;
+ if(restoringChapter77){say('Construction unavailable while restoring a backup.');return true}
  if(buildMode.action){
   if(buildMode.action==='door'||buildMode.action==='window')return placeOpening(x,y,buildMode.action);
   if(buildMode.action==='remove-opening')return removeOpening(x,y);
