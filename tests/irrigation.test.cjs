@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync(require('node:path').join(__dirname,'..','test-7-14.html'),'utf8');
-const start=html.indexOf('function cropCatalog(){'),end=html.indexOf('function toggleNearbyGate(){',start);
+const start=html.indexOf('function cropCatalog(){'),end=html.indexOf('function fenceBlocks(',start);
 assert.ok(start>=0&&end>start);
 function fixture(){
  let now=1000,saves=0;
@@ -233,4 +233,13 @@ test('guest reopening an empty bed retries pending planting instead of opening s
  const bed=c.buildObjects[2];delete bed.crop;
  Object.assign(c,{scene:'bush',buildMode:false,player:{x:180,y:100},netRole:'guest',netRoom:'garden',netConn:{open:true},say:s=>messages.push(s),pendingPlantRequests:new Map([['token',{id:bed.id,room:'garden'}]]),resendPlantRequests:()=>retries++,open:()=>{throw Error('unexpected seed selection')}});
  assert.equal(c.tendNearbyCrop(),true);assert.equal(retries,1);assert.match(messages.at(-1),/Planting confirmation pending/);
+});
+
+test('gate save failure rolls back without history or multiplayer broadcast',()=>{
+ const c=fixture().ctx,messages=[];let history=0,sync=0;
+ const gate={id:'gate',kind:'wire-gate',x:180,y:100,at:1,gateOpen:false};
+ c.buildObjects.push(gate);
+ Object.assign(c,{scene:'bush',buildMode:false,player:{x:180,y:100},say:s=>messages.push(s),saveBuild:()=>false,recordBuildChange:()=>history++,sendBuildSync:()=>sync++});
+ assert.equal(c.toggleNearbyGate(),true);assert.equal(c.buildObjects.at(-1),gate);assert.equal(history,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.toggleNearbyGate();assert.equal(c.buildObjects.at(-1).gateOpen,true);assert.equal(history,1);assert.equal(sync,1);
 });
