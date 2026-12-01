@@ -271,3 +271,12 @@ test('room opening changes roll back on failed saves and advance revision on ret
  const placed=c.buildObjects[0];c.saveBuild=()=>false;c.removeOpening(180,100);assert.equal(c.buildObjects[0],placed);assert.equal(history,1);assert.equal(sync,1);
  c.saveBuild=()=>true;c.removeOpening(180,100);assert.equal(c.buildObjects[0].openings.length,0);assert.equal(sync,2);
 });
+
+test('purchased panel placement restores inventory and hammer on failed construction save',()=>{
+ const c=fixture().ctx;let sync=0,history=0;
+ Object.assign(c,{W:1200,H:900,scene:'bush',buildMode:{kind:'panel-wall'},econ77:{panels:{wall:2},toolbelt:{hammer:5}},say:()=>{},saveEcon77:()=>true,saveBuild:()=>false,recordBuild:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ const count=c.buildObjects.length;c.placeDecoration(400,400);
+ assert.equal(c.buildObjects.length,count);assert.equal(c.econ77.panels.wall,2);assert.equal(c.econ77.toolbelt.hammer,5);assert.equal(sync,0);assert.equal(history,0);
+ c.saveBuild=()=>true;c.placeDecoration(400,400);assert.equal(c.buildObjects.length,count+1);assert.equal(c.econ77.panels.wall,1);assert.equal(c.econ77.toolbelt.hammer,4);assert.equal(sync,1);
+});
