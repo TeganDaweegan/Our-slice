@@ -742,6 +742,7 @@ function selectRoomFinish(x,y,property){
  const buttons=Object.entries(options).map(([key,value])=>'<button data-room-finish="'+key+'">'+value.label+'</button>').join('');
  open(property==='material'?'Wall materials':'Floor finishes','<p>Choose a finish for this room.</p>'+buttons);
  panel.querySelectorAll('[data-room-finish]').forEach(b=>b.onclick=()=>{
+  if(restoringChapter77){say('Construction unavailable while restoring a backup.');return}
   const current=buildObjects.find(o=>o.id===room.id);
   if(!current||current.deleted){say('Room no longer exists.');panel.style.display='none';return}
   const i=buildObjects.indexOf(current),next={...current,[property]:b.dataset.roomFinish,at:Math.max(Date.now(),current.at+1)};
