@@ -1,0 +1,36 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync(require('node:path').join(__dirname,'..','test-7-14.html'),'utf8');
+const start=html.indexOf('function irrigatedBedIds(){'),end=html.indexOf('function toggleNearbyGate(){',start);
+assert.ok(start>=0&&end>start);
+function fixture(){
+ let now=1000,saves=0;
+ const ctx={buildObjects:[
+ {id:'pump',kind:'water-pump',x:100,y:100,at:1},
+ {id:'pipe',kind:'water-pipe',x:140,y:100,at:1},
+ {id:'bed',kind:'crop-bed',x:180,y:100,at:1,crop:'carrot'},
+ {id:'dry',kind:'crop-bed',x:300,y:100,at:1,crop:'carrot'}
+ ],restoringChapter77:false,Date:{now:()=>now},dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),saveBuild(){saves++},sendBuildSync(){}};
+ vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
+ return {ctx,tick(ms=1000){now+=ms;vm.runInContext('advanceIrrigation()',ctx)},wet(){return Array.from(vm.runInContext('irrigatedBedIds()',ctx))},get saves(){return saves}};
+}
+test('pump supplies connected pipes but not disconnected beds',()=>{
+ const f=fixture();assert.deepEqual(f.wet(),['bed']);
+ f.ctx.buildObjects[1].deleted=true;assert.deepEqual(f.wet(),[]);
+});
+test('growth pauses and resumes without losing accumulated progress',()=>{
+ const f=fixture();f.tick();f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,1000);
+ f.ctx.buildObjects[1].deleted=true;f.tick();f.tick();
+ assert.equal(f.ctx.buildObjects[2].growthMs,1000);
+ assert.equal(f.ctx.buildObjects[2].crop,'carrot');
+ f.ctx.buildObjects[1].deleted=false;f.tick();f.tick();
+ assert.equal(f.ctx.buildObjects[2].growthMs,2000);
+ assert.equal(f.ctx.buildObjects[3].growthMs,0);assert.ok(f.saves>0);
+});
+test('growth is capped and restore guard prevents writes',()=>{
+ const f=fixture();f.tick();for(let i=0;i<70;i++)f.tick();
+ assert.equal(f.ctx.buildObjects[2].growthMs,60000);
+ const before=f.saves;f.ctx.restoringChapter77=true;f.tick();assert.equal(f.saves,before);
+});
