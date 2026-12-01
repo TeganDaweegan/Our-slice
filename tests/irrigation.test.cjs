@@ -12,7 +12,7 @@ function fixture(){
  {id:'pipe',kind:'water-pipe',x:140,y:100,at:1},
  {id:'bed',kind:'crop-bed',x:180,y:100,at:1,crop:'carrot'},
  {id:'dry',kind:'crop-bed',x:300,y:100,at:1,crop:'carrot'}
- ],restoringChapter77:false,netConn:null,netRole:null,Date:{now:()=>now},dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),saveBuild(){saves++},sendBuildSync(){}};
+ ],restoringChapter77:false,netConn:null,netRole:null,netRoom:'ABC123',pocketSpace77:()=>1,Date:{now:()=>now},dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),saveBuild(){saves++},sendBuildSync(){}};
  vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
  return {ctx,tick(ms=1000){now+=ms;vm.runInContext('advanceIrrigation()',ctx)},wet(){return Array.from(vm.runInContext('irrigatedBedIds()',ctx))},get saves(){return saves}};
 }
@@ -62,7 +62,13 @@ test('host accepts a harvest only once and rejects stale requests',()=>{
  vm.runInContext(html.slice(start,end),c);
  c.request={type:'crop-tend',id:'bed',expectedAt:1,planted:true};
  vm.runInContext('handleCropMessage(request);handleCropMessage(request)',c);
- assert.equal(sent.filter(d=>d.type==='crop-award').length,1);
+ assert.equal(new Set(sent.filter(d=>d.type==='crop-award').map(d=>d.token)).size,1);
+ assert.ok(c.buildObjects[2].pendingCropAward);
+ c.netConn=null;vm.runInContext('resendCropAwards()',c);
+ c.netConn={open:true,send:d=>sent.push(d)};vm.runInContext('resendCropAwards()',c);
+ assert.equal(sent.at(-1).token,'bed:1');
+ vm.runInContext("handleCropMessage({type:'crop-ack',token:'bed:1'})",c);
+ assert.equal(c.buildObjects[2].pendingCropAward,undefined);
  assert.equal(c.buildObjects[2].crop,undefined);
 });
 test('guest ignores duplicate harvest award messages within a session',()=>{
@@ -71,4 +77,12 @@ test('guest ignores duplicate harvest award messages within a session',()=>{
  vm.runInContext(html.slice(start,end),c);
  vm.runInContext("handleCropMessage({type:'crop-award',token:'bed:1'});handleCropMessage({type:'crop-award',token:'bed:1'})",c);
  assert.equal(c.inventory.Carrot,1);
+});
+
+test('full pockets and failed saves leave reward unacknowledged',()=>{
+ const c=fixture().ctx;c.netRole='guest';c.inventory={};c.hud=()=>{};c.say=()=>{};const sent=[];c.netConn={open:true,send:d=>sent.push(d)};
+ const start=html.indexOf('const receivedCropAwards=new Set();'),end=html.indexOf('function handleBuildMessage(d){',start);vm.runInContext(html.slice(start,end),c);
+ c.pocketSpace77=()=>0;c.save=()=>true;const award="handleCropMessage({type:'crop-award',token:'bed:2'})";vm.runInContext(award,c);assert.equal(c.inventory.Carrot,undefined);
+ c.pocketSpace77=()=>1;c.save=()=>false;vm.runInContext(award,c);assert.equal(c.inventory.Carrot,0);assert.equal(sent.length,0);
+ c.save=()=>true;vm.runInContext(award,c);assert.equal(c.inventory.Carrot,1);assert.equal(sent[0].type,'crop-ack');
 });
