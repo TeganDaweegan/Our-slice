@@ -322,3 +322,22 @@ scenario('Buy radish seeds from Bruce and retain money and seeds after reload', 
  assert.equal((await read(page,economy)).money,money-2);
  assert.equal((await read(page,bush)).inventory['Radish seeds'],1);
 });
+
+
+scenario('Bruce refuses unaffordable seeds without changing money or inventory', async page => {
+ await tap(page,'#travel');
+ await tap(page,'[data-shopwalk="bunnings"]');
+ await tap(page,'#explore');
+ await tap(page,'#enter-shop');
+ const canvas=page.locator('#view'),box=await canvas.boundingBox();
+ await canvas.tap({position:{x:330*box.width/640,y:220*box.height/450}});
+ await page.waitForTimeout(1800);
+ await tap(page,'#explore');
+ await tap(page,'[data-seed77="radish"]');
+ await message(page,'Not enough money');
+ assert.equal((await read(page,economy)).money,1);
+ assert.equal((await read(page,bush)).inventory['Radish seeds']||0,0);
+ await page.reload();
+ assert.equal((await read(page,economy)).money,1);
+ assert.equal((await read(page,bush)).inventory['Radish seeds']||0,0);
+}, { [economy]: {...progress[economy],money:1} });
