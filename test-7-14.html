@@ -799,6 +799,7 @@ function tendNearbyCrop(){
  if(!choices.length){say('Buy vegetable seeds at Bunnings first.');return true}
  open('Plant vegetable seeds',(wet?'<p>Irrigation connected. Seeds will grow automatically.</p>':'<p>No irrigation connected. You can plant now, but growth will pause until water is connected.</p>')+choices.map(([id,c])=>'<p>'+c.seed+' · '+c.days+' days · owned '+inventory[c.seed]+' <button data-plant77="'+id+'">Plant</button></p>').join(''));
  panel.querySelectorAll('[data-plant77]').forEach(b=>b.onclick=()=>{
+ if(restoringChapter77){say('Garden unavailable while restoring a backup.');return}
  const id=b.dataset.plant77,c=cropCatalog()[id],i=buildObjects.findIndex(o=>o.id===bed.id&&!o.deleted&&!o.crop&&!o.pendingCropAward);
  if(i<0||!c||!(inventory[c.seed]>0)){say('Bed or seed unavailable.');return}
  const old=buildObjects[i];
