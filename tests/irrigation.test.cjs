@@ -483,7 +483,7 @@ test('shared calendar rolls through hours, seasons and years deterministically',
 
 test('seasonal visuals have bounded lighting and deterministic weather',()=>{
  const c=vm.createContext({});
- for(const [start,end] of [['function seasonalPalette(','function daylightOpacity('],['function daylightOpacity(','function drawDaylight(')]]) {
+ for(const [start,end] of [['function seasonalPalette(','function daylightOpacity('],['function daylightOpacity(','function drawDaylight(']]) {
  const a=html.indexOf(start),b=html.indexOf(end,a);assert.ok(a>=0&&b>a);vm.runInContext(html.slice(a,b),c);
  }
  assert.equal(c.daylightOpacity(0,0),.38);
