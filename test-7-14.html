@@ -723,9 +723,25 @@ function tendNearbyCrop(){
  }
  if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery. Reconnect to room '+bed.pendingCropAward.room+' to collect it.');return true}
  const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
- if(bed.crop!=='carrot'){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=wet;delete next.wateredAt;say(wet?'Carrot seeds planted. Irrigation connected.':'Carrot seeds planted. Connect a pump and pipes to grow.')}
- else if((bed.growthMs||0)>=cropCatalog().carrot.growthMs||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
- else{say(wet?'Carrots growing.':'Growth paused: connect irrigation.');return true}
+ if(!cropCatalog()[bed.crop]){
+ const choices=Object.entries(cropCatalog()).filter(([id,c])=>(inventory[c.seed]||0)>0);
+ if(!choices.length){say('Buy vegetable seeds at Bunnings first.');return true}
+ open('Plant vegetable seeds',choices.map(([id,c])=>'<p>'+c.seed+' · '+c.days+' days · owned '+inventory[c.seed]+' <button data-plant77="'+id+'">Plant</button></p>').join(''));
+ panel.querySelectorAll('[data-plant77]').forEach(b=>b.onclick=()=>{
+ const id=b.dataset.plant77,c=cropCatalog()[id],i=buildObjects.findIndex(o=>o.id===bed.id&&!o.deleted&&!o.crop&&!o.pendingCropAward);
+ if(i<0||!c||!(inventory[c.seed]>0)){say('Bed or seed unavailable.');return}
+ const old=buildObjects[i];inventory[c.seed]--;
+ if(save()===false){inventory[c.seed]++;say('Could not save planting.');return}
+ buildObjects[i]={...old,crop:id,growthMs:0,growthCheckedAt:Date.now(),irrigated:irrigatedBedIds().has(old.id),at:Math.max(Date.now(),old.at+1)};
+ if(saveBuild()===false){buildObjects[i]=old;inventory[c.seed]++;save();say('Could not save garden bed.');return}
+ sendBuildSync();hud();b.disabled=true;say(c.seed+' planted.');
+ });return true
+ }
+ const crop=cropCatalog()[bed.crop];
+ if((bed.growthMs||0)>=crop.growthMs||(bed.crop==='carrot'&&Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
+ if(pocketSpace77(crop.item)<1){say('Pockets full. Unload at the HiAce.');return true}
+ inventory[crop.item]=(inventory[crop.item]||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested '+crop.item+'.');
+ }else{say(wet?crop.item+' growing: '+Math.ceil((crop.growthMs-(bed.growthMs||0))/3600000)+' days remaining.':'Growth paused: connect irrigation.');return true}
  buildObjects[buildObjects.findIndex(o=>o.id===bed.id)]=next;saveBuild();sendBuildSync();return true;
 }
 function toggleNearbyGate(){
