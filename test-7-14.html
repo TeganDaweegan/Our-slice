@@ -647,7 +647,7 @@ function irrigationNetwork(){
 }
 function irrigatedBedIds(){return irrigationNetwork().beds}
 function advanceIrrigation(){
- if(restoringChapter77)return;
+ if(restoringChapter77||(netConn&&netConn.open&&netRole==='guest'))return;
  const now=Date.now(),wet=irrigatedBedIds();let changed=false;
  for(let i=0;i<buildObjects.length;i++){
   const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||o.crop!=='carrot')continue;
@@ -664,6 +664,7 @@ function tendNearbyCrop(){
  if(scene!=='bush'||buildMode)return false;
  const bed=buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed'&&dist(o,player)<=48).sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(!bed)return false;
+ if(netConn&&netConn.open&&netRole==='guest'){say('Your partner manages crop tending while hosting.');return true}
  const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
  if(bed.crop!=='carrot'){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=wet;delete next.wateredAt;say(wet?'Carrot seeds planted. Irrigation connected.':'Carrot seeds planted. Connect a pump and pipes to grow.')}
  else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
