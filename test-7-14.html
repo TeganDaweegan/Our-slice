@@ -760,6 +760,12 @@ function selectRoomFinish(x,y,property){
  });
  return true;
 }
+function gameCalendar(now=Date.now()){
+ const dayMs=60*60*1000,epoch=Date.UTC(2026,11,1);
+ const elapsed=Math.max(0,now-epoch),day=Math.floor(elapsed/dayMs),minute=Math.floor((elapsed%dayMs)*1440/dayMs);
+ const seasons=['Birak','Bunuru','Djeran','Makuru','Djilba','Kambarang'];
+ return {day:day+1,year:Math.floor(day/90)+1,season:seasons[Math.floor(day/15)%6],seasonDay:day%15+1,hour:Math.floor(minute/60),minute:minute%60};
+}
 function cropCatalog(){
  const day=60*60*1000;
  return {carrot:{item:'Carrot',seed:'Carrot seeds',days:10,growthMs:10*day,price:2},radish:{item:'Radish',seed:'Radish seeds',days:4,growthMs:4*day,price:2},lettuce:{item:'Lettuce',seed:'Lettuce seeds',days:6,growthMs:6*day,price:3}};
