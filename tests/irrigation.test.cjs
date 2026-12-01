@@ -139,3 +139,16 @@ test('host accepts guest planting only once and rejects competing seeds',()=>{
  vm.runInContext('handleCropMessage(request);handleCropMessage(request);handleCropMessage({...request,token:"plant:2",crop:"lettuce"})',c);
  assert.equal(c.buildObjects[2].crop,'radish');assert.equal(c.buildObjects[2].plantReceipts.length,1);assert.deepEqual(sent.map(d=>d.accepted),[true,true,false]);
 });
+
+test('Bunnings seed purchases check money and pocket capacity',()=>{
+ const c=fixture().ctx,buttons=['carrot','radish','lettuce'].map(seed77=>({dataset:{seed77}}));
+ c.inventory={};c.econ77={money:10,vanTimber:0,panels:{},toolbelt:{}};c.panelPrices77={};
+ c.open=()=>{};c.panel={querySelectorAll:q=>q==='[data-seed77]'?buttons:[]};c.document={getElementById:()=>({})};
+ c.say=()=>{};c.hud=()=>{};c.save=()=>true;c.saveEcon77=()=>true;
+ const start=html.indexOf('function bunnings77(){'),end=html.indexOf("const BUILD_KEY=",start);
+ vm.runInContext(html.slice(start,end),c);c.bunnings77();
+ buttons[1].onclick();assert.equal(c.inventory['Radish seeds'],1);assert.equal(c.econ77.money,8);
+ c.pocketSpace77=()=>0;buttons[2].onclick();assert.equal(c.inventory['Lettuce seeds'],undefined);assert.equal(c.econ77.money,8);
+ c.pocketSpace77=()=>1;c.econ77.money=1;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],undefined);assert.equal(c.econ77.money,1);
+ c.econ77.money=10;c.save=()=>false;buttons[0].onclick();assert.equal(c.inventory['Carrot seeds'],0);assert.equal(c.econ77.money,10);
+});
