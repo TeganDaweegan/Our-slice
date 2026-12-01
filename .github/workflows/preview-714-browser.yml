@@ -1,0 +1,35 @@
+name: Preview 7.14 property browser tests
+on:
+  push:
+    branches: [dev/export-restore-diagnostics]
+  pull_request:
+    paths:
+      - 'test-7-14.html'
+      - 'tests/property-preview-714.cjs'
+      - '.github/workflows/preview-714-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Run isolated preview tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/preview-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/test-7-14.html -o /dev/null
+          node --test tests/property-preview-714.cjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: preview-714-failure
+          path: test-results/
