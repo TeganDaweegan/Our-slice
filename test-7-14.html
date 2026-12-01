@@ -804,7 +804,10 @@ function toggleNearbyGate(){
  const gate=buildObjects.filter(o=>!o.deleted&&o.kind==='wire-gate'&&dist(o,player)<=48).sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(!gate)return false;
  const next={...gate,gateOpen:gate.gateOpen!==true,at:Math.max(Date.now(),gate.at+1)};
- recordBuildChange(gate,next);saveBuild();sendBuildSync();say(next.gateOpen?'Gate opened.':'Gate closed.');return true;
+ const i=buildObjects.findIndex(o=>o.id===gate.id);
+ buildObjects[i]=next;
+ if(saveBuild()===false){buildObjects[i]=gate;say('Gate change could not be saved.');return true}
+ recordBuildChange(gate,next);sendBuildSync();say(next.gateOpen?'Gate opened.':'Gate closed.');return true;
 }
 function fenceBlocks(x1,y1,x2,y2){
  for(const o of buildObjects){
