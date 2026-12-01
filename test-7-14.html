@@ -774,8 +774,13 @@ function irrigationNetwork(){
  const active=buildObjects.filter(o=>!o.deleted);
  const pipes=active.filter(o=>o.kind==='water-pipe');
  const queue=active.filter(o=>o.kind==='water-pump'),seen=new Set(queue.map(o=>o.id));
- for(let i=0;i<queue.length;i++)for(const p of pipes)if(!seen.has(p.id)&&dist(queue[i],p)<=44){seen.add(p.id);queue.push(p)}
- return {nodes:queue,beds:new Set(active.filter(o=>o.kind==='crop-bed'&&queue.some(p=>dist(p,o)<=44)).map(o=>o.id))};
+ const cells=new Map(),key=(x,y)=>Math.floor(x/44)+','+Math.floor(y/44);
+ const add=(map,p)=>{const k=key(p.x,p.y);if(!map.has(k))map.set(k,[]);map.get(k).push(p)};
+ const nearby=(map,p)=>{const x=Math.floor(p.x/44),y=Math.floor(p.y/44),out=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const n of map.get((x+dx)+','+(y+dy))||[])if(dist(p,n)<=44)out.push(n);return out};
+ for(const p of pipes)add(cells,p);
+ for(let i=0;i<queue.length;i++)for(const p of nearby(cells,queue[i]))if(!seen.has(p.id)){seen.add(p.id);queue.push(p)}
+ const wetCells=new Map();for(const p of queue)add(wetCells,p);
+ return {nodes:queue,beds:new Set(active.filter(o=>o.kind==='crop-bed'&&nearby(wetCells,o).length>0).map(o=>o.id))};
 }
 function irrigatedBedIds(){return irrigationNetwork().beds}
 function advanceIrrigation(){
