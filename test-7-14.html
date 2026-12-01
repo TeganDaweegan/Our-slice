@@ -51,7 +51,7 @@ document.getElementById('leave-room').onclick=()=>{netClean();panel.style.displa
 }
 netButton.onclick=netDialog;
 function netAttach(c){netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();resendCropAwards();if(netRole==='host'&&sharedGame)sendSharedState()});
 c.on('data',d=>{if(netConn!==c)return;if(handleCropMessage(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
 c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;netSay('other player disconnected · room '+netRoom)});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
@@ -416,23 +416,32 @@ function saveBuild(){try{testStorage.setItem(BUILD_KEY,JSON.stringify(buildObjec
 function sendBuildSync(){if(netConn&&netConn.open)netConn.send({type:'build-sync',objects:buildObjects})}
 const receivedCropAwards=new Set();
 try{for(const token of JSON.parse(testStorage.getItem('our-slice-bush-v2')||'{}').cropAwards||[])if(typeof token==='string')receivedCropAwards.add(token)}catch{}
+function resendCropAwards(){
+ if(netRole!=='host'||!netConn||!netConn.open)return;
+ for(const o of buildObjects)if(o.pendingCropAward&&o.pendingCropAward.room===netRoom)netConn.send({type:'crop-award',token:o.pendingCropAward.token});
+}
 function handleCropMessage(d){
- if(!d||!['crop-tend','crop-award'].includes(d.type))return false;
+ if(!d||!['crop-tend','crop-award','crop-ack'].includes(d.type))return false;
+ if(d.type==='crop-ack'){
+  if(netRole==='host'&&!restoringChapter77){const o=buildObjects.find(o=>o.pendingCropAward?.token===d.token&&o.pendingCropAward.room===netRoom);if(o){delete o.pendingCropAward;o.at=Math.max(Date.now(),o.at+1);saveBuild();sendBuildSync()}}return true;
+ }
  if(d.type==='crop-award'){
-  if(netRole!=='guest'||typeof d.token!=='string'||receivedCropAwards.has(d.token))return true;
+  if(netRole!=='guest'||typeof d.token!=='string')return true;
+  if(receivedCropAwards.has(d.token)){if(netConn&&netConn.open)netConn.send({type:'crop-ack',token:d.token});return true}
   if(restoringChapter77||pocketSpace77('Carrot')<1)return true;
   receivedCropAwards.add(d.token);inventory.Carrot=(inventory.Carrot||0)+1;
-  if(save()===false){receivedCropAwards.delete(d.token);inventory.Carrot--;return true}hud();say('Harvested one carrot.');return true;
+  if(save()===false){receivedCropAwards.delete(d.token);inventory.Carrot--;return true}hud();say('Harvested one carrot.');if(netConn&&netConn.open)netConn.send({type:'crop-ack',token:d.token});return true;
  }
  if(netRole!=='host'||!netConn||!netConn.open||restoringChapter77)return true;
  const i=buildObjects.findIndex(o=>o.id===d.id&&!o.deleted&&o.kind==='crop-bed');
  if(i<0)return true;
  const bed=buildObjects[i],next={...bed,at:Math.max(Date.now(),bed.at+1)};
+ if(bed.pendingCropAward){resendCropAwards();return true}
  if(d.expectedAt!==bed.at||d.planted!==(bed.crop==='carrot')){sendBuildSync();return true}
  if(!d.planted){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=irrigatedBedIds().has(bed.id);delete next.wateredAt}
  else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){
   delete next.crop;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;delete next.wateredAt;
-  buildObjects[i]=next;saveBuild();sendBuildSync();netConn.send({type:'crop-award',token:bed.id+':'+bed.at});return true;
+  next.pendingCropAward={token:bed.id+':'+bed.at,room:netRoom};buildObjects[i]=next;saveBuild();sendBuildSync();resendCropAwards();return true;
  }else return true;
  buildObjects[i]=next;saveBuild();sendBuildSync();return true;
 }
@@ -690,6 +699,7 @@ function tendNearbyCrop(){
   if(bed.crop==='carrot'&&pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}
   netConn.send({type:'crop-tend',id:bed.id,expectedAt:bed.at,planted:bed.crop==='carrot'});say('Garden request sent.');return true
  }
+ if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery.');return true}
  const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
  if(bed.crop!=='carrot'){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=wet;delete next.wateredAt;say(wet?'Carrot seeds planted. Irrigation connected.':'Carrot seeds planted. Connect a pump and pipes to grow.')}
  else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
