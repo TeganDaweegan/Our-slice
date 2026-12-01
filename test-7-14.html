@@ -398,6 +398,8 @@ const buildCatalog=[
  {id:'bench',name:'Timber bench',color:'#866142',cost:0},
  {id:'garden',name:'Native garden bed',color:'#647d42',cost:0},
  {id:'crop-bed',name:'Vegetable garden bed',color:'#806044',cost:0},
+ {id:'water-pump',name:'Water pump',color:'#537c87',cost:0},
+ {id:'water-pipe',name:'Irrigation pipe',color:'#497f91',cost:0},
  {id:'firepit',name:'Stone fire pit',color:'#776c60',cost:0},
  {id:'table',name:'Picnic table',color:'#a4764e',cost:0},
  {id:'lantern',name:'Garden lantern',color:'#e5c96b',cost:0},
@@ -470,7 +472,7 @@ function buildMenu(){
  ['Structures',[['room','Draw a rectangular room'],['door','Add a door to a room'],['window','Add a window to a room'],['material','Change wall material'],['floor','Change floor finish']]],
  ['Furniture',buildCatalog.filter(c=>['bench','table','chair','sign'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Landscaping',buildCatalog.filter(c=>['firepit','lantern','wire-fence','wire-gate'].includes(c.id)).map(c=>[c.id,c.name])],
- ['Gardening',buildCatalog.filter(c=>['garden','planter','crop-bed'].includes(c.id)).map(c=>[c.id,c.name])],
+ ['Gardening',buildCatalog.filter(c=>['garden','planter','crop-bed','water-pump','water-pipe'].includes(c.id)).map(c=>[c.id,c.name])],
  ['Utilities',[['move','Move furniture'],['copy','Duplicate furniture'],['move-room','Move a whole room'],['rotate','Rotate furniture 90°'],['undo','Undo ('+buildHistory.length+' available)'],['redo','Redo ('+buildRedo.length+' available)'],['remove','Remove item or room'],['remove-opening','Remove door or window']]]
  ];
  const rows=categories.map(([name,items],i)=>'<details '+(i===0?'open':'')+'><summary style="padding:12px;font-weight:bold">'+name+'</summary>'+items.map(([id,label])=>'<button data-build-action="'+id+'">'+label+'</button>').join('')+'</details>').join('');
@@ -636,17 +638,35 @@ function selectRoomFinish(x,y,property){
  });
  return true;
 }
+function irrigatedBedIds(){
+ const active=buildObjects.filter(o=>!o.deleted);
+ const pipes=active.filter(o=>o.kind==='water-pipe');
+ const queue=active.filter(o=>o.kind==='water-pump'),seen=new Set(queue.map(o=>o.id));
+ for(let i=0;i<queue.length;i++)for(const p of pipes)if(!seen.has(p.id)&&dist(queue[i],p)<=44){seen.add(p.id);queue.push(p)}
+ return new Set(active.filter(o=>o.kind==='crop-bed'&&queue.some(p=>dist(p,o)<=44)).map(o=>o.id));
+}
+function advanceIrrigation(){
+ if(restoringChapter77)return;
+ const now=Date.now(),wet=irrigatedBedIds();let changed=false;
+ for(let i=0;i<buildObjects.length;i++){
+  const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||o.crop!=='carrot')continue;
+  const old=Number.isFinite(o.growthMs)?o.growthMs:0;
+  const elapsed=Number.isFinite(o.growthCheckedAt)?Math.max(0,Math.min(5000,now-o.growthCheckedAt)):0;
+  const growth=Math.min(60000,old+(wet.has(o.id)&&o.irrigated===true?elapsed:0));
+  if(growth!==old||o.irrigated!==wet.has(o.id)||!Number.isFinite(o.growthCheckedAt)){
+   buildObjects[i]={...o,growthMs:growth,growthCheckedAt:now,irrigated:wet.has(o.id),at:Math.max(now,o.at+1)};changed=true;
+  }else o.growthCheckedAt=now;
+ }
+ if(changed){saveBuild();sendBuildSync()}
+}
 function tendNearbyCrop(){
  if(scene!=='bush'||buildMode)return false;
  const bed=buildObjects.filter(o=>!o.deleted&&o.kind==='crop-bed'&&dist(o,player)<=48).sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(!bed)return false;
- const planted=bed.crop==='carrot',watered=Number.isFinite(bed.wateredAt),ready=planted&&watered&&Date.now()-bed.wateredAt>=60000;
- const next={...bed,at:Math.max(Date.now(),bed.at+1)};
- if(!planted){next.crop='carrot';delete next.wateredAt;say('Carrot seeds planted. Interact again to water.')}
- else if(!watered){next.wateredAt=Date.now();say('Carrots watered. Ready in one minute.')}
- else if(ready){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;save();hud();say('Harvested one carrot.')}
- else{say('Carrots growing.');return true}
- // Crop tending is gameplay, not construction history.
+ const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
+ if(bed.crop!=='carrot'){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=wet;delete next.wateredAt;say(wet?'Carrot seeds planted. Irrigation connected.':'Carrot seeds planted. Connect a pump and pipes to grow.')}
+ else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
+ else{say(wet?'Carrots growing.':'Growth paused: connect irrigation.');return true}
  buildObjects[buildObjects.findIndex(o=>o.id===bed.id)]=next;saveBuild();sendBuildSync();return true;
 }
 function toggleNearbyGate(){
@@ -772,7 +792,9 @@ function drawDecorations(){
  ctx.fillStyle='#25382b66';ctx.beginPath();ctx.ellipse(0,8,25,9,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle=c.color;
  if(o.kind==='garden'){for(let j=-2;j<=2;j++){ctx.beginPath();ctx.arc(j*8,0,8,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#e8c88a';ctx.fillRect(-2,-6,4,5)}
- else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
+ else if(o.kind==='water-pump'){ctx.fillRect(-14,-12,28,24);ctx.fillStyle='#b9d9df';ctx.fillRect(-5,-18,10,8)}
+ else if(o.kind==='water-pipe'){ctx.fillRect(-20,-3,40,6);ctx.fillRect(-4,-6,8,12)}
+ else if(o.kind==='crop-bed'){ctx.fillRect(-22,-12,44,24);ctx.strokeStyle='#b58b58';ctx.strokeRect(-22,-12,44,24);if(o.crop==='carrot'){ctx.fillStyle='#4f753b';for(const x of [-12,0,12]){ctx.fillRect(x-2,-8,4,12);if((o.growthMs||0)>=60000||(Number.isFinite(o.wateredAt)&&Date.now()-o.wateredAt>=60000)){ctx.fillStyle='#e58b42';ctx.fillRect(x-3,3,6,7);ctx.fillStyle='#4f753b'}}}}
  else if(o.kind==='firepit'){ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.fillStyle='#de7c32';ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(0,-22);ctx.lineTo(8,0);ctx.fill()}
  else if(o.kind==='lantern'){ctx.fillRect(-2,-24,4,28);ctx.fillRect(-9,-27,18,13);ctx.fillStyle='#fff3aa';ctx.fillRect(-5,-24,10,7)}
  else if(o.kind==='planter'){ctx.fillRect(-13,-8,26,18);ctx.fillStyle='#4f753b';ctx.beginPath();ctx.arc(0,-13,14,0,Math.PI*2);ctx.fill()}
@@ -992,5 +1014,5 @@ function movementVector(dt){
 function frame(t){const dt=Math.min(40,t-last||16);last=t;if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
 if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){setScene('foreshore');foreshore.x=350;foreshore.y=420}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){discoverCoast('Jetty end');if(foreshore.x>JETTY_END-110&&!jettyWalked){jettyWalked=true;cafeSave();sendProgress()}}if(foreshore.x>700&&foreshore.x<800)discoverCoast('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}hud();setScene(scene);
  try{const report=JSON.parse(testStorage.getItem('our-slice-restore-report-77')||'null');if(report){testStorage.removeItem('our-slice-restore-report-77');say('Loaded '+report.name+': '+buildObjects.length+' building objects (chapter contained '+report.expectedBuild+').');}}catch{}
- setInterval(()=>{if(restoringChapter77)return;save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{if(restoringChapter77)return;save();cafeSave()});setInterval(cafeSave,5000);requestAnimationFrame(frame)})();
+ setInterval(()=>{if(restoringChapter77)return;save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{if(restoringChapter77)return;save();cafeSave()});setInterval(cafeSave,5000);setInterval(advanceIrrigation,1000);requestAnimationFrame(frame)})();
 </script></body></html>
