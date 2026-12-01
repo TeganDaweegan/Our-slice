@@ -426,7 +426,7 @@ function sendBuildSync(){if(netConn&&netConn.open)netConn.send({type:'build-sync
 const receivedCropAwards=new Set();
 try{for(const token of JSON.parse(testStorage.getItem('our-slice-bush-v2')||'{}').cropAwards||[])if(typeof token==='string')receivedCropAwards.add(token)}catch{}
 function resendCropAwards(){
- if(netRole!=='host'||!netConn||!netConn.open)return;
+ if(netRole!=='host'||!netConn||!netConn.open||restoringChapter77)return;
  for(const o of buildObjects)if(o.pendingCropAward&&o.pendingCropAward.room===netRoom)netConn.send({type:'crop-award',token:o.pendingCropAward.token});
 }
 function handleCropMessage(d){
@@ -708,7 +708,7 @@ function tendNearbyCrop(){
   if(bed.crop==='carrot'&&pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}
   netConn.send({type:'crop-tend',id:bed.id,expectedAt:bed.at,planted:bed.crop==='carrot'});say('Garden request sent.');return true
  }
- if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery.');return true}
+ if(bed.pendingCropAward){resendCropAwards();say('Previous harvest is awaiting delivery. Reconnect to room '+bed.pendingCropAward.room+' to collect it.');return true}
  const wet=irrigatedBedIds().has(bed.id),next={...bed,at:Math.max(Date.now(),bed.at+1)};
  if(bed.crop!=='carrot'){next.crop='carrot';next.growthMs=0;next.growthCheckedAt=Date.now();next.irrigated=wet;delete next.wateredAt;say(wet?'Carrot seeds planted. Irrigation connected.':'Carrot seeds planted. Connect a pump and pipes to grow.')}
  else if((bed.growthMs||0)>=60000||(Number.isFinite(bed.wateredAt)&&Date.now()-bed.wateredAt>=60000)){if(pocketSpace77('Carrot')<1){say('Pockets full. Unload at the HiAce.');return true}inventory.Carrot=(inventory.Carrot||0)+1;delete next.crop;delete next.wateredAt;delete next.growthMs;delete next.growthCheckedAt;delete next.irrigated;save();hud();say('Harvested one carrot.')}
