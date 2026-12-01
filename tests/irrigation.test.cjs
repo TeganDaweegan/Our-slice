@@ -408,3 +408,14 @@ test('multiplayer accepts 1000 active objects and rolls back failed incoming sav
  c.saveBuild=()=>true;c.handleBuildMessage({type:'build-sync',objects:[{...objects[0],at:2,deleted:true},objects[1000]]});
  assert.equal(c.buildObjects.filter(o=>!o.deleted).length,1000);assert.equal(c.buildObjects.length,1001);
 });
+
+test('undo at property capacity preserves history until a slot is freed',()=>{
+ const c=fixture().ctx;
+ c.buildObjects=Array.from({length:1000},(_,i)=>({id:'chair-'+i,kind:'chair',at:1}));
+ const before={id:'removed',kind:'chair',at:1},after={...before,deleted:true,at:2},change={before,after};
+ c.buildObjects.push(after);
+ Object.assign(c,{buildHistory:[change],buildRedo:[],say:()=>{},saveBuildHistory:()=>{}});
+ vm.runInContext(html.slice(html.indexOf('function undoBuild('),html.indexOf('function buildMenu()')),c);
+ c.undoBuild();assert.equal(c.buildHistory.length,1);assert.equal(c.buildObjects.at(-1),after);
+ c.buildObjects[0].deleted=true;c.undoBuild();assert.equal(c.buildHistory.length,0);assert.equal(c.buildRedo.length,1);assert.equal(c.buildObjects.filter(o=>!o.deleted).length,1000);
+});
