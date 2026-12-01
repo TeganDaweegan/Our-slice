@@ -175,3 +175,16 @@ test('legacy carrot watering timestamp cannot bypass full growth duration',()=>{
  assert.equal(c.inventory.Carrot,undefined);
  assert.equal(c.buildObjects[2].crop,'carrot');
 });
+
+test('failed irrigation save rolls back growth and suppresses multiplayer sync',()=>{
+ const f=fixture();f.tick();let syncs=0;
+ f.ctx.sendBuildSync=()=>syncs++;
+ f.ctx.saveBuild=()=>false;
+ const before=f.ctx.buildObjects[2].growthMs;
+ f.tick();
+ assert.equal(f.ctx.buildObjects[2].growthMs,before);
+ assert.equal(syncs,0);
+ f.ctx.saveBuild=()=>true;f.tick();
+ assert.ok(f.ctx.buildObjects[2].growthMs>before);
+ assert.equal(syncs,1);
+});
