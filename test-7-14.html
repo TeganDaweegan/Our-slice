@@ -435,7 +435,7 @@ let buildObjects=[];
 try{const a=JSON.parse(testStorage.getItem(BUILD_KEY)||'[]');if(Array.isArray(a))buildObjects=a.filter(validBuild)}catch{}
 function validBuild(o){return o&&typeof o==='object'&&(buildCatalog.some(c=>c.id===o.kind)||['panel-floor','panel-wall','panel-door','panel-window'].includes(o.kind))&&typeof o.id==='string'&&o.id.length<80&&Number.isFinite(o.x)&&Number.isFinite(o.y)&&o.x>=20&&o.x<=W-20&&o.y>=20&&o.y<=H-20&&Number.isFinite(o.at)&&(o.kind!=='room'||(Number.isFinite(o.w)&&Number.isFinite(o.h)&&o.w>=40&&o.h>=40&&o.x+o.w<=W-20&&o.y+o.h<=H-20&&(!o.material||Object.hasOwn(ROOM_MATERIALS,o.material))&&(!o.floor||Object.hasOwn(ROOM_FLOORS,o.floor))&&(!('openings' in o)||(Array.isArray(o.openings)&&o.openings.length<=30&&o.openings.every(p=>p&&['door','window'].includes(p.kind)&&['top','bottom','left','right'].includes(p.side)&&Number.isFinite(p.pos)&&p.pos>=0&&p.pos<=((p.side==='top'||p.side==='bottom')?o.w:o.h))))))}
 function saveBuild(){try{testStorage.setItem(BUILD_KEY,JSON.stringify(buildObjects));return true}catch{say('Unable to save decorations on this device.');return false}}
-function sendBuildSync(){if(netConn&&netConn.open)netConn.send({type:'build-sync',objects:buildObjects})}
+function sendBuildSync(objects=buildObjects){if(netConn&&netConn.open&&objects.length)netConn.send({type:'build-sync',objects})}
 const receivedCropAwards=new Set();
 const pendingPlantRequests=new Map();
 try{for(const p of JSON.parse(testStorage.getItem('our-slice-bush-v2')||'{}').pendingPlantRequests||[])if(p&&typeof p.token==='string'&&typeof p.room==='string'&&typeof p.id==='string'&&cropCatalog()[p.crop])pendingPlantRequests.set(p.token,p)}catch{}
@@ -795,7 +795,7 @@ function advanceIrrigation(){
    buildObjects[i]={...o,growthMs:growth,growthCheckedAt:now,irrigated:wet.has(o.id),at:Math.max(now,o.at+1)};changed=true;
   }else buildObjects[i]={...o,growthCheckedAt:now};
  }
- if(changed){if(saveBuild()===false){for(let i=0;i<previous.length;i++)buildObjects[i]=previous[i];return}sendBuildSync()}
+ if(changed){if(saveBuild()===false){for(let i=0;i<previous.length;i++)buildObjects[i]=previous[i];return}sendBuildSync(buildObjects.filter((o,i)=>o.at!==previous[i].at))}
 }
 function tendNearbyCrop(){
  if(scene!=='bush'||buildMode)return false;
