@@ -1,17 +1,13 @@
-# Our Slice release checklist
-
-Target feature completion: 10 December 2026; release by 24 December. Main index.html is the confirmed 7.8.1 baseline, pending reconciliation of other preview files and PRs. Do not assume other versions exist or overwrite them. Advance immediately when a task is finished.
-
-## Confirmed code (not full browser acceptance)
-- Goose Cafe introduction, bush property, Aggie, foreshore, shops, building, inventory, PeerJS connection, backup/restore, basic garden.
-- Garden durations: radish 4, lettuce 6, carrot 10 game days; 60 minutes per day; irrigation required; dry crops pause.
-
-## Next implementation priorities
-- [ ] Locate and reconcile alternate previews and open PRs; preserve saves.
-- [ ] Verify save/restore, migration and two-phone synchronization; add regression tests.
-- [ ] Physical crop plots, pump and pipe network; shared garden and economy.
-- [ ] Complete building and shopping flows without duplicating existing features.
-- [ ] Dwellingup flies, Northcliffe search, FIFO airport/mining, travel and activities.
-- [ ] Personal touches, mobile usability and two-device release acceptance.
-
-Every session: read this checklist, implement outstanding work, test where possible, commit and update status. Do not treat code presence as tested completion. No new design decisions without need.
+# Our Slice — canonical development
+**Only index.html on main is the playable development target.** Historical test-7-*.html files are frozen recovery references, not separate games. Never develop features in them. Preserve their storage namespaces and existing saves. Do not redirect or delete them until migration is verified.
+Target feature completion 10 December 2026; release 24 December.
+## Consolidation audit
+Compared named functions in previews 7.6–7.13 against main. Main now includes furniture copy, room relocation, fences/gates, crop beds, physical irrigation, shared household transactions and full raw safety export. Preview one-minute carrot mechanic is superseded by the approved day-based garden. Function comparison is not full behavioral equivalence.
+Open PRs #1, #4, #5 require diff review; do not merge wholesale or overwrite main. Preserve save diagnostics and requirements.
+## Next tasks in order
+- [ ] Review remaining PR diffs and preview behavior differences; port only missing compatible features into index.html.
+- [ ] Add safe preview-to-main migration and verify backups before changing any old entry points.
+- [ ] Run live browser and household regression tests; resolve failures; verify two phones.
+- [ ] Audit existing shops, building, travel and activities before adding anything.
+- [ ] Complete genuinely missing Dwellingup, Northcliffe, FIFO, travel, personal touches and mobile release acceptance.
+Every session: inspect canonical code first, implement only missing work, test, commit and update checklist. Do not claim tested completion from code presence.
