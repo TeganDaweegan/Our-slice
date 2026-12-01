@@ -758,6 +758,8 @@ function cropCatalog(){
 }
 function cropStatus(bed,wet){
  const crop=cropCatalog()[bed.crop];
+ if(!crop)return 'Empty garden bed.';
+ if((bed.growthMs||0)>=crop.growthMs)return crop.item+' ready to harvest.';
  const days=Math.max(1,Math.ceil((crop.growthMs-(bed.growthMs||0))/(crop.growthMs/crop.days)));
  return crop.item+(wet?' growing: ':' — Growth paused: connect irrigation. ')+days+(days===1?' day remaining.':' days remaining.');
 }
@@ -817,7 +819,7 @@ function tendNearbyCrop(){
  inventory[c.seed]--;
  if(save()===false){inventory[c.seed]++;say('Could not save planting.');return}
  buildObjects[i]={...old,crop:id,growthMs:0,growthCheckedAt:Date.now(),irrigated:irrigatedBedIds().has(old.id),at:Math.max(Date.now(),old.at+1)};
- if(saveBuild()===false){buildObjects[i]=old;inventory[c.seed]++;save();say('Could not save garden bed.');return}
+ if(saveBuild()===false){buildObjects[i]=old;inventory[c.seed]++;if(save()===false)say('Planting rollback could not be saved. Export a recovery backup.');else say('Could not save garden bed.');hud();return}
  sendBuildSync();hud();panel.querySelectorAll('[data-plant77]').forEach(button=>button.disabled=true);say(c.seed+' planted.');
  });return true
  }
@@ -836,6 +838,7 @@ function toggleNearbyGate(){
  if(scene!=='bush'||buildMode)return false;
  const gate=buildObjects.filter(o=>!o.deleted&&o.kind==='wire-gate'&&dist(o,player)<=48).sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(!gate)return false;
+ if(restoringChapter77){say('Gate unavailable while restoring a backup.');return true}
  const next={...gate,gateOpen:gate.gateOpen!==true,at:Math.max(Date.now(),gate.at+1)};
  const i=buildObjects.findIndex(o=>o.id===gate.id);
  buildObjects[i]=next;
