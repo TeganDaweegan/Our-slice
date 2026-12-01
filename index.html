@@ -347,10 +347,19 @@ try{const e=JSON.parse(localStorage.getItem(ECON77_KEY)||'{}');econ77={...econ77
 let householdBaseline78=null;
 let householdRevision78=0;
 let pendingHarvest78=null;
+let pendingPurchase78=null;
+const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
 function householdSnapshot78(){return {money:econ77.money,garden:JSON.parse(JSON.stringify(gardenState78()))}}
 function sendHousehold78(){if(!netConn?.open)return;const state=householdSnapshot78();householdBaseline78=JSON.stringify(state);netConn.send({type:'household-state78',state,revision:++householdRevision78})}
 function handleHousehold78(d){
+ if(d?.type==='purchase-result78'){
+ if(netRole!=='guest'||!pendingPurchase78||d.id!==pendingPurchase78.id)return true;
+ const q=pendingPurchase78;pendingPurchase78=null;
+ if(d.ok){if(q.kind==='panel')econ77.panels[q.item]++;else econ77.toolbelt[q.item]=q.item==='axe'?150:200;saveEcon77();say('Purchase completed.')}else say('Purchase declined: insufficient funds or invalid item.');
+ if(panel.style.display!=='none'&&document.getElementById('seed-shop78'))bunnings77();
+ return true;
+ }
  if(d?.type==='harvest-result78'){
  if(netRole!=='guest'||!pendingHarvest78||d.id!==pendingHarvest78.id)return true;
  const pending=pendingHarvest78;pendingHarvest78=null;
@@ -362,6 +371,16 @@ function handleHousehold78(d){
  if(d?.type==='household-action78'){
  if(netRole!=='host')return true;
  const g=gardenState78(),k=d.crop,p=g.plots.find(p=>p.bedId===d.bedId&&p.bedId);
+ if(d.action==='purchase'){
+ if(typeof d.id!=='string'||d.id.length>100)return true;
+ if(purchaseReceipts78.has(d.id)){netConn.send(purchaseReceipts78.get(d.id));return true}
+ const cost=d.kind==='panel'&&Object.hasOwn(panelPrices77,d.item)?panelPrices77[d.item]:d.kind==='tool'&&d.item==='axe'?25:d.kind==='tool'&&d.item==='hammer'?20:0;
+ const ok=cost>0&&econ77.money>=cost;
+ if(ok){econ77.money-=cost;saveEcon77()}
+ const receipt={type:'purchase-result78',id:d.id,ok};purchaseReceipts78.set(d.id,receipt);
+ if(purchaseReceipts78.size>256)purchaseReceipts78.delete(purchaseReceipts78.keys().next().value);
+ netConn.send(receipt);sendHousehold78();return true;
+ }
  if(d.action==='harvest'){
  if(typeof d.id!=='string'||d.id.length>100)return true;
  if(harvestReceipts78.has(d.id)){netConn.send(harvestReceipts78.get(d.id));return true}
@@ -386,6 +405,7 @@ function handleHousehold78(d){
  econ77.money=v.money;econ77.garden=JSON.parse(JSON.stringify(g));
  householdBaseline78=JSON.stringify(householdSnapshot78());
  try{localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{}
+ if(panel.style.display!=='none'){if(document.getElementById('garden-pump'))gardenMenu78();else if(document.getElementById('seed-back'))seedShop78();else if(document.getElementById('seed-shop78'))bunnings77()}
  return true;
 }
 function saveEcon77(){try{localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{}if(netConn?.open&&netRole==='host'&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78()}
@@ -452,17 +472,18 @@ function hiAce77(){
  panel.querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=()=>transfer(items[Number(b.dataset.withdraw)],false));
 }
 const panelPrices77={floor:12,wall:20,door:35,window:30};
-function bunnings77(){if(!householdWritable78()){seedShop78();return}
+function requestPurchase78(kind,item){if(pendingPurchase78){say('Purchase already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingPurchase78={id,kind,item};netConn.send({type:'household-action78',action:'purchase',id,kind,item});say('Purchase requested.')}
+function bunnings77(){
  const total=(inventory.Timber||0)+econ77.vanTimber;
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
  open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<button id="seed-shop78">Seeds</button><h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
  document.getElementById('seed-shop78').onclick=seedShop78;
- const sell=qty=>{let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
+ const sell=qty=>{if(!householdWritable78())return;let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
  document.getElementById('sell1').onclick=()=>sell(1);
  document.getElementById('sell10').onclick=()=>sell(10);
  document.getElementById('sellall').onclick=()=>sell(total);
- panel.querySelectorAll('[data-buy77]').forEach(b=>b.onclick=()=>{const t=b.dataset.buy77;if(econ77.money<panelPrices77[t]){say('Not enough money.');return}econ77.money-=panelPrices77[t];econ77.panels[t]++;saveEcon77();bunnings77()});
- for(const [tool,cost,max] of [['axe',25,150],['hammer',20,200]])document.getElementById(tool+'77').onclick=()=>{if(econ77.money<cost){say('Not enough money.');return}econ77.money-=cost;econ77.toolbelt[tool]=max;saveEcon77();bunnings77()};
+ panel.querySelectorAll('[data-buy77]').forEach(b=>b.onclick=()=>{const t=b.dataset.buy77;if(netConn?.open&&netRole==='guest'){requestPurchase78('panel',t);return}if(econ77.money<panelPrices77[t]){say('Not enough money.');return}econ77.money-=panelPrices77[t];econ77.panels[t]++;saveEcon77();bunnings77()});
+ for(const [tool,cost,max] of [['axe',25,150],['hammer',20,200]])document.getElementById(tool+'77').onclick=()=>{if(netConn?.open&&netRole==='guest'){requestPurchase78('tool',tool);return}if(econ77.money<cost){say('Not enough money.');return}econ77.money-=cost;econ77.toolbelt[tool]=max;saveEcon77();bunnings77()};
 
 }
 const BUILD_KEY='our-slice-build-v1';
