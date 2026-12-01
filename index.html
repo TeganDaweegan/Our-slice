@@ -51,8 +51,8 @@ document.getElementById('leave-room').onclick=()=>{netClean();panel.style.displa
 }
 netButton.onclick=netDialog;
 function netAttach(c){householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host')sendHousehold78();else retryTransactions78();if(netRole==='host'&&sharedGame)sendSharedState()});
-c.on('data',d=>{if(netConn!==c)return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
+c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else retryTransactions78();if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('data',d=>{if(netConn!==c)return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
 c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
@@ -977,12 +977,14 @@ function say(s){msg.textContent=s}function hud(){if(isAwayCamp77(scene)){documen
  open('Our Slice · Adventure Journal',`<p class="story-lead">Your discoveries across Our Slice.</p><details open><summary>Bush property · ${landmarkCount} of ${spots.length} landmarks</summary>${bushRows}<p>${remaining===0?'All bush landmarks discovered.':remaining+' bush landmarks still to discover.'}</p><p>Placed building objects: ${activeBuildings}</p><details><summary>Bush finds · ${collectedCount} of ${finds.length} collected</summary>${collectedRows}<p><strong>Next scavenger clue:</strong> ${nextFindHint}</p><p>${remainingFinds===0?'All bush finds collected.':remainingFinds+' finds still to collect.'}</p></details></details><details><summary>Goose Café · First date</summary><p>Games with Maddie: ${cafeGames}</p><p>Best guessing score: ${cafeBest}/3</p></details><details><summary>Busselton coast</summary><p>Places discovered: ${coastRows}</p><p>Jetty walked: ${jettyWalked?'Yes':'Not yet'}</p><p>Train rides: ${trainRides}</p><p>Fishing collection: ${fishSpeciesCaught} of ${fishingSpecies.length} species</p>${fishRows}<p>${fishSpeciesCaught===fishingSpecies.length?'Fishing collection complete!':'Try fishing along the jetty to find the remaining species.'}</p></details><p>Aggie’s journal: the beach smells wonderful; seabirds remain suspicious.</p>`);
  panel.querySelectorAll('[data-journal-visit]').forEach(button=>button.onclick=()=>{const i=Number(button.dataset.journalVisit),spot=spots[i];if(!Number.isInteger(i)||!spot||!Number.isFinite(spot.x)||!Number.isFinite(spot.y)||!discovered.has(i))return;setScene('bush');player.x=Math.max(35,spot.x-45);player.y=Math.max(35,spot.y-45);dog.x=player.x+24;dog.y=player.y+15;save();hud();say('Visiting '+spot.n+'.')});
 }
-function nearVan(){return dist(player,spots[0])<135}function storage(){
+function nearVan(){return dist(player,spots[0])<135}function sendVanStorage78(){if(netRole==='host'&&netConn?.open)netConn.send({type:'van-storage78',items:{...stored}})}
+function handleVanStorage78(d){if(d?.type!=='van-storage78')return false;if(netRole!=='guest')return true;const v=d.items;if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length>200||Object.entries(v).some(([k,n])=>k.length>80||['__proto__','constructor','prototype'].includes(k)||!Number.isSafeInteger(n)||n<0))return true;stored=Object.fromEntries(Object.entries(v));save();if(document.getElementById('storageRows78'))storage();return true}
+function storage(){
  if(scene==='bush'&&!nearVan()){say('Walk over to the campervan to access storage.');return}
  if(scene!=='bush'&&!isAwayCamp77(scene)){say('Visit the campervan to access storage.');return}
  if(isAwayCamp77(scene)){const p=awayPosition77[scene];if(Math.hypot((p.x-.5)*canvas.width,(p.y-.65)*canvas.height)>85){say('Walk closer to the HiAce.');return}}
- open('Campervan storage','<p>Storage on this device. Move individual items or entire stacks. Pockets hold 10 stacks of up to 100.</p><div id="storageRows78"></div>');
- const root=document.getElementById('storageRows78');
+ open('Campervan storage','<p>Shared van inventory when connected. Move individual items or entire stacks. Pockets hold 10 stacks of up to 100.</p><div id="storageRows78"></div>');
+ const root=document.getElementById('storageRows78');if(netRole==='guest'&&netConn?.open){const note=document.createElement('p');note.textContent='Shared storage is view-only for Kieran until safe two-way transfers are enabled.';root.appendChild(note)}
  for(const [label,src,dst,inward] of [['Pockets',inventory,stored,true],['Van',stored,inventory,false]]){
   const heading=document.createElement('b');heading.textContent=label;root.appendChild(heading);
   let count=0;
@@ -992,7 +994,8 @@ function nearVan(){return dist(player,spots[0])<135}function storage(){
    for(const all of [false,true]){
     if(all&&v===1)continue;
     const button=document.createElement('button');button.textContent=(inward?'Store ':'Take ')+(all?'stack':'1');
-    button.onclick=()=>{if(restoringChapter)return;const n=Math.min(all?src[k]:1,src[k]||0,inward?Infinity:pocketSpace77(k));if(n<=0){say('Pockets full or item unavailable.');return}src[k]-=n;dst[k]=(dst[k]||0)+n;if(save()===false){src[k]+=n;dst[k]-=n;return}hud();storage()};
+    button.disabled=netRole==='guest'&&!!netConn?.open;
+    button.onclick=()=>{if(restoringChapter||netRole==='guest'&&netConn?.open)return;const n=Math.min(all?src[k]:1,src[k]||0,inward?Infinity:pocketSpace77(k));if(n<=0){say('Pockets full or item unavailable.');return}src[k]-=n;dst[k]=(dst[k]||0)+n;if(save()===false){src[k]+=n;dst[k]-=n;return}sendVanStorage78();hud();storage()};
     row.appendChild(button);
    }root.appendChild(row);
   }
