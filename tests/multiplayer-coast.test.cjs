@@ -32,7 +32,7 @@ test('walking across jetty shares entrance, end, and completed walk without fram
  const start=html.indexOf(marker);
  const end=html.indexOf("if(!roadTrip",start);
  assert.ok(start>=0&&end>start);
- const snippet=html.slice(start,end).trim().replace(/}\\s*$/, '');
+ const snippet=html.slice(start,end).trim().replace(/}\s*$/, '');
  const found=new Set();
  let sends=0;
  const ctx={
