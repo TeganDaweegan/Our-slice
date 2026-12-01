@@ -743,7 +743,7 @@ function advanceIrrigation(){
   const growth=Math.min(cropCatalog()[o.crop].growthMs,old+(wet.has(o.id)&&o.irrigated===true?elapsed:0));
   if(growth!==old||o.irrigated!==wet.has(o.id)||!Number.isFinite(o.growthCheckedAt)){
    buildObjects[i]={...o,growthMs:growth,growthCheckedAt:now,irrigated:wet.has(o.id),at:Math.max(now,o.at+1)};changed=true;
-  }else o.growthCheckedAt=now;
+  }else buildObjects[i]={...o,growthCheckedAt:now};
  }
  if(changed){if(saveBuild()===false){for(let i=0;i<previous.length;i++)buildObjects[i]=previous[i];return}sendBuildSync()}
 }
