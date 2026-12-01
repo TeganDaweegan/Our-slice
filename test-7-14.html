@@ -302,6 +302,10 @@ function restoreSave(data){if(!data||data.format!=='our-slice-backup'||data.vers
  const before={};for(const key of keys)before[key]=testStorage.getItem(key);
  let existingBuild;try{existingBuild=JSON.parse(testStorage.getItem(BUILD_KEY)||'[]')}catch(e){restoringChapter77=false;throw Error('Current building data could not be read. No progress was changed; export a complete recovery archive before restoring.')}
  if(!Array.isArray(existingBuild)||existingBuild.some(o=>!o||typeof o!=='object'||Array.isArray(o))){restoringChapter77=false;throw Error('Current building data has an unexpected format. No progress was changed; export a complete recovery archive before restoring.')}
+ const pendingTokens=existingBuild.filter(o=>o.pendingCropAward).map(o=>o.pendingCropAward.token);
+ if(pendingTokens.some(token=>!Array.isArray(data.build)||!data.build.some(o=>o.pendingCropAward?.token===token))){
+  restoringChapter77=false;throw Error('A multiplayer harvest is awaiting delivery. Reconnect and collect it before restoring a different chapter. No progress was changed.');
+ }
  if(Array.isArray(existingBuild)&&existingBuild.some(o=>!o.deleted)&&!Array.isArray(data.build)){restoringChapter77=false;throw Error('This older chapter has no building snapshot. Your existing buildings were not changed. Export a complete recovery archive before trying an older chapter.')}
  if(Array.isArray(existingBuild)&&existingBuild.some(o=>!o.deleted)&&Array.isArray(data.build)&&!data.build.some(o=>!o.deleted)&&!confirm('Warning: this chapter has no placed buildings, but your current game does. Loading it will hide your buildings until you reload a chapter with them. Continue?')){restoringChapter77=false;return}
  try{const snapshot=JSON.stringify({date:new Date().toISOString(),entries:before});testStorage.setItem('our-slice-pre-restore-77',snapshot);if(testStorage.getItem('our-slice-pre-restore-77')!==snapshot)throw Error('Safety snapshot verification failed')}catch(e){restoringChapter77=false;throw Error('Could not save the pre-restore safety copy. No chapter progress was changed. Free storage space or export a complete recovery archive before trying again.')}
