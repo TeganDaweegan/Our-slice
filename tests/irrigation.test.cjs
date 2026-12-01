@@ -350,3 +350,19 @@ test('restoration blocks construction before modifying objects',()=>{
  vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
  assert.equal(c.placeDecoration(180,100),true);assert.equal(JSON.stringify(c.buildObjects),before);
 });
+
+test('mature crops report harvest readiness even without irrigation',()=>{
+ const c=fixture().ctx;
+ for(const [id,crop] of Object.entries(c.cropCatalog())){
+  assert.equal(c.cropStatus({crop:id,growthMs:crop.growthMs},false),crop.item+' ready to harvest.');
+ }
+ assert.equal(c.cropStatus({},false),'Empty garden bed.');
+});
+test('restoration blocks garden and gate interactions without saving',()=>{
+ const c=fixture().ctx;let notices=[];
+ Object.assign(c,{scene:'bush',buildMode:null,player:{x:180,y:100},restoringChapter77:true,say:m=>notices.push(m),saveBuild:()=>{throw Error('unexpected save')}});
+ c.buildObjects.push({id:'gate',kind:'wire-gate',x:180,y:100,at:1});
+ const before=JSON.stringify(c.buildObjects);
+ assert.equal(c.tendNearbyCrop(),true);assert.equal(c.toggleNearbyGate(),true);
+ assert.equal(JSON.stringify(c.buildObjects),before);assert.equal(notices.length,2);
+});
