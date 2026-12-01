@@ -772,9 +772,17 @@ const nativeWildlife=[
  {species:'Quenda',x:850,y:1170,phase:4},
  {species:'Quenda',x:340,y:390,phase:6}
 ];
+function wildlifeActive(a,g){
+ const hour=g.hour+g.minute/60;
+ if(a.species==='Quenda')return hour<6||hour>=18;
+ if(a.species==='Western grey kangaroo')return hour<10||hour>=15;
+ return hour>=5&&hour<19;
+}
 function updateNativeWildlife(dt){
  if(scene!=='bush'||roadTrip)return;
+ const g=gameCalendar();
  for(const a of nativeWildlife){
+  if(!wildlifeActive(a,g))continue;
   const threat=dist(a,dog)<95?dog:dist(a,player)<65?player:null;
   const angle=threat?Math.atan2(a.y-threat.y,a.x-threat.x):a.phase+Math.sin(Date.now()/18000+a.phase);
   const speed=threat?(threat===dog?.095:.055):.009;
@@ -783,9 +791,10 @@ function updateNativeWildlife(dt){
  }
 }
 function drawNativeWildlife(){
- const g=gameCalendar(),night=g.hour<6||g.hour>=18;
+ const g=gameCalendar();
  for(const a of nativeWildlife){
-  if(a.species==='Quenda'&&!night)continue;
+  if(!wildlifeActive(a,g))continue;
+  if(a.x<camera.x-35||a.x>camera.x+canvas.width+35||a.y<camera.y-35||a.y>camera.y+canvas.height+35)continue;
   const {x,y}=a;
   if(a.species==='Quenda'){ellipse(x,y,10,5,'#74634e');ellipse(x+8,y-1,5,3,'#8b775e');line([[x-8,y],[x-17,y+3]],'#74634e',2)}
   else{ellipse(x,y,9,13,'#968675');ellipse(x+4,y-15,5,7,'#a29481');ellipse(x+1,y-24,2,7,'#968675');ellipse(x+7,y-24,2,7,'#968675');line([[x-5,y+5],[x-16,y+13],[x-25,y+13]],'#968675',4);ellipse(x+4,y+12,8,3,'#827461')}
