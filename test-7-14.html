@@ -678,6 +678,9 @@ function selectRoomFinish(x,y,property){
  });
  return true;
 }
+function cropCatalog(){
+ return {carrot:{item:'Carrot',seed:'Carrot seeds',growthMs:60000,price:2},radish:{item:'Radish',seed:'Radish seeds',growthMs:45000,price:2},lettuce:{item:'Lettuce',seed:'Lettuce seeds',growthMs:90000,price:3}};
+}
 function irrigationNetwork(){
  const active=buildObjects.filter(o=>!o.deleted);
  const pipes=active.filter(o=>o.kind==='water-pipe');
@@ -690,10 +693,10 @@ function advanceIrrigation(){
  if(restoringChapter77||(netConn&&netConn.open&&netRole==='guest'))return;
  const now=Date.now(),wet=irrigatedBedIds();let changed=false;
  for(let i=0;i<buildObjects.length;i++){
-  const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||o.crop!=='carrot')continue;
+  const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||!Object.hasOwn(cropCatalog(),o.crop))continue;
   const old=Number.isFinite(o.growthMs)?o.growthMs:0;
   const elapsed=Number.isFinite(o.growthCheckedAt)?Math.max(0,Math.min(5000,now-o.growthCheckedAt)):0;
-  const growth=Math.min(60000,old+(wet.has(o.id)&&o.irrigated===true?elapsed:0));
+  const growth=Math.min(cropCatalog()[o.crop].growthMs,old+(wet.has(o.id)&&o.irrigated===true?elapsed:0));
   if(growth!==old||o.irrigated!==wet.has(o.id)||!Number.isFinite(o.growthCheckedAt)){
    buildObjects[i]={...o,growthMs:growth,growthCheckedAt:now,irrigated:wet.has(o.id),at:Math.max(now,o.at+1)};changed=true;
   }else o.growthCheckedAt=now;
