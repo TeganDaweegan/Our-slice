@@ -143,7 +143,7 @@ scenario('Full backpack does not consume a mature crop', async page => {
   assert.deepEqual((await read(page, build))[0], original);
 }, {
   [bush]: { ...progress[bush], inventory: { Timber: 1000 } },
-  [build]: [{ id: 'full-pocket-crop', kind: 'crop-bed', x: 860, y: 750, crop: 'carrot', wateredAt: 1, at: 2 }],
+  [build]: [{ id: 'full-pocket-crop', kind: 'crop-bed', x: 860, y: 750, crop: 'carrot', growthMs: 36000000, growthCheckedAt: 1, irrigated: false, at: 2 }],
 });
 
 scenario('Room relocation preserves openings and survives reload and history', async page => {
