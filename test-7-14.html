@@ -636,8 +636,10 @@ function placeDecoration(x,y){
    buildMode.selected=best.id;say('Now tap where you want the duplicate.');return true;
   }
   if(buildMode.action==='move'){buildMode.selected=best.id;say('Now tap where you want to move it.');return true}
-  recordBuildChange(best,{...best,rotation:((best.rotation||0)+90)%360,at:Date.now()});
-  buildMode=null;saveBuild();sendBuildSync();say('Furniture rotated.');return true;
+  const i=buildObjects.indexOf(best),next={...best,rotation:((best.rotation||0)+90)%360,at:Math.max(Date.now(),best.at+1)};
+  buildObjects[i]=next;
+  if(saveBuild()===false){buildObjects[i]=best;say('Furniture rotation could not be saved. Try again.');return true}
+  recordBuildChange(best,next);buildMode=null;sendBuildSync();say('Furniture rotated.');return true;
  }
  if(buildMode.kind.startsWith('panel-')){
   const t=buildMode.kind.slice(6),px=Math.round(x/40)*40,py=Math.round(y/40)*40;
