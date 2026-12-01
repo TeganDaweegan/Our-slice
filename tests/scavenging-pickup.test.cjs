@@ -11,7 +11,7 @@ function run(space){
  const inventory={},taken=new Set(),messages=[];
  let saves=0;
  const ctx={
-  toggleNearbyGate:()=>false,tendNearbyCrop:()=>false,
+  isAwayCamp77:()=>false,toggleNearbyGate:()=>false,tendNearbyCrop:()=>false,
   scene:'bush',shops:{},player:{x:500,y:500},
   finds:[{x:510,y:500,item:'Gumnuts',qty:4,n:'Gumnuts'}],
   spots:[],taken,discovered:new Set(),inventory,
@@ -40,7 +40,7 @@ test('new bush landmark is shared once, repeated interaction does not resend',()
  const discovered=new Set();
  let sends=0,saves=0;
  const ctx={
-  toggleNearbyGate:()=>false,tendNearbyCrop:()=>false,
+  isAwayCamp77:()=>false,toggleNearbyGate:()=>false,tendNearbyCrop:()=>false,
   scene:'bush',shops:{},player:{x:500,y:500},finds:[],
   spots:[{x:510,y:500,n:'Granite',desc:'Lookout'}],
   taken:new Set(),discovered,inventory:{},
