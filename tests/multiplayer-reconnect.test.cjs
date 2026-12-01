@@ -35,3 +35,27 @@ test('stale peer error is ignored while current peer error is reported',()=>{
  replacement.emit('error',{type:'network'});
  assert.match(ctx.calls.at(-1),/connection error: network/);
 });
+
+test('late open callback from an old connection cannot replace current UI or send state',()=>{
+ const {ctx,connection}=harness(),old=connection(),replacement=connection();
+ let sent=0;
+ ctx.netSend=()=>{sent++};
+ ctx.netAttach(old);ctx.netAttach(replacement);
+ const count=ctx.calls.length;
+ old.emit('open');
+ assert.equal(ctx.calls.length,count);
+ assert.equal(sent,0);
+ assert.equal(ctx.panel.style.display,'block');
+ replacement.emit('open');
+ assert.equal(sent,1);
+ assert.equal(ctx.panel.style.display,'none');
+});
+test('late data from replaced peer cannot change current player position',()=>{
+ const {ctx,connection}=harness(),old=connection(),replacement=connection();
+ ctx.netAttach(old);ctx.netAttach(replacement);
+ old.emit('data',{type:'position',scene:'bush',x:100,y:120,role:'guest'});
+ assert.equal(ctx.netRemote.scene,'bush');
+ replacement.emit('data',{type:'position',scene:'cafe',x:200,y:210,role:'guest'});
+ assert.equal(ctx.netRemote.scene,'cafe');
+ assert.equal(ctx.netRemote.x,200);
+});
