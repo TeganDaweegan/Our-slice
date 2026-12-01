@@ -299,3 +299,12 @@ test('furniture movement and rotation preserve original object on failed saves',
  c.buildMode={action:'rotate'};c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1),item);assert.equal(history,0);
  c.saveBuild=()=>true;c.placeDecoration(400,400);assert.equal(c.buildObjects.at(-1).rotation,90);assert.equal(sync,1);assert.equal(history,1);
 });
+
+test('furniture duplication failure leaves no extra object or history',()=>{
+ const c=fixture().ctx,item={id:'chair',kind:'chair',x:400,y:400,at:2000};let sync=0,history=0;
+ c.buildObjects.push(item);
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'copy',selected:'chair'},say:()=>{},saveBuild:()=>false,recordBuild:()=>history++,sendBuildSync:()=>sync++});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(480,400);assert.equal(c.buildObjects.length,5);assert.equal(c.buildObjects.at(-1),item);assert.equal(history,0);assert.equal(sync,0);
+ c.saveBuild=()=>true;c.placeDecoration(480,400);assert.equal(c.buildObjects.length,6);assert.notEqual(c.buildObjects.at(-1).id,item.id);assert.equal(history,1);assert.equal(sync,1);
+});
