@@ -454,3 +454,12 @@ test('failed harvest acknowledgement save retains reward for retry',()=>{
  assert.equal(c.buildObjects[2].pendingCropAward,undefined);assert.equal(sent.length,1);assert.equal(sent[0].length,1);
  c.handleCropMessage({type:'crop-ack',token:'bed:1'});assert.equal(sent.length,1);
 });
+
+test('host rejects inherited crop identifiers and returns only stale bed state',()=>{
+ const c=fixture().ctx,sent=[];c.netRole='host';c.netConn={open:true,send:d=>sent.push(d)};c.sendBuildSync=objects=>sent.push(objects);
+ vm.runInContext(html.slice(html.indexOf('const receivedCropAwards=new Set();'),html.indexOf('function handleBuildMessage(d){')),c);
+ c.handleCropMessage({type:'crop-plant',token:'invalid',crop:'constructor',id:'bed',expectedAt:1});
+ assert.equal(sent.length,0);
+ c.handleCropMessage({type:'crop-tend',id:'bed',expectedAt:0,planted:true});
+ assert.equal(sent.length,1);assert.equal(sent[0].length,1);assert.equal(sent[0][0].id,'bed');
+});
