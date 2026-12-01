@@ -12,7 +12,7 @@ function fixture(){
  {id:'pipe',kind:'water-pipe',x:140,y:100,at:1},
  {id:'bed',kind:'crop-bed',x:180,y:100,at:1,crop:'carrot'},
  {id:'dry',kind:'crop-bed',x:300,y:100,at:1,crop:'carrot'}
- ],restoringChapter77:false,Date:{now:()=>now},dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),saveBuild(){saves++},sendBuildSync(){}};
+ ],restoringChapter77:false,netConn:null,netRole:null,Date:{now:()=>now},dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),saveBuild(){saves++},sendBuildSync(){}};
  vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
  return {ctx,tick(ms=1000){now+=ms;vm.runInContext('advanceIrrigation()',ctx)},wet(){return Array.from(vm.runInContext('irrigatedBedIds()',ctx))},get saves(){return saves}};
 }
@@ -46,4 +46,9 @@ test('deleted pump stops supply throughout a branching network',()=>{
  const f=fixture();f.ctx.buildObjects.push({id:'branch',kind:'water-pipe',x:140,y:140,at:1},{id:'branch-bed',kind:'crop-bed',x:180,y:140,at:1});
  assert.deepEqual(f.wet().sort(),['bed','branch-bed']);
  f.ctx.buildObjects[0].deleted=true;assert.deepEqual(f.wet(),[]);
+});
+
+test('connected guest does not advance shared crop growth',()=>{
+ const f=fixture();f.ctx.netConn={open:true};f.ctx.netRole='guest';f.tick();assert.equal(f.saves,0);
+ f.ctx.netRole='host';f.tick();f.tick();assert.equal(f.ctx.buildObjects[2].growthMs,1000);
 });
