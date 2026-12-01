@@ -303,3 +303,22 @@ scenario('Connecting a new pump resumes a previously dry planted crop', async pa
   {id:'resume-pipe',kind:'water-pipe',x:900,y:750,at:2}
  ]
 });
+
+
+scenario('Buy radish seeds from Bruce and retain money and seeds after reload', async page => {
+ const money=(await read(page,economy)).money;
+ await tap(page,'#travel');
+ await tap(page,'[data-shopwalk="bunnings"]');
+ await tap(page,'#explore');
+ await tap(page,'#enter-shop');
+ const canvas=page.locator('#view'),box=await canvas.boundingBox();
+ await canvas.tap({position:{x:330*box.width/640,y:220*box.height/450}});
+ await page.waitForTimeout(1800);
+ await tap(page,'#explore');
+ await tap(page,'[data-seed77="radish"]');
+ assert.equal((await read(page,economy)).money,money-2);
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],1);
+ await page.reload();
+ assert.equal((await read(page,economy)).money,money-2);
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],1);
+});
