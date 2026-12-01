@@ -387,3 +387,14 @@ test('undo and redo cannot resurrect harvested crops or overwrite planting recei
  vm.runInContext(html.slice(html.indexOf('function undoBuild('),html.indexOf('function buildMenu()')),c);
  for(const redo of [false,true]){c.undoBuild(redo);assert.equal(c.buildObjects[2].crop,undefined);assert.equal(c.buildObjects[2].growthMs,undefined);assert.deepEqual(c.buildObjects[2].plantReceipts,['latest']);assert.equal(c.buildObjects[2].x,redo?400:180)}
 });
+
+test('duplicated empty beds do not inherit planting receipts or irrigation timestamps',()=>{
+ const c=fixture().ctx,bed={id:'empty',kind:'crop-bed',x:400,y:400,at:1,plantReceipts:['old'],growthCheckedAt:100,irrigated:true};
+ c.buildObjects.push(bed);
+ Object.assign(c,{W:1200,H:900,buildMode:{action:'copy',selected:'empty'},say:()=>{},recordBuild:()=>{}});
+ vm.runInContext(html.slice(html.indexOf('function placeDecoration('),html.indexOf('function placeOpening(')),c);
+ c.placeDecoration(480,400);
+ const copy=c.buildObjects.at(-1);assert.notEqual(copy.id,bed.id);assert.equal(copy.kind,'crop-bed');
+ for(const key of ['plantReceipts','growthCheckedAt','irrigated','crop','pendingCropAward'])assert.equal(copy[key],undefined);
+ assert.deepEqual(bed.plantReceipts,['old']);
+});
