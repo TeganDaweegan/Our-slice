@@ -277,3 +277,29 @@ scenario('Construct irrigation pump and pipe and retain both after reload', asyn
  await page.reload();
  assert.deepEqual((await read(page,build)).filter(o=>!o.deleted),objects);
 }, { [build]: [] });
+
+
+scenario('Connecting a new pump resumes a previously dry planted crop', async page => {
+ await tap(page,'#explore');
+ await tap(page,'[data-plant77="radish"]');
+ assert.equal((await read(page,build)).find(o=>o.id==='resume-bed').growthMs,0);
+ await tool(page,'Gardening','water-pump');
+ await world(page,940,750);
+ await message(page,'Placed Water pump');
+ await page.waitForFunction(key=>{
+   const bed=JSON.parse(localStorage.getItem(key)).find(o=>o.id==='resume-bed');
+   return bed.irrigated===true && bed.growthMs>0;
+ },prefix+build,{timeout:12000});
+ const before=(await read(page,build)).find(o=>o.id==='resume-bed');
+ await page.reload();
+ const after=(await read(page,build)).find(o=>o.id==='resume-bed');
+ assert.equal(after.crop,'radish');
+ assert.ok(after.growthMs>=before.growthMs);
+ assert.equal((await read(page,bush)).inventory['Radish seeds'],0);
+}, {
+ [bush]: {...progress[bush],inventory:{'Radish seeds':1}},
+ [build]: [
+  {id:'resume-bed',kind:'crop-bed',x:860,y:750,at:2},
+  {id:'resume-pipe',kind:'water-pipe',x:900,y:750,at:2}
+ ]
+});
