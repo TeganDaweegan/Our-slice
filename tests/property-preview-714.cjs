@@ -262,3 +262,18 @@ scenario('Disconnected irrigation pauses crop growth across reload', async page 
   {id:'distant-pump',kind:'water-pump',x:1000,y:750,at:2}
  ]
 });
+
+
+scenario('Construct irrigation pump and pipe and retain both after reload', async page => {
+ await tool(page,'Gardening','water-pump');
+ await world(page,940,750);
+ await message(page,'Placed Water pump');
+ await tool(page,'Gardening','water-pipe');
+ await world(page,900,750);
+ await message(page,'Placed Irrigation pipe');
+ const objects=(await read(page,build)).filter(o=>!o.deleted);
+ assert.equal(objects.filter(o=>o.kind==='water-pump').length,1);
+ assert.equal(objects.filter(o=>o.kind==='water-pipe').length,1);
+ await page.reload();
+ assert.deepEqual((await read(page,build)).filter(o=>!o.deleted),objects);
+}, { [build]: [] });
