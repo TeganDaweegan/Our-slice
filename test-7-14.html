@@ -786,12 +786,12 @@ function irrigationNetwork(){
 function irrigatedBedIds(){return irrigationNetwork().beds}
 function advanceIrrigation(){
  if(restoringChapter77||(netConn&&netConn.open&&netRole==='guest'))return;
- const now=Date.now(),wet=irrigatedBedIds(),previous=buildObjects.slice();let changed=false;
+ const now=Date.now(),catalog=cropCatalog(),wet=irrigatedBedIds(),previous=buildObjects.slice();let changed=false;
  for(let i=0;i<buildObjects.length;i++){
-  const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||!Object.hasOwn(cropCatalog(),o.crop))continue;
+  const o=buildObjects[i];if(o.deleted||o.kind!=='crop-bed'||!Object.hasOwn(catalog,o.crop))continue;
   const old=Number.isFinite(o.growthMs)?o.growthMs:0;
   const elapsed=Number.isFinite(o.growthCheckedAt)?Math.max(0,Math.min(5000,now-o.growthCheckedAt)):0;
-  const growth=Math.min(cropCatalog()[o.crop].growthMs,old+(wet.has(o.id)&&o.irrigated===true?elapsed:0));
+  const growth=Math.min(catalog[o.crop].growthMs,old+(wet.has(o.id)&&o.irrigated===true?elapsed:0));
   if(growth!==old||o.irrigated!==wet.has(o.id)||!Number.isFinite(o.growthCheckedAt)){
    buildObjects[i]={...o,growthMs:growth,growthCheckedAt:now,irrigated:wet.has(o.id),at:Math.max(now,o.at+1)};changed=true;
   }else buildObjects[i]={...o,growthCheckedAt:now};
@@ -844,7 +844,7 @@ function tendNearbyCrop(){
  if(save()===false){inventory[crop.item]=previous;say('Harvest cancelled: inventory could not be saved.');return true}
  buildObjects[i]=next;
  if(saveBuild()===false){buildObjects[i]=bed;inventory[crop.item]=previous;if(save()===false)say('Harvest rollback could not be saved. Export a recovery backup.');else say('Harvest cancelled: garden could not be saved.');hud();return true}
- sendBuildSync();hud();say('Harvested '+crop.item+'.');return true;
+ sendBuildSync([next]);hud();say('Harvested '+crop.item+'.');return true;
  }else{say(cropStatus(bed,wet));return true}
 }
 function toggleNearbyGate(){
