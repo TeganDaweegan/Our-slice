@@ -44,3 +44,20 @@ test('disconnected peer retains its local discoveries without attempting network
  assert.deepEqual([...a.foreshoreFound],['Underwater observatory']);
  assert.deepEqual([...a.discovered],[0]);
 });
+
+test('reconnecting after offline exploration merges discoveries in both directions',()=>{
+ const a=peer(),b=peer();
+ a.discovered.add(0);
+ a.discoverCoast('Jetty entrance');
+ b.discovered.add(2);
+ b.discoverCoast('Cuntown beach');
+ a.netConn={open:true,send(d){b.handleProgressMessage(d)}};
+ b.netConn={open:true,send(d){a.handleProgressMessage(d)}};
+ a.sendProgress();
+ b.sendProgress();
+ assert.deepEqual([...a.discovered].sort(),[0,2]);
+ assert.deepEqual([...b.discovered].sort(),[0,2]);
+ assert.deepEqual([...a.foreshoreFound].sort(),['Cuntown beach','Jetty entrance']);
+ assert.deepEqual([...b.foreshoreFound].sort(),['Cuntown beach','Jetty entrance']);
+ assert.ok(a.writes>0&&b.writes>0);
+});
