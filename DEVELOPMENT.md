@@ -55,3 +55,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Audit found existing Dwellingup fly swatting, Northcliffe daily per-player search, FIFO parking/flight/mining/wildlife/gallery. Do not recreate these.
 - Added live individual and combined Dwellingup scores in cdd1abd2456ef75a5e64d1577a99349fc35b3b18. Independent fly populations retained; score exchange is session-local, not persistent. Runtime tests pending.
 - Exact next task: ensure fly score resync on reconnect and inspect activity exit controls and remote avatar rendering, then improve FIFO parking gameplay.
+
+## 2 December — activity reconnect
+- Fly scores now resend on connection open, clear stale partner state on disconnect, and resume without resetting an active round (7945d7102b8739348f5628e2f8babeb528f45ee5). Existing Set up camp control opens activity exit menu; clarified instructions. Remote avatar overlay already runs after all scene rendering.
+- Exact next task: implement FIFO parking race against moving NPC cars rather than guessing hidden free bay; add activity regression coverage. Live tests pending.
