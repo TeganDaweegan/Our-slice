@@ -113,7 +113,11 @@ function sharedTravelOffer(destination){
  document.getElementById('cancel-shared-trip').onclick=()=>{sendShared({type:'travel-cancel',id});sharedTrip=null;panel.style.display='none'};
 }
 function handleTravelMessage(d){
- if(!d||typeof d!=='object'||!['travel-invite','travel-accept','travel-cancel','travel-decline','travel-go'].includes(d.type))return false;
+ if(!d||typeof d!=='object'||!['travel-invite','travel-accept','travel-cancel','travel-decline','travel-go','travel-progress'].includes(d.type))return false;
+ if(d.type==='travel-progress'){
+  if(roadTrip&&roadTrip.id===d.id&&roadTrip.passenger&&Number.isFinite(d.progress)){roadTrip.progress=Math.max(0,Math.min(1,d.progress));if(roadTrip.progress===1)finishRoadTrip();}
+  return true;
+ }
  if(d.type==='travel-invite'){
   if(!['bush','foreshore','dwellingup','northcliffe','airport'].includes(d.to)||!Number.isFinite(d.id))return true;
   if(sharedTrip||roadTrip||restoringChapter){sendShared({type:'travel-decline',id:d.id});return true}
@@ -127,19 +131,19 @@ function handleTravelMessage(d){
  if(d.type==='travel-decline'||d.type==='travel-cancel'){sharedTrip=null;panel.style.display='none';say('Shared road trip cancelled.');return true}
  if(d.type==='travel-accept'&&sharedTrip.initiator){
    sendShared({type:'travel-go',id:d.id,to:sharedTrip.to});
-   const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest);return true;
+   const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest,d.id,false);return true;
  }
  if(d.type==='travel-go'&&!sharedTrip.initiator&&sharedTrip.accepted&&d.to===sharedTrip.to){
-   const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest);return true;
+   const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest,d.id,true);return true;
  }
  return true;
 }
-function startRoadTrip(destination){cancelTouchMovement();
+function startRoadTrip(destination,id=null,passenger=false){cancelTouchMovement();
 if(roadTrip)return;
 tripFrom=scene;
-roadTrip={from:scene,to:destination,start:performance.now(),duration:6500,progress:0,lastFrame:performance.now(),lane:0};
+roadTrip={from:scene,to:destination,start:performance.now(),duration:6500,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
 panel.style.display='none';
-say('Hold right or up to drive. Release to stop. Use down or left to slow or reverse.');
+say(passenger?'Passenger: your partner is driving.':'Hold right or up to drive. Release to stop. Use down or left to slow or reverse.');
 }
 function finishRoadTrip(){
 const dest=roadTrip.to;roadTrip=null;vanDrive.active=false;
@@ -1224,7 +1228,10 @@ ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · 
 function drawRoadTrip(t){
 const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
 const move=movementVector(dt),throttle=Math.max(-1,Math.min(1,move.x-move.y));
-roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
+if(!roadTrip.passenger){
+ roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
+ if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared({type:'travel-progress',id:roadTrip.id,progress:roadTrip.progress});roadTrip.lastSync=t;}
+}
 const p=roadTrip.progress;
 ctx.fillStyle='#8fb6a6';ctx.fillRect(0,0,w,h);
 ctx.fillStyle=roadTrip.to==='bush'?'#718c63':'#b6c9a3';
@@ -1238,7 +1245,7 @@ ctx.fillStyle='#b9bebc';ctx.fillRect(x-92,y-30,184,55);
 ctx.fillStyle='#626b71';ctx.fillRect(x-70,y-23,56,32);ctx.fillRect(x+5,y-23,54,32);
 ellipse(x-59,y+52,18,18,'#292e30');ellipse(x+63,y+52,18,18,'#292e30');
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
-ctx.font='14px system-ui';ctx.fillText('Hold right / up to drive · '+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
+ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Hold right / up to drive · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
 if(p>=1)finishRoadTrip();
 }
 function gameCalendar(now=Date.now()){
