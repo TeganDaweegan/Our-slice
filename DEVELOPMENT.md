@@ -88,3 +88,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Shared departure validation and common route origin implemented in 89f00d78e86fca6e06c8d87ec43f45e5f78c23a5. Both players must be at the same departure scene.
 - Four Node regression cases added in e71d6ccfffd6108e53baa95eb877b26f3b5b72df, covering connectivity, invalid destinations, bridge designation and route symmetry. Execution not verified.
 - Exact next task: spatial road steering with road-edge collision and bridge-only water crossings; then shared steering state and live regression testing.
+
+## 2 December — bounded road steering
+- Implemented lateral lane bounds, up/down throttle and left/right steering, driver-authoritative lane sync and reconnect replay in 85b977dc2b24be3cbb16c2f98a195d48abc78778. Existing route graph preserved. This is corridor steering, not full geographic terrain collision. Runtime verification pending.
+- Exact next task: add steering bounds and passenger replay regression tests; verify rendered vehicle footprint against road edges on small screens; implement geographic terrain collision and bridge-only crossing validation. Verify CI and two-phone behavior.
