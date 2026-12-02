@@ -69,3 +69,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Driver-authoritative shared progress and passenger input isolation implemented in f8e22b96b513abc55cc2e86698b981c385d3521a. Initiator drives; passenger receives progress and arrival. Runtime tests pending.
 - Known limitation: disconnect during a journey can strand the passenger; no reconnect receipt or arrival replay yet. Existing road display is linear, not a geographic network.
 - Exact next task: implement reconnect-safe shared journey state and arrival acknowledgement, then mobile controls and designated road/bridge network. Preserve independent flights and saves.
+
+## 2 December — shared journey reconnect
+- Implemented in c9bb0a826e9cee67bba9faa4c470c48e1908b81d: pause driver offline, resend active progress and pending arrival on reconnect, acknowledge duplicate arrivals, clear session state on explicit disconnect.
+- Runtime verification pending. Recovery is in-memory only; page reload and disconnect during invitation acceptance remain unsupported.
+- Exact next task: regression coverage for reconnect/arrival replay and mobile driving controls; then designated road network and bridge restrictions.
