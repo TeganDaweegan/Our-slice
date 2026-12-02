@@ -1,0 +1,37 @@
+name: Our Slice WebKit backup transfer
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'tests/save-export.cjs'
+      - '.github/workflows/our-slice-webkit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'tests/save-export.cjs'
+      - '.github/workflows/our-slice-webkit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  webkit-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.62.1
+      - run: npx playwright install --with-deps webkit
+      - name: Verify backup transfer in WebKit
+        env:
+          OUR_SLICE_TEST_BROWSER: webkit
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/our-slice-webkit-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8765/index.html -o /dev/null
+          node --test tests/save-export.cjs

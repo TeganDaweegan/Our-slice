@@ -96,7 +96,9 @@ const questions=[
 ];
 let introArrived=false;
 function exitCafe(){if(introArrived){setScene('foreshore');foreshore.x=350;foreshore.y=420;return}introArrived=true;player.x=830;player.y=750;dog.x=690;dog.y=620;setScene('bush');save();say('Aggie: About fucking time. Let’s get started!')}
-function cafeSave(){if(restoringChapter)return;try{localStorage.setItem('our-slice-cafe-v1',JSON.stringify({scene,cafeGames,cafeBest,introArrived}))}catch{};try{localStorage.setItem('our-slice-foreshore-v1',JSON.stringify({foreshore,fishCaught,jettyWalked,foreshoreFound:[...foreshoreFound],trainRides}))}catch{}}
+function cafeSaveData(){return {scene,cafeGames,cafeBest,introArrived}}
+function foreshoreSaveData(){return {foreshore,fishCaught,jettyWalked,foreshoreFound:[...foreshoreFound],trainRides}}
+function cafeSave(){if(restoringChapter)return;try{localStorage.setItem('our-slice-cafe-v1',JSON.stringify(cafeSaveData()))}catch{};try{localStorage.setItem('our-slice-foreshore-v1',JSON.stringify(foreshoreSaveData()))}catch{}}
 try{const c=JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}');scene=c.scene||'cafe';cafeGames=c.cafeGames||0;cafeBest=c.cafeBest||0;introArrived=typeof c.introArrived==='boolean'?c.introArrived:!!c.scene}catch{}
 try{const f=JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}');if(f.foreshore&&Number.isFinite(f.foreshore.x)&&Number.isFinite(f.foreshore.y))foreshore=f.foreshore;fishCaught=f.fishCaught||{};jettyWalked=!!f.jettyWalked;foreshoreFound=new Set(f.foreshoreFound||[]);trainRides=f.trainRides||0}catch{}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -272,7 +274,9 @@ function startGame(){gameRound=[...questions].sort(()=>Math.random()-.5).slice(0
 function showQuestion(){if(gameStep>=gameRound.length){cafeGames++;cafeBest=Math.max(cafeBest,gameScore);cafeSave();open('Maddie · Results',`<p>“Well, that was revealing.”</p><p>You matched <b>${gameScore} out of ${gameRound.length}</b> answers.</p><p>Games played: ${cafeGames} · Best: ${cafeBest}/${gameRound.length}</p><button id="again">Play again</button><button id="done">Finish date</button>`);document.getElementById('again').onclick=startGame;document.getElementById('done').onclick=()=>{panel.style.display='none';say('First date memory added to your journal. You can return to Maddie any time.')};return}
 const item=gameRound[gameStep];const chooser=gameAnswers.secret===undefined?'Kieran':'Tegan';const role=chooser==='Kieran'?'Kieran secretly chooses their own answer. Tegan must look away.':'Tegan guesses what Kieran chose. Kieran must look away.';open(`Question ${gameStep+1} of ${gameRound.length}`,`<p><b>${escapeHtml(item.q)}</b></p><p>${role}</p>${item.a.map((a,i)=>`<button class="guess-option" data-answer="${i}">${escapeHtml(a)}</button>`).join('')}<p><small>Keep answers private until both have chosen.</small></p>`);panel.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.answer);if(gameAnswers.secret===undefined){gameAnswers.secret=n;open('Pass the phone',`<p>Kieran's choice is hidden.</p><p>Pass the phone to Tegan. Don't peek!</p><button id="continueguess">Ready to guess</button>`);document.getElementById('continueguess').onclick=showQuestion}else{const correct=n===gameAnswers.secret;if(correct)gameScore++;open('Reveal!',`<p>${correct?'You matched!':'Different answers this time.'}</p><p>Kieran chose: <b>${escapeHtml(item.a[gameAnswers.secret])}</b></p><p>Tegan guessed: <b>${escapeHtml(item.a[n])}</b></p><button id="nextguess">${gameStep===gameRound.length-1?'See results':'Next question'}</button>`);document.getElementById('nextguess').onclick=()=>{gameStep++;gameAnswers={};showQuestion()}}})}
 document.getElementById('travel').onclick=travel;
-let taken=new Set();try{const save=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');if(save.inventory)inventory=save.inventory;if(save.stored)stored=save.stored;if(save.taken)taken=new Set(save.taken);if(save.discovered)discovered=new Set(save.discovered);if(save.camp)camp=save.camp;if(save.player)player=save.player}catch{}function save(){if(restoringChapter)return;try{localStorage.setItem('our-slice-bush-v2',JSON.stringify({inventory,stored,taken:[...taken],discovered:[...discovered],camp,player,awayCamps:{...awayCamp77},northSearch:northProgress77,oreDay:oreDay77,vanTransfer:{pending:pendingVan78,receipts:[...vanReceipts78]}}));return true}catch(e){say('Could not save on this device. Use Save / Restore to make a backup.');return false}}let progressSentAt=0;
+let taken=new Set();try{const save=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');if(save.inventory)inventory=save.inventory;if(save.stored)stored=save.stored;if(save.taken)taken=new Set(save.taken);if(save.discovered)discovered=new Set(save.discovered);if(save.camp)camp=save.camp;if(save.player)player=save.player}catch{}
+function bushSaveData(){return {inventory,stored,taken:[...taken],discovered:[...discovered],camp,player,awayCamps:{...awayCamp77},northSearch:northProgress77,oreDay:oreDay77,vanTransfer:{pending:pendingVan78,receipts:[...vanReceipts78]}}}
+function save(){if(restoringChapter)return;try{localStorage.setItem('our-slice-bush-v2',JSON.stringify(bushSaveData()));return true}catch(e){say('Could not save on this device. Use Save / Restore to make a backup.');return false}}let progressSentAt=0;
 function sendProgress(){
  if(!netConn||!netConn.open)return;
  progressSentAt=Date.now();
@@ -297,19 +301,24 @@ function handleProgressMessage(d){
  if(Date.now()-progressSentAt>1500)sendProgress();
  return true;
 }
+function currentSaveData(){
+ return {format:'our-slice-backup',version:1,created:new Date().toISOString(),
+  bush:bushSaveData(),cafe:cafeSaveData(),foreshore:foreshoreSaveData(),
+  build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},
+  economy77:{...econ77,hostReceipts78:hostReceiptsSaveData78()}};
+}
 function makeBackup(){
- save();cafeSave();saveEcon77();
- const data={format:'our-slice-backup',version:1,created:new Date().toISOString(),
-  bush:JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}'),
-  cafe:JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}'),
-  foreshore:JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}'),build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},economy77:econ77};
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const blob=new Blob([JSON.stringify(currentSaveData(),null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='our-slice-backup-'+new Date().toISOString().slice(0,10)+'.json';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const SLOT_KEY='our-slice-save-slots-v1';
-function captureSave(){if(save()===false)throw Error('Current progress could not be saved');cafeSave();saveEcon77();return JSON.parse(JSON.stringify({format:'our-slice-backup',version:1,created:new Date().toISOString(),bush:JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}'),cafe:JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}'),foreshore:JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}'),build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},economy77:econ77}))}
+function captureSave(){
+ if(save()===false)throw Error('Current progress could not be saved');
+ cafeSave();saveEcon77();
+ return currentSaveData();
+}
 function getSlots(){try{const a=JSON.parse(localStorage.getItem(SLOT_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 let restoringChapter=false;
 function exportAllProgress78(){
@@ -569,7 +578,8 @@ function handleHousehold78(d){
  if(panel.style.display!=='none'){if(document.getElementById('garden-pump'))gardenMenu78();else if(document.getElementById('seed-back'))seedShop78();else if(document.getElementById('seed-shop78'))bunnings77()}
  return true;
 }
-function saveEcon77(){try{econ77.hostReceipts78={se:[...seedReceipts78],pl:[...plantReceipts78],pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]};localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{return false}if(netConn?.open&&netRole==='host'&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78();return true}
+function hostReceiptsSaveData78(){return {se:[...seedReceipts78],pl:[...plantReceipts78],pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}}
+function saveEcon77(){try{econ77.hostReceipts78=hostReceiptsSaveData78();localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{return false}if(netConn?.open&&netRole==='host'&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78();return true}
 function pocketSlots77(){return Object.values(inventory).reduce((n,v)=>n+Math.ceil(Math.max(0,Number(v)||0)/100),0)}
 function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,10-pocketSlots77())*100+(n%100?100-n%100:0)}
 
