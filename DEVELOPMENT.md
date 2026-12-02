@@ -26,3 +26,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Ported missing discoverCoast behavior in 6d5090c2ca1a82b7a457040ec6a34f0abab3719e; all local coastal discoveries now save and broadcast once, including walking-triggered discoveries and later jetty completion. Incoming merge remains separate to avoid echo loops.
 - Remaining preview-only named functions relate to legacy crop requests/awards and irrigation; compare semantics with canonical day-based crop and household transaction systems before porting.
 - Exact next task: add coastal sync regression coverage and inspect crop reconnect semantics. Browser and two-phone verification pending.
+
+## 2 December — coastal regression and crop audit
+- Added three coastal VM regression cases (519dc9e6fe293d7e867d6cbdd7d0eb923da4ea91); expanded CI to canonical test glob (781bd0c6dc3e66b082bc41f67bd6c6913df3de2f). Results not yet verified.
+- Canonical harvest requests already persist IDs and room association, retry on reconnect, and use host receipts. Do not port legacy crop award protocol wholesale. Guest planting currently sends an unacknowledged request; needs explicit reliable acknowledgement or state reconciliation.
+- Exact next task: inspect host plant action and implement reliable guest planting feedback/reconnect handling without replacing day-based garden.
