@@ -1,3 +1,4 @@
+require('./save-export.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
