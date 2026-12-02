@@ -104,6 +104,7 @@ function destinationName77(id){return ({bush:'Our Slice',foreshore:'Cuntown',dwe
 function isAwayCamp77(id){return ['dwellingup','northcliffe','airport','mining'].includes(id)}
 function sharedTravelOffer(destination){
  if(roadTrip||restoringChapter)return;
+ if(!roadRoute77(scene,destination)?.length){say('No connected road to this destination.');return;}
  if(!netConn||!netConn.open){startRoadTrip(destination);return}
  if(travelArrival){resyncTravel();say('Waiting for your partner to confirm arrival.');return}
  if(sharedTrip){say('A travel invitation is already pending.');return}
@@ -124,7 +125,7 @@ function handleTravelMessage(d){
  }
  if(d.type==='travel-invite'){
   if(!['bush','foreshore','dwellingup','northcliffe','airport'].includes(d.to)||!Number.isFinite(d.id))return true;
-  if(sharedTrip||roadTrip||restoringChapter){sendShared({type:'travel-decline',id:d.id});return true}
+  if(sharedTrip||roadTrip||restoringChapter||travelArrival||d.from!==scene||!roadRoute77(d.from,d.to)?.length){sendShared({type:'travel-decline',id:d.id});return true}
   sharedTrip={id:d.id,to:d.to,from:d.from,initiator:false,accepted:false,expires:Date.now()+60000};
   open('Road trip invitation',`<p>${netRole==='host'?'Kieran':'Tegan'} wants to travel together to ${destinationName77(d.to)}.</p><button id="accept-shared-trip">Get in the HiAce</button><button id="decline-shared-trip">Not yet</button>`);
   document.getElementById('accept-shared-trip').onclick=()=>{if(!sharedTrip||sharedTrip.id!==d.id)return;sharedTrip.accepted=true;sendShared({type:'travel-accept',id:d.id});panel.style.display='none';say('Getting in the van… waiting for departure.')};
@@ -134,21 +135,22 @@ function handleTravelMessage(d){
  if(!sharedTrip||sharedTrip.id!==d.id)return true;
  if(d.type==='travel-decline'||d.type==='travel-cancel'){sharedTrip=null;panel.style.display='none';say('Shared road trip cancelled.');return true}
  if(d.type==='travel-accept'&&sharedTrip.initiator){
-   sendShared({type:'travel-go',id:d.id,to:sharedTrip.to});
+   if(scene!==sharedTrip.from){sendShared({type:'travel-cancel',id:d.id});sharedTrip=null;panel.style.display='none';say('Return to the departure point before travelling.');return true;}
+   sendShared({type:'travel-go',id:d.id,to:sharedTrip.to,from:sharedTrip.from});
    const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest,d.id,false);return true;
  }
- if(d.type==='travel-go'&&!sharedTrip.initiator&&sharedTrip.accepted&&d.to===sharedTrip.to){
-   const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest,d.id,true);return true;
+ if(d.type==='travel-go'&&!sharedTrip.initiator&&sharedTrip.accepted&&d.to===sharedTrip.to&&d.from===sharedTrip.from){
+   const dest=sharedTrip.to;sharedTrip=null;startRoadTrip(dest,d.id,true,d.from);return true;
  }
  return true;
 }
 const ROAD_LINKS77=[['bush','foreshore',2,false],['bush','dwellingup',3,true],['bush','northcliffe',4,true],['foreshore','airport',2,false],['dwellingup','airport',3,false],['northcliffe','foreshore',4,true]];
 function roadRoute77(from,to){const queue=[{node:from,legs:[],cost:0}],best=new Map();while(queue.length){queue.sort((a,b)=>a.cost-b.cost);const q=queue.shift();if(best.has(q.node))continue;best.set(q.node,q.cost);if(q.node===to)return q.legs;for(const [a,b,length,bridge] of ROAD_LINKS77){const next=a===q.node?b:b===q.node?a:null;if(next&&!best.has(next))queue.push({node:next,cost:q.cost+length,legs:[...q.legs,{from:q.node,to:next,length,bridge}]});}}return null;}
-function startRoadTrip(destination,id=null,passenger=false){cancelTouchMovement();
+function startRoadTrip(destination,id=null,passenger=false,origin=scene){cancelTouchMovement();
 if(roadTrip)return;
-const route=roadRoute77(scene,destination);if(!route||!route.length){say('No connected road to this destination.');return;}
+const route=roadRoute77(origin,destination);if(!route||!route.length){say('No connected road to this destination.');return;}
 tripFrom=scene;
-roadTrip={from:scene,to:destination,route,start:performance.now(),duration:route.reduce((n,l)=>n+l.length,0)*2200,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
+roadTrip={from:origin,to:destination,route,start:performance.now(),duration:route.reduce((n,l)=>n+l.length,0)*2200,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
 panel.style.display='none';
 say(passenger?'Passenger: your partner is driving.':'Hold right or up to drive. Release to stop. Use down or left to slow or reverse.');
 }
