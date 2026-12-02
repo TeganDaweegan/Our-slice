@@ -35,3 +35,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 2 December — reliable guest planting
 - Implemented room-bound pending planting IDs, reconnect retry, persistent host receipts, duplicate suppression, explicit success/decline and rollback on host save failure in 3a16680213e0bbf33889fce44801961b80af658e. Existing growth durations unchanged.
 - Exact next task: test planting retry/duplicate/rollback and inspect guest seed purchase reliability. Runtime tests pending.
+
+## 2 December — seed purchase reliability
+- Seed purchases now use persistent room-bound pending IDs, host receipts, retry, explicit acknowledgement and rollback (31794539c774321e041fada727743a3e9e94d699).
+- Added six VM regression cases for planting and seed purchase replay, rollback and invalid crop rejection (4679a9463243d9f77cc6837664388e152a6cfdd3). CI execution unverified.
+- Exact next task: verify canonical CI and fix failures, then finish preview migration audit and proceed to missing travel/activity gameplay. Avoid further legacy garden rewrites.
