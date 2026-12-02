@@ -1,0 +1,14 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync('index.html','utf8');
+const start=html.indexOf('const ROAD_LINKS77=');
+const end=html.indexOf('function startRoadTrip',start);
+assert.ok(start>=0&&end>start);
+const route=vm.runInNewContext(html.slice(start,end)+'\nroadRoute77');
+const nodes=['bush','foreshore','dwellingup','northcliffe','airport'];
+test('every road destination is reachable with contiguous legs',()=>{for(const a of nodes)for(const b of nodes){const legs=route(a,b);assert.ok(legs);let current=a;for(const leg of legs){assert.equal(leg.from,current);assert.ok(leg.length>0);current=leg.to;}assert.equal(current,b);}});
+test('mining and unknown locations have no road connection',()=>{assert.equal(route('bush','mining'),null);assert.equal(route('unknown','airport'),null);});
+test('direct bridge route is designated',()=>{const legs=route('bush','dwellingup');assert.equal(legs.length,1);assert.equal(legs[0].bridge,true);});
+test('route selection is deterministic and symmetric in distance',()=>{for(const a of nodes)for(const b of nodes){const sum=ls=>ls.reduce((n,l)=>n+l.length,0);assert.equal(sum(route(a,b)),sum(route(b,a)));assert.equal(JSON.stringify(route(a,b)),JSON.stringify(route(a,b)));}});
