@@ -39,7 +39,7 @@ const netStatus=document.createElement('div');netStatus.style.cssText='font:12px
 function netSay(t){netStatus.textContent='Multiplayer: '+t}
 function netClean(){if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';sharedGame=null;sharedTrip=null;netSay('offline')}
 function pendingTransactionsPanel78(){
- const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
+ const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Seed purchase',pendingSeed78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
  const b=document.getElementById('pending-export78');if(b)b.onclick=exportAllProgress78;
 }
@@ -411,19 +411,25 @@ let householdBaseline78=null;
 let householdRevision78=0;
 let pendingHarvest78=null;
 let pendingPlant78=null;
+let pendingSeed78=null;
+const seedReceipts78=new Map();
 const plantReceipts78=new Map();
 let pendingPurchase78=null;
 let pendingSale78=null;
 const saleReceipts78=new Map();
 const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
-function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}))}catch{}}
-function restoreTransactions78(){try{const v=JSON.parse(localStorage.getItem('our-slice-transactions78')||'{}');if(econ77.hostReceipts78)Object.assign(v,econ77.hostReceipts78);pendingPlant78=v.plant||null;pendingPurchase78=v.purchase||null;pendingHarvest78=v.harvest||null;pendingSale78=v.sale||null;for(const [m,rows] of [[plantReceipts78,v.pl],[purchaseReceipts78,v.pr],[harvestReceipts78,v.hr],[saleReceipts78,v.sr]])if(Array.isArray(rows))for(const [k,x] of rows.slice(-256))m.set(k,x)}catch{}}
-function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if([pendingPurchase78,pendingSale78,pendingHarvest78,pendingPlant78].some(q=>q&&q.room!==netRoom))say('An earlier transaction is unresolved. Rejoin its original room to recover it safely.');if(pendingPlant78?.room===netRoom)netConn.send({type:'household-action78',action:'plant',...pendingPlant78});if(pendingPurchase78?.room===netRoom)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78?.room===netRoom)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId&&pendingHarvest78.room===netRoom)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
+function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}))}catch{}}
+function restoreTransactions78(){try{const v=JSON.parse(localStorage.getItem('our-slice-transactions78')||'{}');if(econ77.hostReceipts78)Object.assign(v,econ77.hostReceipts78);pendingSeed78=v.seed||null;pendingPlant78=v.plant||null;pendingPurchase78=v.purchase||null;pendingHarvest78=v.harvest||null;pendingSale78=v.sale||null;for(const [m,rows] of [[seedReceipts78,v.se],[plantReceipts78,v.pl],[purchaseReceipts78,v.pr],[harvestReceipts78,v.hr],[saleReceipts78,v.sr]])if(Array.isArray(rows))for(const [k,x] of rows.slice(-256))m.set(k,x)}catch{}}
+function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if([pendingPurchase78,pendingSale78,pendingHarvest78,pendingPlant78,pendingSeed78].some(q=>q&&q.room!==netRoom))say('An earlier transaction is unresolved. Rejoin its original room to recover it safely.');if(pendingSeed78?.room===netRoom)netConn.send({type:'household-action78',action:'seed',...pendingSeed78});if(pendingPlant78?.room===netRoom)netConn.send({type:'household-action78',action:'plant',...pendingPlant78});if(pendingPurchase78?.room===netRoom)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78?.room===netRoom)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId&&pendingHarvest78.room===netRoom)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
 restoreTransactions78();
 function householdSnapshot78(){return {money:econ77.money,garden:JSON.parse(JSON.stringify(gardenState78()))}}
 function sendHousehold78(){if(!netConn?.open)return;const state=householdSnapshot78();householdBaseline78=JSON.stringify(state);netConn.send({type:'household-state78',state,revision:++householdRevision78})}
 function handleHousehold78(d){
+ if(d?.type==='seed-result78'){
+ if(netRole!=='guest'||!pendingSeed78||pendingSeed78.room!==netRoom||d.id!==pendingSeed78.id)return true;
+ pendingSeed78=null;persistTransactions78();say(d.ok?'Seed purchased.':'Seed purchase declined.');return true;
+ }
  if(d?.type==='plant-result78'){
  if(netRole!=='guest'||!pendingPlant78||pendingPlant78.room!==netRoom||d.id!==pendingPlant78.id)return true;
  pendingPlant78=null;persistTransactions78();say(d.ok?'Seed planted.':'Planting declined: bed occupied or seed unavailable.');return true;
@@ -481,7 +487,16 @@ function handleHousehold78(d){
  harvestReceipts78.set(d.id,receipt);if(saveEcon77()===false){if(before)Object.assign(p,before);harvestReceipts78.delete(d.id);return true}
  persistTransactions78();netConn.send(receipt);sendHousehold78();return true;
  }
- if(d.action==='seed'&&Object.hasOwn(crops78,k)&&econ77.money>=2){econ77.money-=2;g.seeds[k]=(g.seeds[k]||0)+1}
+ if(d.action==='seed'){
+ if(typeof d.id!=='string'||!d.id||d.id.length>100)return true;
+ if(seedReceipts78.has(d.id)){netConn.send(seedReceipts78.get(d.id));sendHousehold78();return true}
+ const ok=Object.hasOwn(crops78,k)&&econ77.money>=2;
+ const money=econ77.money,had=Object.hasOwn(g.seeds,k),seed=g.seeds[k];
+ if(ok){econ77.money-=2;g.seeds[k]=(seed||0)+1}
+ const receipt={type:'seed-result78',id:d.id,ok};seedReceipts78.set(d.id,receipt);
+ if(saveEcon77()===false){if(ok){econ77.money=money;if(had)g.seeds[k]=seed;else delete g.seeds[k]}seedReceipts78.delete(d.id);return true}
+ persistTransactions78();netConn.send(receipt);sendHousehold78();return true;
+ }
  else if(d.action==='plant'){
  if(typeof d.id!=='string'||!d.id||d.id.length>100)return true;
  if(plantReceipts78.has(d.id)){netConn.send(plantReceipts78.get(d.id));sendHousehold78();return true}
@@ -508,7 +523,7 @@ function handleHousehold78(d){
  if(panel.style.display!=='none'){if(document.getElementById('garden-pump'))gardenMenu78();else if(document.getElementById('seed-back'))seedShop78();else if(document.getElementById('seed-shop78'))bunnings77()}
  return true;
 }
-function saveEcon77(){try{econ77.hostReceipts78={pl:[...plantReceipts78],pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]};localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{return false}if(netConn?.open&&netRole==='host'&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78();return true}
+function saveEcon77(){try{econ77.hostReceipts78={se:[...seedReceipts78],pl:[...plantReceipts78],pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]};localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{return false}if(netConn?.open&&netRole==='host'&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78();return true}
 function pocketSlots77(){return Object.values(inventory).reduce((n,v)=>n+Math.ceil(Math.max(0,Number(v)||0)/100),0)}
 function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,10-pocketSlots77())*100+(n%100?100-n%100:0)}
 
@@ -565,7 +580,7 @@ function gardenMenu78(){
  panel.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.plant.split(':');const p=g.plots[Number(i)];if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingPlant78){say('Planting unavailable or already pending.');return}pendingPlant78={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),bedId:p.bedId,crop:k,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'plant',...pendingPlant78});say('Planting requested.');return}if(!p.crop&&g.seeds[k]>0){g.seeds[k]--;p.crop=k;p.age=0;refresh()}});
  panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingHarvest78||pocketSpace77(k)<1){say('Harvest unavailable or already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingHarvest78={id,crop:p.crop,bedId:p.bedId,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'harvest',id,bedId:p.bedId,crop:p.crop});say('Harvest requested.');return}if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
 }
-function seedShop78(){const g=gardenState78();open('Bunnings seeds','<p>Money: '+econ77.money+' Dollarydoos</p>'+Object.keys(crops78).map(k=>'<p>'+crops78[k].name+' · '+crops78[k].days+' days · 2 Dollarydoos <button data-seed="'+k+'">Buy seed</button></p>').join('')+'<button id="seed-back">Back</button>');panel.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(netConn?.open&&netRole==='guest'){netConn.send({type:'household-action78',action:'seed',crop:b.dataset.seed});say('Seed purchase requested.');return}if(econ77.money<2){say('Not enough money.');return}econ77.money-=2;const k=b.dataset.seed;g.seeds[k]=(g.seeds[k]||0)+1;saveEcon77();seedShop78()});document.getElementById('seed-back').onclick=bunnings77}
+function seedShop78(){const g=gardenState78();open('Bunnings seeds','<p>Money: '+econ77.money+' Dollarydoos</p>'+Object.keys(crops78).map(k=>'<p>'+crops78[k].name+' · '+crops78[k].days+' days · 2 Dollarydoos <button data-seed="'+k+'">Buy seed</button></p>').join('')+'<button id="seed-back">Back</button>');panel.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(netConn?.open&&netRole==='guest'){if(pendingSeed78){say('Seed purchase already pending.');return}pendingSeed78={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),crop:b.dataset.seed,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'seed',...pendingSeed78});say('Seed purchase requested.');return}if(econ77.money<2){say('Not enough money.');return}econ77.money-=2;const k=b.dataset.seed;g.seeds[k]=(g.seeds[k]||0)+1;saveEcon77();seedShop78()});document.getElementById('seed-back').onclick=bunnings77}
 
 function hiAce77(){
  const items=[...new Set([...Object.keys(inventory),...Object.keys(stored),'Timber'])].filter(k=>(inventory[k]||0)+(k==='Timber'?econ77.vanTimber||0:stored[k]||0)>0);
