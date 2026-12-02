@@ -1,0 +1,274 @@
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFile, mkdir } = require('node:fs/promises');
+const { chromium, devices } = require('playwright');
+
+const origin = 'http://127.0.0.1:8765';
+const peerScript = 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';
+const bush = 'our-slice-bush-v2';
+const cafe = 'our-slice-cafe-v1';
+const slots = 'our-slice-save-slots-v1';
+const economy = 'our-slice-economy-77';
+const legacy = 'our-slice-preview-7-7::';
+const build = 'our-slice-build-v1';
+const player = { x: 690, y: 640 };
+let browser, signalling, port;
+
+before(async () => {
+  signalling = spawn(process.execPath, ['-e', `
+    require('peer').PeerServer({ host: '127.0.0.1', port: 0 }, server => {
+      console.log(server.address().port);
+    });
+  `], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const startup = AbortSignal.timeout(5000);
+  port = Number((await Promise.race([
+    once(signalling.stdout, 'data', { signal: startup }).then(([line]) => String(line).trim()),
+    once(signalling, 'exit', { signal: startup }).then(([code]) => {
+      throw new Error('Local PeerServer exited during startup: ' + code);
+    }),
+  ])));
+  assert.ok(Number.isInteger(port) && port > 0);
+  browser = await chromium.launch();
+});
+after(async () => {
+  try { await browser?.close(); } finally { signalling?.kill(); }
+});
+
+async function pageFor(t, device, data = {}) {
+  const context = await browser.newContext(devices[device]);
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  t.after(async () => {
+    try {
+      if (errors.length) t.diagnostic(errors.join('\n'));
+      // Preserve screenshots when the test runner reports a failure.
+      if (t.signal.aborted || errors.length) {
+        await mkdir('test-results', { recursive: true });
+        await page.screenshot({ path: 'test-results/canonical-' + device.replaceAll(' ', '-') + '.png' }).catch(() => {});
+      }
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  });
+  await context.route(peerScript, async route => {
+    const source = await readFile(require.resolve('peerjs/dist/peerjs.min.js'), 'utf8');
+    await route.fulfill({ contentType: 'text/javascript', body: source + `
+      ;(() => {
+        const Original = window.Peer;
+        window.qaMessages = [];
+        window.Peer = class extends Original {
+          constructor(id) {
+            const options = { host: '127.0.0.1', port: ${port}, secure: false, config: { iceServers: [] } };
+            if (id) super(id, options); else super(options);
+            this.on('connection', c => this.observe(c));
+          }
+          connect(...args) { return this.observe(super.connect(...args)); }
+          observe(connection) {
+            window.qaConnection = connection;
+            const send = connection.send.bind(connection);
+            connection.send = data => {
+              if (data.type === 'position') window.qaPosition = data;
+              else window.qaMessages.push(data);
+              if (window.qaDrop === data.type) {
+                window.qaDrop = null;
+                return;
+              }
+              return send(data);
+            };
+            return connection;
+          }
+        };
+      })();
+    ` });
+  });
+  await page.addInitScript(entries => {
+    if (sessionStorage.getItem('fixture')) return;
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, JSON.stringify(value));
+    sessionStorage.setItem('fixture', '1');
+  }, { [cafe]: { scene: 'bush' }, [bush]: { player }, ...data });
+  assert.equal((await page.goto(origin + '/index.html')).status(), 200);
+  await page.locator('#view').waitFor();
+  return page;
+}
+
+const tap = (page, selector) => page.locator(selector).tap();
+const read = (page, key) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+const contains = (page, selector, text) => page.locator(selector).filter({ hasText: text }).waitFor();
+const status = (page, text) => contains(page, 'div:has(+ #stage)', text);
+
+async function pair(t, hostData, guestData) {
+  const host = await pageFor(t, 'Pixel 7', hostData);
+  const guest = await pageFor(t, 'iPhone 13', guestData);
+  for (const page of [host, guest]) await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(host, '#create-room');
+  await host.locator('#room-close-panel').waitFor();
+  const code = await host.locator('#panel b').innerText();
+  await tap(guest, '#join-room');
+  await guest.locator('#join-code').fill(code);
+  await tap(guest, '#connect-room');
+  await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
+  return { host, guest };
+}
+
+test('shared van transfer retries after a dropped receipt without moving timber twice', { timeout: 35000 }, async t => {
+  const { host, guest } = await pair(t,
+    { [bush]: { player, stored: { Timber: 5 } } },
+    { [bush]: { player, inventory: { Timber: 3 } } },
+  );
+  await tap(guest, '#storage');
+  await guest.getByText('Timber ×5', { exact: false }).waitFor();
+  await host.evaluate(() => { window.qaDrop = 'van-result78'; });
+  await guest.getByRole('button', { name: 'Store stack', exact: true }).tap();
+  await guest.getByText('Timber ×8', { exact: false }).waitFor();
+  const pending = (await read(guest, bush)).vanTransfer.pending;
+  assert.ok(pending.id);
+  await host.evaluate(() => window.qaConnection.close());
+  await status(guest, 'other player disconnected');
+  await status(guest, 'CONNECTED · Kieran');
+  await guest.waitForFunction(key => JSON.parse(localStorage.getItem(key)).vanTransfer.pending === null, bush);
+  assert.equal((await read(host, bush)).stored.Timber, 8);
+  assert.equal((await read(guest, bush)).stored.Timber, 8);
+  assert.equal((await read(guest, bush)).inventory.Timber, 0);
+});
+
+test('shared purchase updates both balances and charges the household once', { timeout: 35000 }, async t => {
+  const { host, guest } = await pair(t,
+    { [economy]: { money: 25 } },
+    { [cafe]: { scene: 'bunnings' } },
+  );
+  const canvas = guest.locator('#view');
+  const { width, height } = await canvas.boundingBox();
+  await canvas.tap({ position: { x: width * 330 / 640, y: height * 240 / 450 } });
+  // Walk closer to Bruce, then interact.
+  await guest.waitForFunction(() => window.qaPosition?.y < 290);
+  await tap(guest, '#explore');
+  await tap(guest, '[data-buy77="wall"]');
+  await contains(guest, '#msg', 'Purchase completed');
+  await guest.waitForFunction(key => JSON.parse(localStorage.getItem(key)).money === 5, economy);
+  assert.equal((await read(host, economy)).money, 5);
+  assert.equal((await read(guest, economy)).panels.wall, 1);
+  await tap(guest, '[data-buy77="wall"]');
+  await contains(guest, '#msg', 'Purchase declined');
+  assert.equal((await read(host, economy)).money, 5);
+  assert.equal((await read(guest, economy)).panels.wall, 1);
+});
+
+async function holdDirection(page, direction) {
+  const button = page.locator(`[data-key="${direction}"]`);
+  await button.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await button.boundingBox();
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
+  });
+  return async () => {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+  };
+}
+
+test('shared mobile road trip pauses on disconnect and delivers both players after reconnect', { timeout: 35000 }, async t => {
+  const { host, guest } = await pair(t);
+  await tap(host, '#travel');
+  await tap(host, '#roads');
+  await tap(host, '[data-road="foreshore"]');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+  const releasePassenger = await holdDirection(guest, 'up');
+  await host.waitForFunction(() => window.qaMessages.filter(m => m.type === 'travel-progress').length >= 3);
+  await releasePassenger();
+  assert.equal(await host.evaluate(() => Math.max(...window.qaMessages
+    .filter(m => m.type === 'travel-progress').map(m => m.progress))), 0);
+  const releaseSteering = await holdDirection(host, 'right');
+  await host.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-progress' && m.lane === 1));
+  await releaseSteering();
+  const releaseDriver = await holdDirection(host, 'up');
+  await host.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-progress' && m.progress > 0.2));
+  const sentAtDisconnect = await host.evaluate(() => {
+    const sent = window.qaMessages.length;
+    window.qaConnection.close();
+    return sent;
+  });
+  await status(host, 'other player disconnected');
+  assert.equal((await read(host, cafe)).scene, 'bush');
+  assert.equal((await read(guest, cafe)).scene, 'bush');
+  await status(host, 'CONNECTED · Tegan');
+  await releaseDriver();
+  const replay = await host.evaluate(index => window.qaMessages.slice(index).find(m => m.type === 'travel-progress'), sentAtDisconnect);
+  assert.ok(replay.progress > 0.2 && replay.progress < 0.4, 'Offline time must not advance the trip');
+  assert.equal(replay.lane, 1);
+  const resume = await holdDirection(host, 'up');
+  await Promise.all([host, guest].map(page => page.waitForFunction(key =>
+    JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
+  await resume();
+  await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
+});
+
+const chapter = {
+  name: 'Historical chapter', date: '2026-11-20',
+  data: { format: 'our-slice-backup', version: 1, bush: { player, inventory: { Timber: 2 } },
+    cafe: { scene: 'bush' }, foreshore: {}, economy77: { money: 23 },
+    build: [{ id: 'legacy-chair', kind: 'chair', x: 900, y: 750, at: 1 }] },
+};
+
+test('local recovery copies a historical chapter and restores it without rewriting preview saves', async t => {
+  const page = await pageFor(t, 'iPhone 13', {
+    [economy]: { money: 90 }, [legacy + slots]: [chapter],
+  });
+  await tap(page, '#backup');
+  await page.getByText('Backup files and transfer', { exact: true }).tap();
+  await tap(page, '#local-recovery78');
+  page.once('dialog', dialog => dialog.accept());
+  await tap(page, '[data-chapter78="0"]');
+  await contains(page, '#msg', 'Chapter copied');
+  assert.equal((await read(page, economy)).money, 90);
+  assert.deepEqual(await read(page, legacy + slots), [chapter]);
+  await tap(page, '#close');
+  await tap(page, '#backup');
+  page.once('dialog', dialog => dialog.accept());
+  await Promise.all([page.waitForEvent('load'), tap(page, '[data-load="0"]')]);
+  assert.equal((await read(page, economy)).money, 23);
+  assert.deepEqual(await read(page, build), chapter.data.build);
+  assert.deepEqual((await read(page, bush)).inventory, chapter.data.bush.inventory);
+  assert.deepEqual(await read(page, legacy + slots), [chapter]);
+  assert.equal(JSON.parse((await read(page, 'our-slice-pre-restore-v1')).entries[economy]).money, 90);
+});
+
+test('creating a chapter at capacity preserves every existing chapter', async t => {
+  const chapters = Array.from({ length: 12 }, (_, i) => ({ ...chapter, name: 'Chapter ' + (i + 1) }));
+  const page = await pageFor(t, 'Pixel 7', { [slots]: chapters });
+  const onDialog = dialog => dialog.accept('Extra chapter');
+  page.on('dialog', onDialog);
+  await tap(page, '#backup');
+  await tap(page, '#slot-create');
+  page.off('dialog', onDialog);
+  assert.deepEqual(await read(page, slots), chapters);
+  await contains(page, '#msg', 'No chapters were removed');
+});
+
+test('creating a chapter below capacity keeps the original chapter', async t => {
+  const page = await pageFor(t, 'iPhone 13', { [slots]: [chapter] });
+  await tap(page, '#backup');
+  page.once('dialog', dialog => dialog.accept('New chapter'));
+  await tap(page, '#slot-create');
+  await contains(page, '#msg', 'Chapter saved');
+  const [newChapter, original] = await read(page, slots);
+  assert.equal(newChapter.name, 'New chapter');
+  assert.deepEqual(original, chapter);
+});
+
+test('creating a chapter leaves an unreadable legacy chapter list intact', async t => {
+  const page = await pageFor(t, 'Pixel 7');
+  const unreadable = '[{"name":"Truncated chapter"';
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: slots, raw: unreadable });
+  const onDialog = dialog => dialog.accept('New chapter');
+  page.on('dialog', onDialog);
+  await tap(page, '#backup');
+  await tap(page, '#slot-create');
+  page.off('dialog', onDialog);
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), slots), unreadable);
+  await contains(page, '#msg', 'Existing chapter list is invalid');
+});
