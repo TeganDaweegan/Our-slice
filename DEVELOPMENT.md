@@ -1,6 +1,11 @@
 # Our Slice — canonical development
 **Only index.html on main is the playable development target.** Historical test-7-*.html files are frozen recovery references, not separate games. Never develop features in them. Preserve their storage namespaces and existing saves. Do not redirect or delete them until migration is verified.
 Target feature completion 10 December 2026; release 24 December.
+## 2 December — portable backup under full storage
+- Main baseline `b0d81cbc7ad22fed47227df43ff85083e9f8396f`. With storage writes deliberately rejected, leaving the bush for the foreshore and exporting a download produced a backup with the old scene.
+- Fix commit `c135912235cb6ad54e11f2abd137d85f0745a33e` exports the running game without relying on an autosave write. The test verifies the current scene, inventory, money, building and undo history with synthetic saves. The backup format and complete raw safety export are unchanged.
+- Local suite: `node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs` with the repository served on localhost port 8765 passed 45/45. The regression runs in the existing browser workflow. Physical two-phone and iOS Safari acceptance remain open.
+
 ## Consolidation audit
 Compared named functions in previews 7.6–7.13 against main. Main now includes furniture copy, room relocation, fences/gates, crop beds, physical irrigation, shared household transactions and full raw safety export. Preview one-minute carrot mechanic is superseded by the approved day-based garden. Function comparison is not full behavioral equivalence.
 Open PRs #1, #4, #5 require diff review; do not merge wholesale or overwrite main. Preserve save diagnostics and requirements.
