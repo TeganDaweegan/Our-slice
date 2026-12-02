@@ -74,3 +74,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Implemented in c9bb0a826e9cee67bba9faa4c470c48e1908b81d: pause driver offline, resend active progress and pending arrival on reconnect, acknowledge duplicate arrivals, clear session state on explicit disconnect.
 - Runtime verification pending. Recovery is in-memory only; page reload and disconnect during invitation acceptance remain unsupported.
 - Exact next task: regression coverage for reconnect/arrival replay and mobile driving controls; then designated road network and bridge restrictions.
+
+## 2 December — mobile driving input
+- Immediate digital throttle, opposing-input cancellation, modal pause and background input reset implemented in 885c37aba35673dcecf871406d80a3904674ee50. Physical phone tests pending.
+- Exact next task: implement designated connected countryside road routes with explicit bridge segments, preserving manual progress and shared driver authority. Add travel regression coverage.
