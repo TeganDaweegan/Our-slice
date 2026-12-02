@@ -1,5 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
+require('./fifo-parking.cjs');
 const {chromium}=require('playwright');
 test('canonical game boots and opens travel and recovery menus',async()=>{
  const browser=await chromium.launch({headless:true});

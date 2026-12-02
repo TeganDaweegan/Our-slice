@@ -5,7 +5,7 @@ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'
 const start=html.indexOf('let parkingRace77=null;'),end=html.indexOf('function openFifo77()',start);
 assert.ok(start>=0&&end>start);
 function setup(){
- let opened=0;const c={awayPosition77:{airport:{x:.145,y:.48}},parked77:false,say:()=>{},openFifo77:()=>opened++};
+ let opened=0;const c={awayPosition77:{airport:{x:.145,y:.48}},parked77:false,cafeSave:()=>{},say:()=>{},openFifo77:()=>opened++};
  vm.createContext(c);vm.runInContext(html.slice(start,end),c);
  return {c,run:s=>vm.runInContext(s,c),opened:()=>opened};
 }
