@@ -347,7 +347,7 @@ function recoveryCandidates78(entries){
   const read=(k,fallback)=>{const v=entries[prefix+k];return v===undefined?fallback:typeof v==='string'?JSON.parse(v):v};
   try{const bush=read(suffix,null),build=read('our-slice-build-v1',undefined),economy77=read('our-slice-economy-77',undefined);
    if(!bush||typeof bush!=='object'||Array.isArray(bush)||build!==undefined&&(!Array.isArray(build)||build.some(o=>!validBuild(o))))continue;
-   out.push({label:prefix||'Main game',data:{format:'our-slice-backup',version:1,bush,cafe:read('our-slice-cafe-v1',{}),foreshore:read('our-slice-foreshore-v1',{}),build,economy77}});
+   out.push({label:prefix||'Main game',data:{format:'our-slice-backup',version:1,bush,cafe:read('our-slice-cafe-v1',{}),foreshore:read('our-slice-foreshore-v1',{}),build,economy77,buildHistory:read('our-slice-build-history-v1',undefined)}});
   }catch{}
  }
  return out;
