@@ -92,3 +92,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 2 December — bounded road steering
 - Implemented lateral lane bounds, up/down throttle and left/right steering, driver-authoritative lane sync and reconnect replay in 85b977dc2b24be3cbb16c2f98a195d48abc78778. Existing route graph preserved. This is corridor steering, not full geographic terrain collision. Runtime verification pending.
 - Exact next task: add steering bounds and passenger replay regression tests; verify rendered vehicle footprint against road edges on small screens; implement geographic terrain collision and bridge-only crossing validation. Verify CI and two-phone behavior.
+
+## 2 December — vehicle footprint and parallel ownership
+- Road and bridge deck footprint constraints and responsive vehicle scaling committed in e26a880b040c0507c62b668cc45aed125c6048a3. Independently checked arithmetic for 24 screen/bridge/lane combinations; all within vertical bounds. Actual browser execution unverified.
+- Codex assigned testing/debugging; hourly automation assigned missing gameplay on separate branches; interactive session owns road travel and main integration.
+- Next: geographic road/water collision beyond the existing constrained corridor, then integrate verified PRs. Preserve all saves and previews.
