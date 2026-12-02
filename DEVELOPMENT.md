@@ -16,3 +16,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Ported PR #5 export manifest to main in 791313eeecc48b369405660121fb17b3d22acbc1. Preserves all raw entries, including preview namespaces; reports per-key building/chapter counts and malformed arrays. Browser tests pending.
 - PR #4 reviewed: documentation only; preserve its regression requirements. PR #5 now spans 263 commits and 17 files; do not merge wholesale.
 - Exact next task: add regression coverage for canonical export manifest (multiple namespaces, malformed arrays, unchanged storage), then compare remaining preview gameplay functions against main.
+
+## 2 December — canonical backup regression
+- Added three Node VM regression cases in c6f88cc9037eb237275563a62b4c53bff431408f, exercising actual export code with synthetic storage and download stubs.
+- Added main-branch CI workflow in 86100fce7735e650f01957f4b6591fe513a723c1. CI result pending; not a browser test.
+- Exact next task: compare preview 7.14 gameplay functions against canonical index and port missing compatible behavior; check backup CI result when available.
