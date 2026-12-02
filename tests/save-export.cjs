@@ -1,12 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { chromium, devices } = require('playwright');
+const { chromium, webkit, devices } = require('playwright');
 
-test('portable backup exports current progress even when autosave cannot write', async t => {
-  const browser = await chromium.launch();
+const useWebkit = process.env.OUR_SLICE_TEST_BROWSER === 'webkit';
+const browserType = useWebkit ? webkit : chromium;
+const device = devices[useWebkit ? 'iPhone 13' : 'Pixel 7'];
+const gameUrl = 'http://127.0.0.1:8765/index.html';
+
+test('portable backup transfers current progress to a fresh browser profile when autosave cannot write', async t => {
+  const browser = await browserType.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage(devices['Pixel 7']);
+  const page = await browser.newPage(device);
   await page.route('https://unpkg.com/**', route => route.abort());
   await page.addInitScript(() => {
     localStorage.setItem('our-slice-cafe-v1', JSON.stringify({ scene: 'bush', introArrived: true }));
@@ -18,7 +23,7 @@ test('portable backup exports current progress even when autosave cannot write',
     }));
     localStorage.setItem('our-slice-economy-77', JSON.stringify({ money: 42 }));
   });
-  assert.equal((await page.goto('http://127.0.0.1:8765/index.html')).status(), 200);
+  assert.equal((await page.goto(gameUrl)).status(), 200);
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
     window.attemptedSaveWrites = [];
@@ -38,7 +43,8 @@ test('portable backup exports current progress even when autosave cannot write',
   await page.getByText('Backup files and transfer', { exact: true }).tap();
   const download = page.waitForEvent('download');
   await page.locator('#export-backup').tap();
-  const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  const backupFile = await (await download).path();
+  const exported = JSON.parse(await readFile(backupFile, 'utf8'));
 
   assert.equal(exported.format, 'our-slice-backup');
   assert.equal(exported.version, 1);
@@ -53,4 +59,34 @@ test('portable backup exports current progress even when autosave cannot write',
   }));
   assert.equal(stored.scene, 'bush');
   assert.ok(stored.attempted.includes('our-slice-cafe-v1'), 'The scene autosave was actually blocked');
+
+  const recipient = await browser.newPage(device);
+  await recipient.route('https://unpkg.com/**', route => route.abort());
+  await recipient.goto(gameUrl);
+  await recipient.locator('#backup').tap();
+  await recipient.getByText('Backup files and transfer', { exact: true }).tap();
+  await recipient.locator('#import-backup').setInputFiles({
+    name: 'test-backup.json',
+    mimeType: 'application/json',
+    buffer: await readFile(backupFile),
+  });
+  recipient.once('dialog', dialog => dialog.accept());
+  await Promise.all([recipient.waitForEvent('load'), recipient.locator('#restore-backup').tap()]);
+  const restored = await recipient.evaluate(() => {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    return {
+      scene: read('our-slice-cafe-v1').scene,
+      inventory: read('our-slice-bush-v2').inventory,
+      money: read('our-slice-economy-77').money,
+      build: read('our-slice-build-v1'),
+      history: read('our-slice-build-history-v1'),
+    };
+  });
+  assert.deepEqual(restored, {
+    scene: exported.cafe.scene,
+    inventory: exported.bush.inventory,
+    money: exported.economy77.money,
+    build: exported.build,
+    history: exported.buildHistory,
+  });
 });
