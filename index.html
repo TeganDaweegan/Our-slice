@@ -352,11 +352,44 @@ function recoveryCandidates78(entries){
  }
  return out;
 }
+function recoveryChapters78(entries){
+ const out=[],suffix='our-slice-save-slots-v1',record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ for(const [key,raw] of Object.entries(entries)){
+  if(!key.endsWith(suffix))continue;
+  const prefix=key.slice(0,-suffix.length);
+  if(prefix&&!/^our-slice-preview-[\w.-]+::$/.test(prefix))continue;
+  try{
+   const rows=typeof raw==='string'?JSON.parse(raw):raw;
+   if(!Array.isArray(rows))continue;
+   for(const row of rows){
+    const d=row?.data;
+    if(!record(d)||d.format!=='our-slice-backup'||d.version!==1||!record(d.bush)||!record(d.cafe)||!record(d.foreshore))continue;
+    if(d.build!==undefined&&(!Array.isArray(d.build)||d.build.some(o=>!validBuild(o))))continue;
+    if(d.economy77!==undefined&&!record(d.economy77))continue;
+    if(d.buildHistory!==undefined&&(!record(d.buildHistory)||!Array.isArray(d.buildHistory.undo)||!Array.isArray(d.buildHistory.redo)||[...d.buildHistory.undo,...d.buildHistory.redo].some(c=>!c||!validBuild(c.before)||!validBuild(c.after)||c.before.id!==c.after.id)))continue;
+    out.push({name:String(row.name||'Our Adventure').slice(0,60),date:String(row.date||''),data:d,source:prefix||'Main game'});
+   }
+  }catch{}
+ }
+ return out;
+}
+function importRecoveryChapter78(chapter){
+ const raw=localStorage.getItem(SLOT_KEY),slots=JSON.parse(raw||'[]');
+ if(!Array.isArray(slots))throw Error('Existing chapter list is invalid; export a safety backup first.');
+ const {source,...row}=chapter;
+ if(slots.some(x=>x.name===row.name&&x.date===row.date&&JSON.stringify(x.data)===JSON.stringify(row.data)))return false;
+ if(slots.length>=12)throw Error('Chapter list is full. No chapters were removed.');
+ const next=JSON.stringify([...slots,row]);
+ try{localStorage.setItem(SLOT_KEY,next);if(localStorage.getItem(SLOT_KEY)!==next)throw Error('Verification failed')}
+ catch(e){try{if(raw===null)localStorage.removeItem(SLOT_KEY);else localStorage.setItem(SLOT_KEY,raw)}catch{}throw Error('Chapter import failed. Keep your original backup.')}
+ return true;
+}
 function chooseRecovery78(entries){
- const candidates=recoveryCandidates78(entries);
- if(!candidates.length)throw Error('No compatible recovery snapshots found');
- open('Choose recovery snapshot','<p>Nothing is replaced until you confirm. Each version is kept separate to avoid mixing incompatible saves.</p>'+candidates.map((c,i)=>'<p>'+escapeHtml(c.label)+' · '+(c.data.build?.filter(o=>!o.deleted).length??'unknown')+' buildings · '+(c.data.economy77?.money??'unknown')+' Dollarydoos <button data-recovery78="'+i+'">Restore</button></p>').join(''));
+ const candidates=recoveryCandidates78(entries),chapters=recoveryChapters78(entries);
+ if(!candidates.length&&!chapters.length)throw Error('No compatible recovery snapshots found');
+ open('Choose recovery snapshot','<p>Nothing is replaced until you confirm. Each version is kept separate to avoid mixing incompatible saves.</p>'+candidates.map((c,i)=>'<p>'+escapeHtml(c.label)+' · '+(c.data.build?.filter(o=>!o.deleted).length??'unknown')+' buildings · '+(c.data.economy77?.money??'unknown')+' Dollarydoos <button data-recovery78="'+i+'">Restore</button></p>').join('')+'<h3>Saved adventure chapters</h3><p>Copy a chapter into your current list without replacing active progress.</p>'+chapters.map((c,i)=>'<p>'+escapeHtml(c.name)+' · '+escapeHtml(c.source)+' <button data-chapter78="'+i+'">Copy chapter</button></p>').join(''));
  panel.querySelectorAll('[data-recovery78]').forEach(b=>b.onclick=()=>{const c=candidates[Number(b.dataset.recovery78)];if(c&&confirm('Replace current progress with '+c.label+'?'))try{restoreSave(c.data)}catch(e){say(e.message)}});
+ panel.querySelectorAll('[data-chapter78]').forEach(b=>b.onclick=()=>{const c=chapters[Number(b.dataset.chapter78)];if(c&&confirm('Copy "'+c.name+'" without replacing current progress?'))try{say(importRecoveryChapter78(c)?'Chapter copied.':'Chapter already exists.')}catch(e){say(e.message)}});
 }
 function localRecovery78(){
  const entries={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('our-slice-'))entries[k]=localStorage.getItem(k)}
