@@ -142,10 +142,13 @@ function handleTravelMessage(d){
  }
  return true;
 }
+const ROAD_LINKS77=[['bush','foreshore',2,false],['bush','dwellingup',3,true],['bush','northcliffe',4,true],['foreshore','airport',2,false],['dwellingup','airport',3,false],['northcliffe','foreshore',4,true]];
+function roadRoute77(from,to){const queue=[{node:from,legs:[],cost:0}],best=new Map();while(queue.length){queue.sort((a,b)=>a.cost-b.cost);const q=queue.shift();if(best.has(q.node))continue;best.set(q.node,q.cost);if(q.node===to)return q.legs;for(const [a,b,length,bridge] of ROAD_LINKS77){const next=a===q.node?b:b===q.node?a:null;if(next&&!best.has(next))queue.push({node:next,cost:q.cost+length,legs:[...q.legs,{from:q.node,to:next,length,bridge}]});}}return null;}
 function startRoadTrip(destination,id=null,passenger=false){cancelTouchMovement();
 if(roadTrip)return;
+const route=roadRoute77(scene,destination);if(!route||!route.length){say('No connected road to this destination.');return;}
 tripFrom=scene;
-roadTrip={from:scene,to:destination,start:performance.now(),duration:6500,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
+roadTrip={from:scene,to:destination,route,start:performance.now(),duration:route.reduce((n,l)=>n+l.length,0)*2200,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
 panel.style.display='none';
 say(passenger?'Passenger: your partner is driving.':'Hold right or up to drive. Release to stop. Use down or left to slow or reverse.');
 }
@@ -1236,12 +1239,13 @@ if(!roadTrip.passenger&&(roadTrip.id===null||(netConn&&netConn.open))){
  roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
  if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared({type:'travel-progress',id:roadTrip.id,progress:roadTrip.progress});roadTrip.lastSync=t;}
 }
-const p=roadTrip.progress;
+const p=roadTrip.progress;let distance=p*roadTrip.route.reduce((n,l)=>n+l.length,0),leg=roadTrip.route[0];for(const l of roadTrip.route){leg=l;if(distance<=l.length)break;distance-=l.length;}const crossing=leg.bridge&&distance/leg.length>.35&&distance/leg.length<.65;
 ctx.fillStyle='#8fb6a6';ctx.fillRect(0,0,w,h);
 ctx.fillStyle=roadTrip.to==='bush'?'#718c63':'#b6c9a3';
 ctx.fillRect(0,0,w,h*.55);
 for(let i=0;i<12;i++){let x=((i*137-p*850)%(w+150)+(w+150))%(w+150)-75;tree(x,h*.45+(i%3)*20,.6+(i%2)*.3)}
-ctx.fillStyle='#686b63';ctx.fillRect(0,h*.58,w,h*.42);
+if(crossing){ctx.fillStyle='#6298ad';ctx.fillRect(0,h*.40,w,h*.60);}
+ctx.fillStyle=crossing?'#8b8171':'#686b63';ctx.fillRect(0,h*.58,w,h*.42);if(crossing){ctx.fillStyle='#d2c4a8';ctx.fillRect(0,h*.58,w,8);ctx.fillRect(0,h-9,w,8);}
 ctx.fillStyle='#e6d9ae';for(let i=0;i<8;i++){let x=((i*130-p*950)%(w+130)+(w+130))%(w+130);ctx.fillRect(x,h*.8,65,5)}
 const x=w*.48,y=h*.66;
 ctx.fillStyle='#2e3336';ctx.fillRect(x-90,y+16,180,38);
@@ -1250,6 +1254,7 @@ ctx.fillStyle='#626b71';ctx.fillRect(x-70,y-23,56,32);ctx.fillRect(x+5,y-23,54,3
 ellipse(x-59,y+52,18,18,'#292e30');ellipse(x+63,y+52,18,18,'#292e30');
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
 ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Hold right / up to drive · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
+ctx.fillStyle='#f8edcf';ctx.font='13px system-ui';ctx.fillText(destinationName77(leg.from)+' → '+destinationName77(leg.to)+(crossing?' · Bridge crossing':''),15,96);
 if(p>=1)finishRoadTrip();
 }
 function gameCalendar(now=Date.now()){
