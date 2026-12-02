@@ -309,6 +309,7 @@ function makeBackup(){
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const SLOT_KEY='our-slice-save-slots-v1';
+const PRE_RESTORE_KEY='our-slice-pre-restore-v1';
 function captureSave(){if(save()===false)throw Error('Current progress could not be saved');cafeSave();saveEcon77();return JSON.parse(JSON.stringify({format:'our-slice-backup',version:1,created:new Date().toISOString(),bush:JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}'),cafe:JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}'),foreshore:JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}'),build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},economy77:econ77}))}
 function getSlots(){try{const a=JSON.parse(localStorage.getItem(SLOT_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 let restoringChapter=false;
@@ -337,14 +338,25 @@ function restoreSave(data){
  const writes=changes.map(([k,v])=>[k,JSON.stringify(v)]);
  const before=writes.map(([k])=>[k,localStorage.getItem(k)]);
  const recoveryEntries=Object.fromEntries(before.filter(([,v])=>v!==null));
+ const previousSnapshot=localStorage.getItem(PRE_RESTORE_KEY);
+ let written=0,snapshotWritten=false;
  restoringChapter=true;
  try{
-  localStorage.setItem('our-slice-pre-restore-v1',JSON.stringify({format:'our-slice-raw-recovery',created:new Date().toISOString(),entries:recoveryEntries}));
-  for(const [k,v] of writes)localStorage.setItem(k,v);
+  localStorage.setItem(PRE_RESTORE_KEY,JSON.stringify({format:'our-slice-raw-recovery',created:new Date().toISOString(),entries:recoveryEntries}));
+  snapshotWritten=true;
+  for(const [k,v] of writes){localStorage.setItem(k,v);written++;}
   for(const [k,v] of writes)if(localStorage.getItem(k)!==v)throw Error('Save verification failed');
  }catch(e){
   let rollbackFailed=false;
-  for(const [k,v] of before)try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{rollbackFailed=true}
+  const rollback=(k,v)=>{
+   try{
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);
+    if(localStorage.getItem(k)!==v)rollbackFailed=true;
+   }catch{rollbackFailed=true;}
+  };
+  for(let i=written-1;i>=0;i--)rollback(...before[i]);
+  // Keep the new emergency snapshot if active progress could not be recovered.
+  if(snapshotWritten&&!rollbackFailed)rollback(PRE_RESTORE_KEY,previousSnapshot);
   restoringChapter=false;
   throw Error(rollbackFailed?'Restore failed; recovery snapshot retained.':'Restore failed; previous progress retained.');
  }
@@ -398,6 +410,16 @@ function importRecoveryChapter78(chapter){
  return true;
 }
 function chooseRecovery78(entries){
+ const rawSnapshot=entries?.[PRE_RESTORE_KEY];
+ let previous;
+ try{previous=typeof rawSnapshot==='string'?JSON.parse(rawSnapshot):rawSnapshot;}catch{}
+ if(previous?.entries&&typeof previous.entries==='object'&&!Array.isArray(previous.entries)){
+  entries={...entries};
+  for(const key of ['our-slice-bush-v2','our-slice-cafe-v1','our-slice-foreshore-v1',BUILD_KEY,BUILD_HISTORY_KEY,ECON77_KEY]){
+   const label='our-slice-preview-pre-restore::'+key;
+   if(Object.hasOwn(previous.entries,key)&&!Object.hasOwn(entries,label))entries[label]=previous.entries[key];
+  }
+ }
  const candidates=recoveryCandidates78(entries),chapters=recoveryChapters78(entries);
  if(!candidates.length&&!chapters.length)throw Error('No compatible recovery snapshots found');
  open('Choose recovery snapshot','<p>Nothing is replaced until you confirm. Each version is kept separate to avoid mixing incompatible saves.</p>'+candidates.map((c,i)=>'<p>'+escapeHtml(c.label)+' · '+(c.data.build?.filter(o=>!o.deleted).length??'unknown')+' buildings · '+(c.data.economy77?.money??'unknown')+' Dollarydoos <button data-recovery78="'+i+'">Restore</button></p>').join('')+'<h3>Saved adventure chapters</h3><p>Copy a chapter into your current list without replacing active progress.</p>'+chapters.map((c,i)=>'<p>'+escapeHtml(c.name)+' · '+escapeHtml(c.source)+' <button data-chapter78="'+i+'">Copy chapter</button></p>').join(''));
@@ -406,7 +428,7 @@ function chooseRecovery78(entries){
 }
 function localRecovery78(){
  const entries={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('our-slice-'))entries[k]=localStorage.getItem(k)}
- try{const previous=JSON.parse(localStorage.getItem('our-slice-pre-restore-v1')||'null');if(previous?.entries&&!Array.isArray(previous.entries))for(const [k,v] of Object.entries(previous.entries))entries['our-slice-preview-pre-restore::'+k]=v;chooseRecovery78(entries)}catch(e){say(e.message)}
+ try{chooseRecovery78(entries)}catch(e){say(e.message)}
 }
 function backupPanel(){
  const slots=getSlots();
