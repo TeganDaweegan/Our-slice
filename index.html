@@ -183,8 +183,7 @@ salvage:{title:'Salvage Yard',door:{x:580,y:340},people:[['Renee',330,210]],them
 };
 let shopPos={x:320,y:370},shopVisits={};
 function enterShop(name){cancelTouchMovement();if(vanDrive.active){say('Park the van before going inside.');return}scene=name;shopPos={x:320,y:370};shopVisits[name]=(shopVisits[name]||0)+1;panel.style.display='none';say('Inside '+shops[name].title+'. Walk up to a person and tap Interact, or use the EXIT.');document.getElementById('explore').textContent='Interact / Exit';hud();cafeSave()}
-function leaveShop(){cancelTouchMovement();scene='foreshore';const d=shops[shopLast].door;foreshore.x=d.x;foreshore.y=d.y+65;panel.style.display='none';say('Back on Cuntown main street.');document.getElementById('explore').textContent='Interact / Fish';hud();cafeSave()}
-let shopLast='opshop';
+function leaveShop(){cancelTouchMovement();const d=shops[scene].door;scene='foreshore';foreshore.x=d.x;foreshore.y=d.y+65;panel.style.display='none';say('Back on Cuntown main street.');document.getElementById('explore').textContent='Interact / Fish';hud();cafeSave()}
 function shopInteract(){
 if(shopPos.y>390&&shopPos.x<175){leaveShop();return}
 const shop=shops[scene];let near=shop.people.map(p=>({p,d:Math.hypot(shopPos.x-p[1],shopPos.y-p[2])})).sort((a,b)=>a.d-b.d)[0];
@@ -232,7 +231,7 @@ if(x<210&&y>670){showRoadExit();return}
 if(x>360&&x<550&&y>680){open('Toyota HiAce',`<p>The campervan is parked near the foreshore.</p><button id="drivevan">Get in and drive</button>`);document.getElementById('drivevan').onclick=startDriving;return}
 if(y>=280&&y<=410&&x<700){
 for(const [name,sh] of Object.entries(shops)){
-if(Math.hypot(x-sh.door.x,y-sh.door.y)<78){shopLast=name;open(sh.title,`<p>The entrance is right here.</p><button id="enter-shop">Go inside</button>`);document.getElementById('enter-shop').onclick=()=>enterShop(name);return}
+if(Math.hypot(x-sh.door.x,y-sh.door.y)<78){open(sh.title,`<p>The entrance is right here.</p><button id="enter-shop">Go inside</button>`);document.getElementById('enter-shop').onclick=()=>enterShop(name);return}
 }}
 if(x>JETTY_START+170 && x<JETTY_END-210 && Math.abs(y-450)<85){const species=fishingSpecies[Math.floor(Math.random()*fishingSpecies.length)];const got=Math.random()<.76;if(got){fishCaught[species]=(fishCaught[species]||0)+1;say('You caught '+species+'! Added to your fishing journal.')}else say('A nibble... but the fish got away.');cafeSave();hud();return}
 if(x>JETTY_END-190&&Math.abs(y-450)<150){discoverCoast('Underwater observatory');open('Underwater observatory',`<p>You and Kieran descend to the viewing windows. Aggie peers at the water, fascinated by the fish.</p><p>The observatory is a first-look interaction in this update. A fully explorable interior and researched marine life are still to come.</p>`);cafeSave();return}

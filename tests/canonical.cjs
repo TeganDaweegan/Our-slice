@@ -1,4 +1,5 @@
 const {test}=require('node:test');
+require('./shop-exit.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 test('canonical game boots and opens travel and recovery menus',async()=>{
