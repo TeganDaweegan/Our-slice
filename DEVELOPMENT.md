@@ -21,3 +21,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Added three Node VM regression cases in c6f88cc9037eb237275563a62b4c53bff431408f, exercising actual export code with synthetic storage and download stubs.
 - Added main-branch CI workflow in 86100fce7735e650f01957f4b6591fe513a723c1. CI result pending; not a browser test.
 - Exact next task: compare preview 7.14 gameplay functions against canonical index and port missing compatible behavior; check backup CI result when available.
+
+## 2 December — coastal multiplayer integration
+- Ported missing discoverCoast behavior in 6d5090c2ca1a82b7a457040ec6a34f0abab3719e; all local coastal discoveries now save and broadcast once, including walking-triggered discoveries and later jetty completion. Incoming merge remains separate to avoid echo loops.
+- Remaining preview-only named functions relate to legacy crop requests/awards and irrigation; compare semantics with canonical day-based crop and household transaction systems before porting.
+- Exact next task: add coastal sync regression coverage and inspect crop reconnect semantics. Browser and two-phone verification pending.
