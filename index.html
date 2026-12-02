@@ -1234,6 +1234,7 @@ ctx.fillStyle='#fff6de';ctx.font='bold 13px system-ui';ctx.fillText(netRole==='g
 ctx.restore();
 ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · Walk the 1,841 m jetty',14,24);
 }
+function roadFootprint77(w,h,lane,bridge){const top=h*.58+(bridge?8:0),bottom=h-(bridge?9:0),height=Math.max(0,bottom-top),scale=Math.min(1,w/200,height/120),min=top+30*scale,max=bottom-70*scale;return {scale,y:(min+max)/2+Math.max(-1,Math.min(1,Number.isFinite(lane)?lane:0))*(max-min)/2};}
 function steerRoad77(lane,steer,dt){return Math.max(-1,Math.min(1,(Number.isFinite(lane)?lane:0)+steer*Math.max(0,Math.min(80,dt))/450));}
 function drawRoadTrip(t){
 const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
@@ -1252,11 +1253,13 @@ for(let i=0;i<12;i++){let x=((i*137-p*850)%(w+150)+(w+150))%(w+150)-75;tree(x,h*
 if(crossing){ctx.fillStyle='#6298ad';ctx.fillRect(0,h*.40,w,h*.60);}
 ctx.fillStyle=crossing?'#8b8171':'#686b63';ctx.fillRect(0,h*.58,w,h*.42);if(crossing){ctx.fillStyle='#d2c4a8';ctx.fillRect(0,h*.58,w,8);ctx.fillRect(0,h-9,w,8);}
 ctx.fillStyle='#e6d9ae';for(let i=0;i<8;i++){let x=((i*130-p*950)%(w+130)+(w+130))%(w+130);ctx.fillRect(x,h*.8,65,5)}
-const x=w*.48,y=h*.58+30+(roadTrip.lane||0)*Math.max(0,Math.min(30,(h*.42-100)/2))+Math.max(0,(h*.42-100)/2);
+const footprint=roadFootprint77(w,h,roadTrip.lane,crossing),x=w*.48,y=footprint.y;
+ctx.save();ctx.translate(x,y);ctx.scale(footprint.scale,footprint.scale);ctx.translate(-x,-y);
 ctx.fillStyle='#2e3336';ctx.fillRect(x-90,y+16,180,38);
 ctx.fillStyle='#b9bebc';ctx.fillRect(x-92,y-30,184,55);
 ctx.fillStyle='#626b71';ctx.fillRect(x-70,y-23,56,32);ctx.fillRect(x+5,y-23,54,32);
 ellipse(x-59,y+52,18,18,'#292e30');ellipse(x+63,y+52,18,18,'#292e30');
+ctx.restore();
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
 ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Up/down drive · left/right steer · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
 ctx.fillStyle='#f8edcf';ctx.font='13px system-ui';ctx.fillText(destinationName77(leg.from)+' → '+destinationName77(leg.to)+(crossing?' · Bridge crossing':''),15,96);
