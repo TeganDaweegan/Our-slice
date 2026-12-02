@@ -40,3 +40,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Seed purchases now use persistent room-bound pending IDs, host receipts, retry, explicit acknowledgement and rollback (31794539c774321e041fada727743a3e9e94d699).
 - Added six VM regression cases for planting and seed purchase replay, rollback and invalid crop rejection (4679a9463243d9f77cc6837664388e152a6cfdd3). CI execution unverified.
 - Exact next task: verify canonical CI and fix failures, then finish preview migration audit and proceed to missing travel/activity gameplay. Avoid further legacy garden rewrites.
+
+## 2 December — preview recovery history
+- Existing local and imported recovery chooser already separates namespaces and requires confirmation. Fixed omission of building undo/redo history in e13931c4b231a9b194a4613c2b598e116966add9; added two regression cases in df62feb6e97743a45287a5f09d00a1352d7e7ee6.
+- CI lookup returned no runs; connector only exposes PR-triggered runs, so main push results remain unverified.
+- Exact next task: preserve preview chapter slots through explicit non-destructive import, then audit travel/activity implementation. Do not delete preview files.
