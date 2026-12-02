@@ -114,13 +114,13 @@ function sharedTravelOffer(destination){
  open('Invite to travel together',`<p>Waiting for ${netRole==='host'?'Kieran':'Tegan'} to accept the trip to ${destinationName77(destination)}.</p><button id="cancel-shared-trip">Cancel invitation</button>`);
  document.getElementById('cancel-shared-trip').onclick=()=>{sendShared({type:'travel-cancel',id});sharedTrip=null;panel.style.display='none'};
 }
-function resyncTravel(){if(roadTrip&&roadTrip.id!==null&&!roadTrip.passenger)sendShared({type:'travel-progress',id:roadTrip.id,progress:roadTrip.progress});if(travelArrival)sendShared({type:'travel-progress',id:travelArrival.id,progress:1});if(travelReceived!==null)sendShared({type:'travel-arrived',id:travelReceived});}
+function resyncTravel(){if(roadTrip&&roadTrip.id!==null&&!roadTrip.passenger)sendShared({type:'travel-progress',id:roadTrip.id,progress:roadTrip.progress,lane:roadTrip.lane});if(travelArrival)sendShared({type:'travel-progress',id:travelArrival.id,progress:1});if(travelReceived!==null)sendShared({type:'travel-arrived',id:travelReceived});}
 function handleTravelMessage(d){
  if(!d||typeof d!=='object'||!['travel-invite','travel-accept','travel-cancel','travel-decline','travel-go','travel-progress','travel-arrived'].includes(d.type))return false;
  if(d.type==='travel-arrived'){if(travelArrival?.id===d.id)travelArrival=null;return true;}
  if(d.type==='travel-progress'){
   if(travelReceived===d.id&&d.progress===1){sendShared({type:'travel-arrived',id:d.id});return true;}
-  if(roadTrip&&roadTrip.id===d.id&&roadTrip.passenger&&Number.isFinite(d.progress)){roadTrip.progress=Math.max(0,Math.min(1,d.progress));if(roadTrip.progress===1){travelReceived=d.id;finishRoadTrip();sendShared({type:'travel-arrived',id:d.id});}}
+  if(roadTrip&&roadTrip.id===d.id&&roadTrip.passenger&&Number.isFinite(d.progress)){roadTrip.progress=Math.max(0,Math.min(1,d.progress));if(Number.isFinite(d.lane))roadTrip.lane=Math.max(-1,Math.min(1,d.lane));if(roadTrip.progress===1){travelReceived=d.id;finishRoadTrip();sendShared({type:'travel-arrived',id:d.id});}}
   return true;
  }
  if(d.type==='travel-invite'){
@@ -1234,12 +1234,15 @@ ctx.fillStyle='#fff6de';ctx.font='bold 13px system-ui';ctx.fillText(netRole==='g
 ctx.restore();
 ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · Walk the 1,841 m jetty',14,24);
 }
+function steerRoad77(lane,steer,dt){return Math.max(-1,Math.min(1,(Number.isFinite(lane)?lane:0)+steer*Math.max(0,Math.min(80,dt))/450));}
 function drawRoadTrip(t){
 const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
-const throttle=panel.style.display==='none'&&!document.hidden?Math.sign(Number(!!keys.right)+Number(!!keys.up)-Number(!!keys.left)-Number(!!keys.down)):0;
+const throttle=panel.style.display==='none'&&!document.hidden?Math.sign(Number(!!keys.up)-Number(!!keys.down)):0;
 if(!roadTrip.passenger&&(roadTrip.id===null||(netConn&&netConn.open))){
+ const steer=panel.style.display==='none'&&!document.hidden?Number(!!keys.right)-Number(!!keys.left):0;
+ roadTrip.lane=steerRoad77(roadTrip.lane,steer,dt);
  roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
- if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared({type:'travel-progress',id:roadTrip.id,progress:roadTrip.progress});roadTrip.lastSync=t;}
+ if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared({type:'travel-progress',id:roadTrip.id,progress:roadTrip.progress,lane:roadTrip.lane});roadTrip.lastSync=t;}
 }
 const p=roadTrip.progress;let distance=p*roadTrip.route.reduce((n,l)=>n+l.length,0),leg=roadTrip.route[0];for(const l of roadTrip.route){leg=l;if(distance<=l.length)break;distance-=l.length;}const crossing=leg.bridge&&distance/leg.length>.35&&distance/leg.length<.65;
 ctx.fillStyle='#8fb6a6';ctx.fillRect(0,0,w,h);
@@ -1249,13 +1252,13 @@ for(let i=0;i<12;i++){let x=((i*137-p*850)%(w+150)+(w+150))%(w+150)-75;tree(x,h*
 if(crossing){ctx.fillStyle='#6298ad';ctx.fillRect(0,h*.40,w,h*.60);}
 ctx.fillStyle=crossing?'#8b8171':'#686b63';ctx.fillRect(0,h*.58,w,h*.42);if(crossing){ctx.fillStyle='#d2c4a8';ctx.fillRect(0,h*.58,w,8);ctx.fillRect(0,h-9,w,8);}
 ctx.fillStyle='#e6d9ae';for(let i=0;i<8;i++){let x=((i*130-p*950)%(w+130)+(w+130))%(w+130);ctx.fillRect(x,h*.8,65,5)}
-const x=w*.48,y=h*.66;
+const x=w*.48,y=h*.58+30+(roadTrip.lane||0)*Math.max(0,Math.min(30,(h*.42-100)/2))+Math.max(0,(h*.42-100)/2);
 ctx.fillStyle='#2e3336';ctx.fillRect(x-90,y+16,180,38);
 ctx.fillStyle='#b9bebc';ctx.fillRect(x-92,y-30,184,55);
 ctx.fillStyle='#626b71';ctx.fillRect(x-70,y-23,56,32);ctx.fillRect(x+5,y-23,54,32);
 ellipse(x-59,y+52,18,18,'#292e30');ellipse(x+63,y+52,18,18,'#292e30');
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
-ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Hold right / up to drive · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
+ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Up/down drive · left/right steer · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
 ctx.fillStyle='#f8edcf';ctx.font='13px system-ui';ctx.fillText(destinationName77(leg.from)+' → '+destinationName77(leg.to)+(crossing?' · Bridge crossing':''),15,96);
 if(p>=1)finishRoadTrip();
 }
