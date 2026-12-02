@@ -83,3 +83,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Connected weighted road graph, route selection, variable journey duration, leg labels and visual bridge crossings implemented in d107e526989b901feaf56b97362492d65f656741. Road travel remains constrained to linear route progress; free steering and geographic collision map not implemented. Network topology and lengths are provisional design defaults.
 - Known issue to address: shared passengers must receive the driver's route rather than independently calculating from their own scene. Verify invitation origin and route validation.
 - Exact next task: transmit and validate shared route origin, add route graph and travel regression tests, then implement spatial road/bridge collision and inspect missing original design features.
+
+## 2 December — route validation and regression coverage
+- Shared departure validation and common route origin implemented in 89f00d78e86fca6e06c8d87ec43f45e5f78c23a5. Both players must be at the same departure scene.
+- Four Node regression cases added in e71d6ccfffd6108e53baa95eb877b26f3b5b72df, covering connectivity, invalid destinations, bridge designation and route symmetry. Execution not verified.
+- Exact next task: spatial road steering with road-edge collision and bridge-only water crossings; then shared steering state and live regression testing.
