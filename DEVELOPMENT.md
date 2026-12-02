@@ -63,3 +63,9 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 2 December — FIFO parking race
 - Replaced hidden bay guessing with randomized visible occupied/free bays, moving NPC contender, manual movement and proximity-based parking confirmation in 5896efe9ca335c702713168c4956ababbc52bba9. No penalties; new vacancies appear. Existing independent flights retained.
 - Exact next task: test parking occupancy transitions and valid parking confirmation; audit terminal boarding and return state, then progress road trip controls. Browser and two-phone verification pending.
+
+## 2 December — manual shared road trips
+- Manual driving introduced in 7f5194ae545110a115e1737a621a490325db7dc3 (user-supplied prior commit; implementation inspected in main).
+- Driver-authoritative shared progress and passenger input isolation implemented in f8e22b96b513abc55cc2e86698b981c385d3521a. Initiator drives; passenger receives progress and arrival. Runtime tests pending.
+- Known limitation: disconnect during a journey can strand the passenger; no reconnect receipt or arrival replay yet. Existing road display is linear, not a geographic network.
+- Exact next task: implement reconnect-safe shared journey state and arrival acknowledgement, then mobile controls and designated road/bridge network. Preserve independent flights and saves.
