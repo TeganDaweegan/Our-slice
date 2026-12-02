@@ -11,3 +11,8 @@ Open PRs #1, #4, #5 require diff review; do not merge wholesale or overwrite mai
 - [ ] Audit existing shops, building, travel and activities before adding anything.
 - [ ] Complete genuinely missing Dwellingup, Northcliffe, FIFO, travel, personal touches and mobile release acceptance.
 Every session: inspect canonical code first, implement only missing work, test, commit and update checklist. Do not claim tested completion from code presence.
+
+## 2 December — recovery manifest
+- Ported PR #5 export manifest to main in 791313eeecc48b369405660121fb17b3d22acbc1. Preserves all raw entries, including preview namespaces; reports per-key building/chapter counts and malformed arrays. Browser tests pending.
+- PR #4 reviewed: documentation only; preserve its regression requirements. PR #5 now spans 263 commits and 17 files; do not merge wholesale.
+- Exact next task: add regression coverage for canonical export manifest (multiple namespaces, malformed arrays, unchanged storage), then compare remaining preview gameplay functions against main.
