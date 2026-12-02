@@ -97,3 +97,9 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Road and bridge deck footprint constraints and responsive vehicle scaling committed in e26a880b040c0507c62b668cc45aed125c6048a3. Independently checked arithmetic for 24 screen/bridge/lane combinations; all within vertical bounds. Actual browser execution unverified.
 - Codex assigned testing/debugging; hourly automation assigned missing gameplay on separate branches; interactive session owns road travel and main integration.
 - Next: geographic road/water collision beyond the existing constrained corridor, then integrate verified PRs. Preserve all saves and previews.
+
+## 2 December — mobile room entry and interrupted-departure QA
+- Baseline main `b0d81cbc7ad22fed47227df43ff85083e9f8396f`. A mobile Chromium typing test reproduced `wasde1` becoming `e1`. Global movement shortcuts consumed the other letters.
+- Code commit `eb458ffa532d4d72cc0dc67ecc8ee5cc36306f8e` preserves editable input and cursor keys while retaining the existing game controls. With localhost serving the checkout, `node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs` passed 44/44. Three shared scenarios from PR #6 also passed after switching the join step to type a lowercase room code beginning with W.
+- Local WebRTC fault-injection probes: dropping the first `travel-arrived` receipt and reconnecting replayed the acknowledgement and allowed a new invitation. Dropping `travel-go` immediately after passenger acceptance, then closing and reconnecting the data channel, left Kieran in `bush` while Tegan reached `foreshore`. This is a confirmed road release blocker for interactive development. Next acceptance check is both arrivals after interrupted departure and page reload.
+- PR #7's Node, push browser and PR browser checks all passed. Physical two-phone acceptance remains open.
