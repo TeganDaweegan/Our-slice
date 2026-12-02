@@ -1,13 +1,17 @@
-# Our Slice — canonical development
-**Only index.html on main is the playable development target.** Historical test-7-*.html files are frozen recovery references, not separate games. Never develop features in them. Preserve their storage namespaces and existing saves. Do not redirect or delete them until migration is verified.
-Target feature completion 10 December 2026; release 24 December.
-## Consolidation audit
-Compared named functions in previews 7.6–7.13 against main. Main now includes furniture copy, room relocation, fences/gates, crop beds, physical irrigation, shared household transactions and full raw safety export. Preview one-minute carrot mechanic is superseded by the approved day-based garden. Function comparison is not full behavioral equivalence.
-Open PRs #1, #4, #5 require diff review; do not merge wholesale or overwrite main. Preserve save diagnostics and requirements.
-## Next tasks in order
-- [ ] Review remaining PR diffs and preview behavior differences; port only missing compatible features into index.html.
-- [ ] Add safe preview-to-main migration and verify backups before changing any old entry points.
-- [ ] Run live browser and household regression tests; resolve failures; verify two phones.
-- [ ] Audit existing shops, building, travel and activities before adding anything.
-- [ ] Complete genuinely missing Dwellingup, Northcliffe, FIFO, travel, personal touches and mobile release acceptance.
-Every session: inspect canonical code first, implement only missing work, test, commit and update checklist. Do not claim tested completion from code presence.
+# Our Slice — canonical integration checklist
+Development target: dev/christmas-integration, index.html on that branch only. Main is live and must not be edited or merged without approval. Historical previews are frozen recovery references. Preserve our-slice-preview-7-7 storage and existing saves.
+Feature target 10 December; release 24 December 2026.
+## Evidence
+- Main baseline 8ca10973e2ed7207f0461a890686fb8c985b7f40; preview branch diverged by 263 commits versus 64 on main. Do not wholesale replace either.
+- Preview head 75cf597e6fd9072f1748c5859aafd049e001b405 passed backup manifest, browser and property workflows; these results do not verify integration.
+- Coastal discovery immediate save and peer sync ported in 4b706e6ee3329ddbf801080521c246901c95faea; readback structural checks: {"helper":true,"sites":8,"walk":true}. Browser untested.
+## Priorities
+- [ ] Port safe preview migration and backup manifest diagnostics; verify namespace compatibility and rollback before any live changes.
+- [ ] Reconcile preview-specific crop sync with newer household transaction receipts; preserve van receipts and atomic persistence.
+- [ ] Port compatible preview regression tests and run integration browser tests; verify two physical phones.
+- [ ] Audit building, irrigation, shops, travel, camping and activities; preserve existing implementations.
+- [ ] Complete missing destination interactions, artwork and mobile polish.
+## Known limitations
+No physical two-phone verification; observatory is a prototype; full feature parity not established. PRs #1, #4, #5 remain separate. Scheduled development should use this integration branch only after checking its latest head and coordinating edits.
+## Exact next task
+Inspect preview backup manifest and restore diagnostics against integration save/export code, port missing compatible diagnostics without changing existing storage keys or overwriting saves, and add regression coverage.
