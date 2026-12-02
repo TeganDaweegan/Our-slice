@@ -301,18 +301,24 @@ function handleProgressMessage(d){
  if(Date.now()-progressSentAt>1500)sendProgress();
  return true;
 }
-function makeBackup(){
- const data={format:'our-slice-backup',version:1,created:new Date().toISOString(),
+function currentSaveData(){
+ return {format:'our-slice-backup',version:1,created:new Date().toISOString(),
   bush:bushSaveData(),cafe:cafeSaveData(),foreshore:foreshoreSaveData(),
   build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},
   economy77:{...econ77,hostReceipts78:hostReceiptsSaveData78()}};
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+}
+function makeBackup(){
+ const blob=new Blob([JSON.stringify(currentSaveData(),null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='our-slice-backup-'+new Date().toISOString().slice(0,10)+'.json';
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const SLOT_KEY='our-slice-save-slots-v1';
-function captureSave(){if(save()===false)throw Error('Current progress could not be saved');cafeSave();saveEcon77();return JSON.parse(JSON.stringify({format:'our-slice-backup',version:1,created:new Date().toISOString(),bush:JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}'),cafe:JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}'),foreshore:JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}'),build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},economy77:econ77}))}
+function captureSave(){
+ if(save()===false)throw Error('Current progress could not be saved');
+ cafeSave();saveEcon77();
+ return currentSaveData();
+}
 function getSlots(){try{const a=JSON.parse(localStorage.getItem(SLOT_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 let restoringChapter=false;
 function exportAllProgress78(){

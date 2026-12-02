@@ -90,3 +90,47 @@ test('portable backup transfers current progress to a fresh browser profile when
     history: exported.buildHistory,
   });
 });
+
+test('creating and updating a chapter capture the current scene after a partial autosave failure', async t => {
+  const browser = await browserType.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage(device);
+  await page.route('https://unpkg.com/**', route => route.abort());
+  await page.goto(gameUrl);
+
+  const createChapter = async name => {
+    page.once('dialog', dialog => dialog.accept(name));
+    await page.locator('#slot-create').tap();
+    await page.locator('#msg').filter({ hasText: 'Chapter saved' }).waitFor();
+  };
+
+  await page.locator('#backup').tap();
+  await createChapter('Before travel');
+  await page.locator('#close').tap();
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'our-slice-cafe-v1') throw new DOMException('Simulated full storage', 'QuotaExceededError');
+      return write.call(this, key, value);
+    };
+  });
+
+  await page.locator('#travel').tap();
+  await page.locator('[data-dest="foreshore"]').tap();
+  await page.locator('#inventory').filter({ hasText: 'Cuntown' }).waitFor();
+  await page.locator('#backup').tap();
+  await createChapter('At the foreshore');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('[data-update="1"]').tap();
+  await page.locator('#msg').filter({ hasText: 'Progress saved: Before travel' }).waitFor();
+
+  const state = await page.evaluate(() => ({
+    autosave: JSON.parse(localStorage.getItem('our-slice-cafe-v1')).scene,
+    chapters: JSON.parse(localStorage.getItem('our-slice-save-slots-v1')).map(chapter => [chapter.name, chapter.data.cafe.scene]),
+  }));
+  assert.equal(state.autosave, 'cafe');
+  assert.deepEqual(state.chapters, [
+    ['At the foreshore', 'foreshore'],
+    ['Before travel', 'foreshore'],
+  ]);
+});
