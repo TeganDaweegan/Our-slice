@@ -49,3 +49,9 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 2 December — historical chapter copy
 - Added explicit non-destructive chapter copy from local or imported raw recovery, including chapter-only backups, namespace labels, validation, duplicate detection, capacity refusal and write verification in 6cbdff53fc9a0461afec98d29ac92163b65c153b. Existing active progress and historical keys remain untouched. Runtime verification pending.
 - Exact next task: add chapter copy regression tests, then inspect Dwellingup/Northcliffe/FIFO gameplay and implement the first genuinely missing activity.
+
+## 2 December — activity integration
+- Added three chapter migration regression cases in 72cdd3341f4fa6e6b1ce1d6f190d212923faf514.
+- Audit found existing Dwellingup fly swatting, Northcliffe daily per-player search, FIFO parking/flight/mining/wildlife/gallery. Do not recreate these.
+- Added live individual and combined Dwellingup scores in cdd1abd2456ef75a5e64d1577a99349fc35b3b18. Independent fly populations retained; score exchange is session-local, not persistent. Runtime tests pending.
+- Exact next task: ensure fly score resync on reconnect and inspect activity exit controls and remote avatar rendering, then improve FIFO parking gameplay.
