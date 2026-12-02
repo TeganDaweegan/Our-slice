@@ -45,3 +45,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Existing local and imported recovery chooser already separates namespaces and requires confirmation. Fixed omission of building undo/redo history in e13931c4b231a9b194a4613c2b598e116966add9; added two regression cases in df62feb6e97743a45287a5f09d00a1352d7e7ee6.
 - CI lookup returned no runs; connector only exposes PR-triggered runs, so main push results remain unverified.
 - Exact next task: preserve preview chapter slots through explicit non-destructive import, then audit travel/activity implementation. Do not delete preview files.
+
+## 2 December — historical chapter copy
+- Added explicit non-destructive chapter copy from local or imported raw recovery, including chapter-only backups, namespace labels, validation, duplicate detection, capacity refusal and write verification in 6cbdff53fc9a0461afec98d29ac92163b65c153b. Existing active progress and historical keys remain untouched. Runtime verification pending.
+- Exact next task: add chapter copy regression tests, then inspect Dwellingup/Northcliffe/FIFO gameplay and implement the first genuinely missing activity.
