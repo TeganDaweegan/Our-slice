@@ -137,9 +137,9 @@ function handleTravelMessage(d){
 function startRoadTrip(destination){cancelTouchMovement();
 if(roadTrip)return;
 tripFrom=scene;
-roadTrip={from:scene,to:destination,start:performance.now(),duration:6500};
+roadTrip={from:scene,to:destination,start:performance.now(),duration:6500,progress:0,lastFrame:performance.now(),lane:0};
 panel.style.display='none';
-say('Road trip underway. Both players should arrive at the same destination.');
+say('Hold right or up to drive. Release to stop. Use down or left to slow or reverse.');
 }
 function finishRoadTrip(){
 const dest=roadTrip.to;roadTrip=null;vanDrive.active=false;
@@ -1222,7 +1222,10 @@ ctx.restore();
 ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · Walk the 1,841 m jetty',14,24);
 }
 function drawRoadTrip(t){
-const w=canvas.width,h=canvas.height,p=Math.min(1,(t-roadTrip.start)/roadTrip.duration);
+const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
+const move=movementVector(dt),throttle=Math.max(-1,Math.min(1,move.x-move.y));
+roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
+const p=roadTrip.progress;
 ctx.fillStyle='#8fb6a6';ctx.fillRect(0,0,w,h);
 ctx.fillStyle=roadTrip.to==='bush'?'#718c63':'#b6c9a3';
 ctx.fillRect(0,0,w,h*.55);
@@ -1235,7 +1238,7 @@ ctx.fillStyle='#b9bebc';ctx.fillRect(x-92,y-30,184,55);
 ctx.fillStyle='#626b71';ctx.fillRect(x-70,y-23,56,32);ctx.fillRect(x+5,y-23,54,32);
 ellipse(x-59,y+52,18,18,'#292e30');ellipse(x+63,y+52,18,18,'#292e30');
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
-ctx.font='14px system-ui';ctx.fillText('Road trip · '+(netRole==='guest'?'Kieran':'Tegan')+' and Aggie',15,55);
+ctx.font='14px system-ui';ctx.fillText('Hold right / up to drive · '+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
 if(p>=1)finishRoadTrip();
 }
 function gameCalendar(now=Date.now()){
