@@ -78,3 +78,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 2 December — mobile driving input
 - Immediate digital throttle, opposing-input cancellation, modal pause and background input reset implemented in 885c37aba35673dcecf871406d80a3904674ee50. Physical phone tests pending.
 - Exact next task: implement designated connected countryside road routes with explicit bridge segments, preserving manual progress and shared driver authority. Add travel regression coverage.
+
+## 2 December — countryside road graph
+- Connected weighted road graph, route selection, variable journey duration, leg labels and visual bridge crossings implemented in d107e526989b901feaf56b97362492d65f656741. Road travel remains constrained to linear route progress; free steering and geographic collision map not implemented. Network topology and lengths are provisional design defaults.
+- Known issue to address: shared passengers must receive the driver's route rather than independently calculating from their own scene. Verify invitation origin and route validation.
+- Exact next task: transmit and validate shared route origin, add route graph and travel regression tests, then implement spatial road/bridge collision and inspect missing original design features.
