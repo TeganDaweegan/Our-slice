@@ -59,3 +59,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 2 December — activity reconnect
 - Fly scores now resend on connection open, clear stale partner state on disconnect, and resume without resetting an active round (7945d7102b8739348f5628e2f8babeb528f45ee5). Existing Set up camp control opens activity exit menu; clarified instructions. Remote avatar overlay already runs after all scene rendering.
 - Exact next task: implement FIFO parking race against moving NPC cars rather than guessing hidden free bay; add activity regression coverage. Live tests pending.
+
+## 2 December — FIFO parking race
+- Replaced hidden bay guessing with randomized visible occupied/free bays, moving NPC contender, manual movement and proximity-based parking confirmation in 5896efe9ca335c702713168c4956ababbc52bba9. No penalties; new vacancies appear. Existing independent flights retained.
+- Exact next task: test parking occupancy transitions and valid parking confirmation; audit terminal boarding and return state, then progress road trip controls. Browser and two-phone verification pending.
