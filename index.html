@@ -294,7 +294,12 @@ function getSlots(){try{const a=JSON.parse(localStorage.getItem(SLOT_KEY)||'[]')
 let restoringChapter=false;
 function exportAllProgress78(){
  const entries={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('our-slice-'))entries[k]=localStorage.getItem(k)}
- const blob=new Blob([JSON.stringify({format:'our-slice-raw-recovery',created:new Date().toISOString(),entries},null,2)],{type:'application/json'});
+ const keys=Object.keys(entries).sort();
+ const sections=keys.filter(k=>k.endsWith('our-slice-build-v1')||k.endsWith('our-slice-save-slots-v1')).map(key=>{
+  try{const value=JSON.parse(entries[key]);if(!Array.isArray(value))throw Error('Not an array');return {key,count:key.endsWith('our-slice-build-v1')?value.filter(o=>o&&!o.deleted).length:value.length};}catch{return {key,count:null};}
+ });
+ const manifest={keyCount:keys.length,keys,sections,unreadableSections:sections.filter(s=>s.count===null).map(s=>s.key)};
+ const blob=new Blob([JSON.stringify({format:'our-slice-raw-recovery',created:new Date().toISOString(),entries,manifest},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='our-slice-complete-safety-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 function restoreSave(data){
