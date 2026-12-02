@@ -31,3 +31,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Added three coastal VM regression cases (519dc9e6fe293d7e867d6cbdd7d0eb923da4ea91); expanded CI to canonical test glob (781bd0c6dc3e66b082bc41f67bd6c6913df3de2f). Results not yet verified.
 - Canonical harvest requests already persist IDs and room association, retry on reconnect, and use host receipts. Do not port legacy crop award protocol wholesale. Guest planting currently sends an unacknowledged request; needs explicit reliable acknowledgement or state reconciliation.
 - Exact next task: inspect host plant action and implement reliable guest planting feedback/reconnect handling without replacing day-based garden.
+
+## 2 December — reliable guest planting
+- Implemented room-bound pending planting IDs, reconnect retry, persistent host receipts, duplicate suppression, explicit success/decline and rollback on host save failure in 3a16680213e0bbf33889fce44801961b80af658e. Existing growth durations unchanged.
+- Exact next task: test planting retry/duplicate/rollback and inspect guest seed purchase reliability. Runtime tests pending.
