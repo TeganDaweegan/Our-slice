@@ -97,3 +97,10 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Road and bridge deck footprint constraints and responsive vehicle scaling committed in e26a880b040c0507c62b668cc45aed125c6048a3. Independently checked arithmetic for 24 screen/bridge/lane combinations; all within vertical bounds. Actual browser execution unverified.
 - Codex assigned testing/debugging; hourly automation assigned missing gameplay on separate branches; interactive session owns road travel and main integration.
 - Next: geographic road/water collision beyond the existing constrained corridor, then integrate verified PRs. Preserve all saves and previews.
+
+## 2 December — canonical mobile and co-op QA
+- Tested the canonical game with Pixel 7 and iPhone 13 Chromium emulation. Public PeerJS room creation and join passed with two isolated browser contexts in the cloud.
+- Local WebRTC regressions passed for shared purchase and insufficient funds, van transfer retry after a dropped receipt, mobile trip controls, and disconnect/reconnect during a journey. Recovery passed for copying and restoring a historical chapter while preserving the preview namespace.
+- Reproduced silent loss of the oldest chapter when adding a 13th. Creation now refuses at capacity and preserves unreadable chapter lists for recovery. Creation below capacity passed.
+- Local results on b94607b, based on main b0d81cb. All 51 cases passed (28 Node, 23 browser). Preview files were exercised by existing regression tests and kept frozen.
+- Release acceptance still needs two physical phones on separate networks, including iOS Safari. Shared trip recovery after a page reload and disconnect during invitation acceptance remain documented gaps. Geographic road collision is in parallel development.
