@@ -20,7 +20,7 @@ function tab(store = new Map(), settings = {}) {
       removeItem: key => store.delete(key),
     },
     document: { getElementById: id => buttons[id] ||= {} },
-    open() {}, say() {}, cancelTouchMovement() {}, destinationName77: x => x,
+    open() {}, say() {}, cancelTouchMovement() {}, applyUiSettings() {}, destinationName77: x => x,
     sendShared: message => sent.push(message),
     setScene: dest => { game.scene = dest; arrivals.push(dest); },
     ...settings,

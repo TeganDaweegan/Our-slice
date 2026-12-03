@@ -130,8 +130,11 @@ for (const incomplete of [false, true]) {
  });
 }
 
-test('mobile touch throttle drives a signed bridge route to Dwellingup', { timeout: 20000 }, async t => {
- const page = await mobilePage(t, { 'our-slice-cafe-v1': '{"scene":"bush"}' });
+test('mobile touch throttle works across a bridge with walking buttons hidden, without changing the preference', { timeout: 20000 }, async t => {
+ const settings = 'our-slice-ui-settings-v1';
+ const page = await mobilePage(t, { 'our-slice-cafe-v1': '{"scene":"bush"}', [settings]: '{"showDpad":false}' });
+ const throttle = page.locator('[data-key="up"]');
+ assert.equal(await throttle.isVisible(), false);
  await page.evaluate(() => {
   const fillText = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
@@ -142,7 +145,7 @@ test('mobile touch throttle drives a signed bridge route to Dwellingup', { timeo
  await page.locator('#travel').tap();
  await page.locator('#roads').tap();
  await page.locator('[data-road="dwellingup"]').tap();
- const throttle = page.locator('[data-key="up"]');
+ await throttle.waitFor({ state: 'visible' });
  await throttle.scrollIntoViewIfNeeded();
  const { x, y, width, height } = await throttle.boundingBox();
  const touch = await page.context().newCDPSession(page);
@@ -152,6 +155,8 @@ test('mobile touch throttle drives a signed bridge route to Dwellingup', { timeo
  try {
   await page.waitForFunction(() => window.qaBridgeDrawn === true);
   await page.locator('#inventory').filter({ hasText: 'Dwellingup · Campsite' }).waitFor();
+  await throttle.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).showDpad, settings), false);
  } finally {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await touch.detach();

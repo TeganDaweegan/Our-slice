@@ -37,7 +37,7 @@ const netButton=document.createElement('button');netButton.textContent='Multipla
 document.getElementById('travel').insertAdjacentElement('afterend',netButton);
 const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t}
-function netClean(){if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;}travelArrival=null;if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
+function netClean(){if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
 function pendingTransactionsPanel78(){
  const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Seed purchase',pendingSeed78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
@@ -198,10 +198,11 @@ const route=roadRoute77(origin,destination);if(!route||!route.length){say('No co
 tripFrom=scene;
 roadTrip={from:origin,to:destination,route,start:performance.now(),duration:route.reduce((n,l)=>n+l.length,0)*2200,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
 panel.style.display='none';
-say(passenger?'Passenger: your partner is driving.':'Hold right or up to drive. Release to stop. Use down or left to slow or reverse.');
+applyUiSettings();
+ say(passenger?'Passenger: your partner is driving.':'Hold up to drive or down to reverse. Use left and right to steer. Release to stop.');
 }
 function finishRoadTrip(){
-const dest=roadTrip.to;if(roadTrip.id!==null&&!roadTrip.passenger)travelArrival=travelSnapshot77(roadTrip,1);roadTrip=null;vanDrive.active=false;
+const dest=roadTrip.to;if(roadTrip.id!==null&&!roadTrip.passenger)travelArrival=travelSnapshot77(roadTrip,1);roadTrip=null;vanDrive.active=false;applyUiSettings();
 if(dest==='foreshore'){foreshore.x=350;foreshore.y=720}
 if(dest==='bush'){player.x=830;player.y=750}
 setScene(dest);
@@ -528,9 +529,9 @@ function pocketsMenu(){
 const UI_SETTINGS_KEY='our-slice-ui-settings-v1';
 let uiSettings={showDpad:true};
 try{uiSettings={...uiSettings,...JSON.parse(localStorage.getItem(UI_SETTINGS_KEY)||'{}')}}catch{}
-function applyUiSettings(){document.querySelector('.dpad').style.display=uiSettings.showDpad?'grid':'none'}
+function applyUiSettings(){document.querySelector('.dpad').style.display=(uiSettings.showDpad||!!(roadTrip&&!roadTrip.passenger))?'grid':'none'}
 function settingsMenu(){
- open('Settings',`<p class="story-lead">A few comforts for the road.</p><label><input type="checkbox" id="setting-dpad" ${uiSettings.showDpad?'checked':''}> Show directional buttons</label><p class="story-note">You can still tap the world to walk when the buttons are hidden.</p><div class="menu-section"><button id="settings-back">Back to menu</button></div>`);
+ open('Settings',`<p class="story-lead">A few comforts for the road.</p><label><input type="checkbox" id="setting-dpad" ${uiSettings.showDpad?'checked':''}> Show walking directional buttons</label><p class="story-note">You can still tap the world to walk. Driving buttons always show while you’re driving.</p><div class="menu-section"><button id="settings-back">Back to menu</button></div>`);
  panel.classList.add('game-menu');
  document.getElementById('setting-dpad').onchange=e=>{uiSettings.showDpad=e.target.checked;try{localStorage.setItem(UI_SETTINGS_KEY,JSON.stringify(uiSettings))}catch{}applyUiSettings()};
  document.getElementById('settings-back').onclick=gameMenu;
