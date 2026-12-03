@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
 const start = html.indexOf('function roadFootprint77(');
 const end = html.indexOf('function gameCalendar(', start);
+const snapshot = html.slice(html.indexOf('function travelSnapshot77('), html.indexOf('function resyncTravel('));
 assert.ok(start >= 0 && end > start);
 
 function roadFrame({ width = 640, height = 450, bridge = true, lane = 0, passenger = false, connected = true, keys = {} } = {}) {
@@ -39,7 +40,7 @@ function roadFrame({ width = 640, height = 450, bridge = true, lane = 0, passeng
   destinationName77: id => id, tree() {}, ellipse(x, y, rx, ry) { record(x - rx, y - ry, rx * 2, ry * 2); },
   finishRoadTrip() { assert.fail('Trip ended in mid-route'); },
  });
- vm.runInContext(html.slice(start, end), game);
+ vm.runInContext(snapshot + html.slice(start, end), game);
  return { draw: time => game.drawRoadTrip(time), footprint, labels, packets, roadTrip };
 }
 

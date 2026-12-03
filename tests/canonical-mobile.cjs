@@ -72,6 +72,11 @@ async function pageFor(t, device, data = {}) {
             connection.send = data => {
               if (data.type === 'position') window.qaPosition = data;
               else window.qaMessages.push(data);
+              if (window.qaDisconnectOn === data.type) {
+                window.qaDisconnectOn = null;
+                connection.close();
+                return;
+              }
               if (window.qaDrop === data.type) {
                 window.qaDrop = null;
                 return;
@@ -110,7 +115,7 @@ async function pair(t, hostData, guestData) {
   await guest.locator('#join-code').fill(code);
   await tap(guest, '#connect-room');
   await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
-  return { host, guest };
+  return { host, guest, code };
 }
 
 test('shared van transfer retries after a dropped receipt without moving timber twice', { timeout: 35000 }, async t => {
@@ -204,6 +209,51 @@ test('shared mobile road trip pauses on disconnect and delivers both players aft
   await Promise.all([host, guest].map(page => page.waitForFunction(key =>
     JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
   await resume();
+  await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
+});
+
+test('shared mobile departure survives the connection dropping before the passenger gets the start packet', { timeout: 35000 }, async t => {
+  const { host, guest } = await pair(t);
+  await tap(host, '#travel');
+  await tap(host, '#roads');
+  await tap(host, '[data-road="foreshore"]');
+  await host.evaluate(() => { window.qaDisconnectOn = 'travel-go'; });
+  await tap(guest, '#accept-shared-trip');
+  await status(host, 'other player disconnected');
+  await status(host, 'CONNECTED · Tegan');
+  await contains(guest, '#msg', 'Passenger');
+  const drive = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host, guest].map(page => page.waitForFunction(key =>
+      JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
+  } finally { await drive(); }
+});
+
+test('shared mobile passenger can reload the tab and rejoin the same trip in the same room', { timeout: 35000 }, async t => {
+  const { host, guest, code } = await pair(t);
+  await tap(host, '#travel');
+  await tap(host, '#roads');
+  await tap(host, '[data-road="foreshore"]');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+  const drive = await holdDirection(host, 'up');
+  try {
+    await host.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-progress' && m.progress > 0.15));
+  } finally { await drive(); }
+  await guest.reload();
+  await status(host, 'other player disconnected');
+  assert.equal((await read(guest, cafe)).scene, 'bush');
+  await guest.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(guest, '#join-room');
+  await guest.locator('#join-code').fill(code);
+  await tap(guest, '#connect-room');
+  await status(guest, 'CONNECTED · Kieran');
+  await contains(guest, '#msg', 'Passenger');
+  const resume = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host, guest].map(page => page.waitForFunction(key =>
+      JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
+  } finally { await resume(); }
   await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
 });
 
