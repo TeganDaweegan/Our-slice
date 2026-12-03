@@ -1,6 +1,11 @@
 # Our Slice — canonical development
 **Only index.html on main is the playable development target.** Historical test-7-*.html files are frozen recovery references, not separate games. Never develop features in them. Preserve their storage namespaces and existing saves. Do not redirect or delete them until migration is verified.
 Target feature completion 10 December 2026; release 24 December.
+## 2 December — portable backup under full storage
+- Main baseline `b0d81cbc7ad22fed47227df43ff85083e9f8396f`. With storage writes deliberately rejected, leaving the bush for the foreshore and exporting a download produced a backup with the old scene.
+- Fix commit `c135912235cb6ad54e11f2abd137d85f0745a33e` exports the running game without relying on an autosave write. The test verifies the current scene, inventory, money, building and undo history with synthetic saves. The backup format and complete raw safety export are unchanged.
+- Local suite: `node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs` with the repository served on localhost port 8765 passed 45/45. The regression runs in the existing browser workflow. Physical two-phone and iOS Safari acceptance remain open.
+
 ## Consolidation audit
 Compared named functions in previews 7.6–7.13 against main. Main now includes furniture copy, room relocation, fences/gates, crop beds, physical irrigation, shared household transactions and full raw safety export. Preview one-minute carrot mechanic is superseded by the approved day-based garden. Function comparison is not full behavioral equivalence.
 Open PRs #1, #4, #5 require diff review; do not merge wholesale or overwrite main. Preserve save diagnostics and requirements.
@@ -97,3 +102,29 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Road and bridge deck footprint constraints and responsive vehicle scaling committed in e26a880b040c0507c62b668cc45aed125c6048a3. Independently checked arithmetic for 24 screen/bridge/lane combinations; all within vertical bounds. Actual browser execution unverified.
 - Codex assigned testing/debugging; hourly automation assigned missing gameplay on separate branches; interactive session owns road travel and main integration.
 - Next: geographic road/water collision beyond the existing constrained corridor, then integrate verified PRs. Preserve all saves and previews.
+
+## 2 December — canonical mobile and co-op QA
+- Tested the canonical game with Pixel 7 and iPhone 13 Chromium emulation. Public PeerJS room creation and join passed with two isolated browser contexts in the cloud.
+- Local WebRTC regressions passed for shared purchase and insufficient funds, van transfer retry after a dropped receipt, mobile trip controls, and disconnect/reconnect during a journey. Recovery passed for copying and restoring a historical chapter while preserving the preview namespace.
+- Reproduced silent loss of the oldest chapter when adding a 13th. Creation now refuses at capacity and preserves unreadable chapter lists for recovery. Creation below capacity passed.
+- Local results on b94607b, based on main b0d81cb. All 51 cases passed (28 Node, 23 browser). Preview files were exercised by existing regression tests and kept frozen.
+- Release acceptance still needs two physical phones on separate networks, including iOS Safari. Shared trip recovery after a page reload and disconnect during invitation acceptance remain documented gaps. Geographic road collision is in parallel development.
+
+## 2 December — save recovery and road regression QA
+- Baseline main `b0d81cbc7ad22fed47227df43ff85083e9f8396f`. Hosted canonical Node run 46817143577 passed 21 cases. The path-filtered browser run 46817120856 passed 16 browser and 3 household cases at `e26a880b040c0507c62b668cc45aed125c6048a3`, the same game blob.
+- Mobile Chromium reproduced three recovery failures on the baseline. A corrupt pre-restore snapshot hid valid preview choices, a complete backup import omitted the prior snapshot, and a restore that rolled back successfully replaced the older safety snapshot. The fixes preserve the older snapshot on successful rollback and retain the new emergency snapshot if active rollback is incomplete.
+- Code commit `4f4a83f616c32049355ec343ba2000b5c3c664a3`. With localhost serving the checkout, `node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs` passed 51 cases. The new checks include body and wheel bounds, driver/passenger input isolation, and a touch-driven trip over the signed Dwellingup bridge. Node CI now includes the existing road graph tests.
+- Reused PR #6's three shared cases against this commit via `node --test --test-name-pattern='^shared ' /workspace/Our-slice-qa/tests/canonical-mobile.cjs`. All three passed over local WebRTC. The test file is from `b94607b`.
+- Road handoff: the departure message still says Right drives even though Right steers and Up drives. Geographic collision, reload during a shared trip, interrupted invitations, and physical two-phone acceptance remain open. Recheck these against the interactive road branch when it is ready for QA.
+
+## 2 December — mobile room entry and interrupted-departure QA
+- Baseline main `b0d81cbc7ad22fed47227df43ff85083e9f8396f`. A mobile Chromium typing test reproduced `wasde1` becoming `e1`. Global movement shortcuts consumed the other letters.
+- Code commit `eb458ffa532d4d72cc0dc67ecc8ee5cc36306f8e` preserves editable input and cursor keys while retaining the existing game controls. With localhost serving the checkout, `node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs` passed 44/44. Three shared scenarios from PR #6 also passed after switching the join step to type a lowercase room code beginning with W.
+- Local WebRTC fault-injection probes: dropping the first `travel-arrived` receipt and reconnecting replayed the acknowledgement and allowed a new invitation. Dropping `travel-go` immediately after passenger acceptance, then closing and reconnecting the data channel, left Kieran in `bush` while Tegan reached `foreshore`. This is a confirmed road release blocker for interactive development. Next acceptance check is both arrivals after interrupted departure and page reload.
+- PR #7's Node, push browser and PR browser checks all passed. Physical two-phone acceptance remains open.
+
+## 3 December — co-op release integration candidate
+- Combined QA PRs #6–#12 on main `b0d81cbc7ad22fed47227df43ff85083e9f8396f` in an isolated candidate. Kept both recovery and live backup capture, FIFO parking in the live café save, and all test registrations. Historical previews were not changed.
+- Node and browser command (local HTTP server on 8765, Playwright 1.62.1, Chromium 158 headless): `node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs tests/smoke.cjs tests/property-history.cjs tests/canonical.cjs tests/canonical-mobile.cjs`. Result: 61/64. All 27 standalone Node tests passed; three local WebRTC cases timed out during room pairing, before gameplay assertions. The same three cases timed out at the same pairing step against unchanged main with the same browser. This run does not establish a co-op regression or a co-op pass.
+- GitHub Pages served the unchanged main index byte-for-byte at the time of the check. Neither the live site nor real saves were changed.
+- Next: verify the integration candidate on hosted CI; then address interrupted departure and passenger reload, and the missing touch throttle when walking buttons are hidden. Verify the deployed room pairing and café-to-bush opening separately before the cross-network physical two-phone release test.
