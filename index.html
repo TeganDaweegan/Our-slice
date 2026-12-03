@@ -643,7 +643,30 @@ function bunnings77(){
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
  open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<button id="seed-shop78">Seeds</button><h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
  document.getElementById('seed-shop78').onclick=seedShop78;
- const sell=qty=>{if(netConn?.open&&netRole==='guest'){if(pendingSale78){say('Sale already pending.');return}const n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber,10000);if(n<=0)return;const pocket=Math.min(n,inventory.Timber||0),van=n-pocket,id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingSale78={id,pocket,van,room:netRoom};inventory.Timber=(inventory.Timber||0)-pocket;econ77.vanTimber-=van;save();saveEcon77();persistTransactions78();hud();netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});say('Sale requested.');return}let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
+ const sell=qty=>{if(netConn?.open&&netRole==='guest'){if(pendingSale78){say('Sale already pending.');return}const n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber,10000);if(n<=0)return;const pocket=Math.min(n,inventory.Timber||0),van=n-pocket,id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingSale78={id,pocket,van,room:netRoom};inventory.Timber=(inventory.Timber||0)-pocket;econ77.vanTimber-=van;save();saveEcon77();persistTransactions78();hud();netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});say('Sale requested.');return}
+  const pocketBefore=inventory.Timber;
+  const {vanTimber,money}=econ77;
+  const n=Math.min(qty,(pocketBefore||0)+vanTimber);
+  if(n<=0)return;
+  const fromPocket=Math.min(n,pocketBefore||0);
+  if(fromPocket)inventory.Timber=pocketBefore-fromPocket;
+  econ77.vanTimber=vanTimber-(n-fromPocket);
+  econ77.money=money+n*2;
+  const pocketsSaved=!fromPocket||save()===true;
+  if(!pocketsSaved||saveEcon77()!==true){
+   if(fromPocket)inventory.Timber=pocketBefore;
+   econ77.vanTimber=vanTimber;
+   econ77.money=money;
+   if(fromPocket&&pocketsSaved&&save()!==true){
+    say('The sale failed and the restored timber could not be saved. Keep the game open and free browser storage.');
+   }else{
+    say('Could not save the sale. Your timber and money are unchanged.');
+   }
+   return;
+  }
+  hud();bunnings77();
+ };
+
  document.getElementById('sell1').onclick=()=>sell(1);
  document.getElementById('sell10').onclick=()=>sell(10);
  document.getElementById('sellall').onclick=()=>sell(total);
