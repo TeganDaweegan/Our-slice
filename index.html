@@ -32,12 +32,12 @@
 (()=>{'use strict';const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),panel=document.getElementById('panel');const W=1900,H=1450;let player={x:830,y:750},dog={x:860,y:772},camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},inventory={},stored={},camp='none',discovered=new Set(),last=0,bird=0,swear=0;const spots=[{x:660,y:590,n:'Campervan',desc:'Your silver-grey HiAce with its pop-top and awning.'},{x:1100,y:440,n:'Granite lookout',desc:'A broad granite outcrop, warm in the afternoon sun.'},{x:960,y:1040,n:'Seasonal creek',desc:'A winding seasonal creek running through the property.'},{x:425,y:960,n:'Old walking trail',desc:'A quiet track through the woodland.'},{x:1510,y:770,n:'Secret clearing',desc:'A sheltered clearing with room to build or garden.'},{x:1400,y:1160,n:'Unusual tree',desc:'There is a tiny, curious hollow in the trunk.'}];const finds=[{x:745,y:690,n:'Fallen branch',item:'Timber',qty:2},{x:1190,y:520,n:'Smooth stones',item:'Stone',qty:3},{x:520,y:875,n:'Gumnuts',item:'Gumnuts',qty:4},{x:1520,y:815,n:'Interesting bottle',item:'Vintage bottle',qty:1},{x:1130,y:1130,n:'Driftwood',item:'Driftwood',qty:1},{x:370,y:490,n:'Old tin',item:'Vintage tin',qty:1},{x:720,y:850,n:'Fallen log',item:'Timber',qty:5,visual:'log'},{x:1290,y:1000,n:'Fallen log',item:'Timber',qty:5,visual:'log'}];let foreshore={x:350,y:430},fishCaught={},jettyWalked=false,foreshoreFound=new Set(),trainRides=0;let scene='cafe', cafePos={x:365,y:310}, cafeGames=0, cafeBest=0, gameRound=null, gameStep=0, gameAnswers={}, gameScore=0;
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
 const NET_PREFIX='ourslice-xmas70-';
-let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend=0;let sharedGame=null;let sharedTrip=null;let travelArrival=null;let sharedHistory=[];
+let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend=0;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
 const netButton=document.createElement('button');netButton.textContent='Multiplayer';netButton.style.fontSize='15px';netButton.style.padding='9px';
 document.getElementById('travel').insertAdjacentElement('afterend',netButton);
 const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t}
-function netClean(){if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
+function netClean(){if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
 function pendingTransactionsPanel78(){
  const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Seed purchase',pendingSeed78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
@@ -53,8 +53,8 @@ netButton.onclick=netDialog;
 // On reload, allow the other tab to accept a new connection without clearing the ride receipt.
 addEventListener('pagehide',e=>{if(!e.persisted&&netConn?.open)try{netConn.close()}catch{}});
 function netAttach(c){householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
-c.on('data',d=>{if(netConn!==c)return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
+c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('data',d=>{if(netConn!==c)return;if(handleIntroHome77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
 c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
@@ -97,7 +97,21 @@ const questions=[
 {q:'Which animal would they want to meet?',a:['Numbat','Tawny frogmouth','Quokka','An extremely judgmental emu']}
 ];
 let introArrived=false,parked77=false;
-function exitCafe(){if(introArrived){setScene('foreshore');foreshore.x=350;foreshore.y=420;return}introArrived=true;player.x=830;player.y=750;dog.x=690;dog.y=620;setScene('bush');save();say('Aggie: About fucking time. Let’s get started!')}
+function arriveAtIntroHome77(){
+ if(introArrived||scene!=='cafe'||roadTrip||restoringChapter)return false;
+ introArrived=true;player.x=830;player.y=750;dog.x=690;dog.y=620;
+ setScene('bush');save();say('Aggie: About fucking time. Let’s get started!');return true;
+}
+function handleIntroHome77(d){
+ if(d?.type!=='intro-home77')return false;
+ // This special transition is only for a paired player's own first café visit.
+ // Later arrivals, independent travel, and existing saves are never moved.
+ arriveAtIntroHome77();return true;
+}
+function exitCafe(){
+ if(introArrived){setScene('foreshore');foreshore.x=350;foreshore.y=420;return}
+ if(arriveAtIntroHome77()&&netConn?.open){introArrivalRoom77=netRoom;sendShared({type:'intro-home77'});}
+}
 function cafeSaveData(){return {scene,cafeGames,cafeBest,introArrived,parked77}}
 function foreshoreSaveData(){return {foreshore,fishCaught,jettyWalked,foreshoreFound:[...foreshoreFound],trainRides}}
 function cafeSave(){if(restoringChapter)return;try{localStorage.setItem('our-slice-cafe-v1',JSON.stringify(cafeSaveData()))}catch{};try{localStorage.setItem('our-slice-foreshore-v1',JSON.stringify(foreshoreSaveData()))}catch{}}

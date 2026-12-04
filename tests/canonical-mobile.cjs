@@ -257,6 +257,24 @@ test('shared mobile passenger can reload the tab and rejoin the same trip in the
   await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
 });
 
+test('paired first café exit brings both players home once, with the intro saved across reload', { timeout: 30000 }, async t => {
+  const initial = { [cafe]: { scene: 'cafe', introArrived: false } };
+  const { host, guest } = await pair(t, initial, initial);
+  const stage = host.locator('#view');
+  const box = await stage.boundingBox();
+  await stage.tap({ position: { x: box.width * 90 / 640, y: box.height * 382 / 450 } });
+  for (const page of [host, guest]) {
+    await contains(page, '#msg', 'Aggie: About fucking time.');
+    assert.equal((await read(page, cafe)).scene, 'bush');
+    assert.equal((await read(page, cafe)).introArrived, true);
+  }
+  await host.evaluate(() => window.qaConnection.send({ type: 'intro-home77' }));
+  await guest.reload();
+  assert.equal((await read(guest, cafe)).scene, 'bush');
+  assert.equal((await read(guest, cafe)).introArrived, true);
+  assert.ok(!(await guest.locator('#msg').innerText()).includes('Aggie: About fucking time.'));
+});
+
 const chapter = {
   name: 'Historical chapter', date: '2026-11-20',
   data: { format: 'our-slice-backup', version: 1, bush: { player, inventory: { Timber: 2 } },

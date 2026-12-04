@@ -135,3 +135,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - All 31 local Node checks passed, including four new protocol tests. Added two mobile Chromium WebRTC regressions for interrupted departure and passenger reload; verify the hosted browser result before merging or deployment. Repeat co-op acceptance on two physical phones.
 - Next: verify both changes in hosted browser CI, then test the real hosted pairing and café opening. Keep the live game unchanged until the candidate is verified.
 - Touch driving: the directional pad is now temporarily available to the driver even if walking buttons are disabled. The saved walking preference is not changed, and the pad returns to that preference on arrival or leaving a shared trip. Corrected the throttle/steering instructions. The mobile bridge regression now tests the hidden setting before, during and after a trip.
+
+## 4 December — paired Goose Café opening
+- On the road recovery candidate, the first café exit now brings a connected partner home too if they are on their own first café visit. Both profiles save the opening as completed, and a duplicate message cannot replay Aggie’s greeting or move an established save. Solo and later café exits keep their earlier behaviour.
+- Added three Node regressions and a paired mobile Chromium play-through starting in the café. Release verification still requires the hosted candidate’s production pairing and actual phones on separate networks.
