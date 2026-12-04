@@ -37,7 +37,7 @@ const netButton=document.createElement('button');netButton.textContent='Multipla
 document.getElementById('travel').insertAdjacentElement('afterend',netButton);
 const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t}
-function netClean(){if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
+function netClean(){if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';leaveWorldClock77();if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
 function pendingTransactionsPanel78(){
  const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Seed purchase',pendingSeed78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
@@ -53,9 +53,9 @@ netButton.onclick=netDialog;
 // On reload, allow the other tab to accept a new connection without clearing the ride receipt.
 addEventListener('pagehide',e=>{if(!e.persisted&&netConn?.open)try{netConn.close()}catch{}});
 function netAttach(c){householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
-c.on('data',d=>{if(netConn!==c)return;if(handleIntroHome77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
-c.on('close',()=>{if(netConn!==c)return;netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
+c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('data',d=>{if(netConn!==c)return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
+c.on('close',()=>{if(netConn!==c)return;leaveWorldClock77();netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
 function netCreate(){if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='host';netRoom=Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'0');netSay('creating room…');netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase());
@@ -97,6 +97,8 @@ const questions=[
 {q:'Which animal would they want to meet?',a:['Numbat','Tawny frogmouth','Quokka','An extremely judgmental emu']}
 ];
 let introArrived=false,parked77=false;
+const WORLD_DAY_MS77=3600000,WORLD_CLOCK_MAX77=90*1000*WORLD_DAY_MS77;
+let worldClockMs77=0,remoteClockMs77=null,worldFrameAt77=null,worldCheckpoint77=0,worldBroadcast77=0;
 function arriveAtIntroHome77(){
  if(introArrived||scene!=='cafe'||roadTrip||restoringChapter)return false;
  introArrived=true;player.x=830;player.y=750;dog.x=690;dog.y=620;
@@ -112,10 +114,10 @@ function exitCafe(){
  if(introArrived){setScene('foreshore');foreshore.x=350;foreshore.y=420;return}
  if(arriveAtIntroHome77()&&netConn?.open){introArrivalRoom77=netRoom;sendShared({type:'intro-home77'});}
 }
-function cafeSaveData(){return {scene,cafeGames,cafeBest,introArrived,parked77}}
+function cafeSaveData(){return {scene,cafeGames,cafeBest,introArrived,parked77,worldClockMs77:Math.round(worldClockMs77)}}
 function foreshoreSaveData(){return {foreshore,fishCaught,jettyWalked,foreshoreFound:[...foreshoreFound],trainRides}}
 function cafeSave(){if(restoringChapter)return;try{localStorage.setItem('our-slice-cafe-v1',JSON.stringify(cafeSaveData()))}catch{};try{localStorage.setItem('our-slice-foreshore-v1',JSON.stringify(foreshoreSaveData()))}catch{}}
-try{const c=JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}');scene=c.scene||'cafe';cafeGames=c.cafeGames||0;cafeBest=c.cafeBest||0;parked77=c.parked77===true;introArrived=typeof c.introArrived==='boolean'?c.introArrived:!!c.scene}catch{}
+try{const c=JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}');scene=c.scene||'cafe';cafeGames=c.cafeGames||0;cafeBest=c.cafeBest||0;parked77=c.parked77===true;introArrived=typeof c.introArrived==='boolean'?c.introArrived:!!c.scene;worldClockMs77=initialWorldClock77(c)}catch{}
 try{const f=JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}');if(f.foreshore&&Number.isFinite(f.foreshore.x)&&Number.isFinite(f.foreshore.y))foreshore=f.foreshore;fishCaught=f.fishCaught||{};jettyWalked=!!f.jettyWalked;foreshoreFound=new Set(f.foreshoreFound||[]);trainRides=f.trainRides||0}catch{}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function destinationName77(id){return ({bush:'Our Slice',foreshore:'Cuntown',dwellingup:'Dwellingup',northcliffe:'Northcliffe',airport:'FIFO airport',mining:'Mining camp'})[id]||'Unknown destination'}
@@ -1244,7 +1246,7 @@ function storage(){
   if(!count){const p=document.createElement('p');p.textContent='Empty';root.appendChild(p)}
  }
 }
-function setupCamp(){if(isAwayCamp77(scene)){openAwayCamp77();return}if(scene!=='bush'){say('Camping is available at the bush block. Use Travel to visit.');return}if(!nearVan()){say('Walk near your van to set up camp.');return}open('Choose a campsite preset','<p>One tap places the setup beside your van.</p><button data-camp="van">Campervan + awning</button><button data-camp="swag">Swag</button><button data-camp="tent">Tent</button><button data-camp="none">Pack up</button>');panel.querySelectorAll('[data-camp]').forEach(b=>b.onclick=()=>{camp=b.dataset.camp;panel.style.display='none';say(camp==='none'?'Campsite packed away.':`Set up ${camp} campsite.`);save()})}document.getElementById('journal').onclick=journal;document.getElementById('explore').onclick=explore;document.getElementById('storage').onclick=storage;document.getElementById('camp').onclick=setupCamp;for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;b.classList.add('pressed')});const release=e=>{e.preventDefault();keys[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',()=>{keys[k]=false;b.classList.remove('pressed')})}document.getElementById('controls').addEventListener('contextmenu',e=>e.preventDefault());document.getElementById('controls').addEventListener('selectstart',e=>e.preventDefault());window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;cancelTouchMovement();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}});document.addEventListener('keydown',e=>{
+function setupCamp(){if(isAwayCamp77(scene)){openAwayCamp77();return}if(scene!=='bush'){say('Camping is available at the bush block. Use Travel to visit.');return}if(!nearVan()){say('Walk near your van to set up camp.');return}open('Choose a campsite preset','<p>One tap places the setup beside your van.</p><button data-camp="van">Campervan + awning</button><button data-camp="swag">Swag</button><button data-camp="tent">Tent</button><button data-camp="none">Pack up</button>'+(camp!=='none'?'<button id="sleep-world77">Sleep until morning</button>':''));panel.querySelector('#sleep-world77')?.addEventListener('click',sleepWorldClock77);panel.querySelectorAll('[data-camp]').forEach(b=>b.onclick=()=>{camp=b.dataset.camp;panel.style.display='none';say(camp==='none'?'Campsite packed away.':`Set up ${camp} campsite.`);save()})}document.getElementById('journal').onclick=journal;document.getElementById('explore').onclick=explore;document.getElementById('storage').onclick=storage;document.getElementById('camp').onclick=setupCamp;for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;b.classList.add('pressed')});const release=e=>{e.preventDefault();keys[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',()=>{keys[k]=false;b.classList.remove('pressed')})}document.getElementById('controls').addEventListener('contextmenu',e=>e.preventDefault());document.getElementById('controls').addEventListener('selectstart',e=>e.preventDefault());window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;cancelTouchMovement();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}});document.addEventListener('keydown',e=>{
  const target=e.target;
  if(target instanceof HTMLElement&&(target.isContentEditable||target.matches('input, textarea, select')))return;
  const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'}[e.key];
@@ -1398,9 +1400,58 @@ ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner
 ctx.fillStyle='#f8edcf';ctx.font='13px system-ui';ctx.fillText(destinationName77(leg.from)+' → '+destinationName77(leg.to)+(crossing?' · Bridge crossing':''),15,96);
 if(p>=1)finishRoadTrip();
 }
-function gameCalendar(now=Date.now()){
- const dayMs=60*60*1000,epoch=Date.UTC(2026,11,1);
- const elapsed=Math.max(0,now-epoch),day=Math.floor(elapsed/dayMs),minute=Math.floor((elapsed%dayMs)*1440/dayMs);
+function isWorldClock77(value){
+ return Number.isSafeInteger(value)&&value>=0&&value<WORLD_CLOCK_MAX77;
+}
+function initialWorldClock77(saved,now=Date.now()){
+ if(isWorldClock77(saved.worldClockMs77))return saved.worldClockMs77;
+ // Preserve the current calendar day during the one-time upgrade of an existing save.
+ // New profiles start at dawn. Wall time never advances an upgraded save.
+ return saved.scene?Math.max(0,Math.min(WORLD_CLOCK_MAX77-1,Math.floor(now-Date.UTC(2026,11,1)))):WORLD_DAY_MS77/4;
+}
+function worldGuest77(){return netRole==='guest'&&!!netConn?.open}
+function effectiveWorldClock77(){return worldGuest77()&&remoteClockMs77!==null?remoteClockMs77:worldClockMs77}
+function saveWorldClock77(){
+ if(restoringChapter)return false;
+ try{localStorage.setItem('our-slice-cafe-v1',JSON.stringify(cafeSaveData()));return true}catch{return false}
+}
+function sendWorldClock77(){
+ if(netRole==='host'&&netConn?.open)sendShared({type:'world-clock77',elapsed:Math.round(worldClockMs77)});
+}
+function handleWorldClock77(packet){
+ if(packet?.type!=='world-clock77')return false;
+ if(worldGuest77()&&isWorldClock77(packet.elapsed)&&(remoteClockMs77===null||packet.elapsed>=remoteClockMs77))remoteClockMs77=packet.elapsed;
+ return true;
+}
+function leaveWorldClock77(){
+ if(remoteClockMs77===null)return;
+ // Never rewind a guest's independent calendar when leaving a room.
+ if(remoteClockMs77>worldClockMs77){worldClockMs77=remoteClockMs77;saveWorldClock77()}
+ remoteClockMs77=null;
+}
+function tickWorldClock77(frameTime,hidden=document.hidden){
+ if(hidden||restoringChapter){worldFrameAt77=null;return}
+ const dt=worldFrameAt77===null?0:frameTime-worldFrameAt77;
+ worldFrameAt77=frameTime;
+ if(!worldGuest77()&&Number.isFinite(dt)&&dt>0&&dt<=1000){
+  worldClockMs77=Math.min(WORLD_CLOCK_MAX77-1,worldClockMs77+dt);
+  worldCheckpoint77+=dt;
+  if(worldCheckpoint77>=15000){worldCheckpoint77=0;saveWorldClock77()}
+ }
+ if(netRole==='host'&&netConn?.open&&frameTime-worldBroadcast77>=1500){worldBroadcast77=frameTime;sendWorldClock77()}
+}
+function sleepWorldClock77(){
+ if(restoringChapter)return false;
+ if(worldGuest77()){say('Tegan can choose when to advance the shared day.');return false}
+ const old=worldClockMs77;
+ const next=(Math.floor(old/WORLD_DAY_MS77)+1.25)*WORLD_DAY_MS77;
+ if(!isWorldClock77(next))return false;
+ worldClockMs77=next;
+ if(!saveWorldClock77()){worldClockMs77=old;say('Could not save the new day. Try again.');return false}
+ sendWorldClock77();panel.style.display='none';say('A new day begins.');return true;
+}
+function gameCalendar(elapsed=effectiveWorldClock77()){
+ const dayMs=WORLD_DAY_MS77,day=Math.floor(elapsed/dayMs),minute=Math.floor((elapsed%dayMs)*1440/dayMs);
  const seasons=['Birak','Bunuru','Djeran','Makuru','Djilba','Kambarang'];
  return {day:day+1,year:Math.floor(day/90)+1,season:seasons[Math.floor(day/15)%6],seasonDay:day%15+1,hour:Math.floor(minute/60),minute:minute%60};
 }
@@ -1529,7 +1580,7 @@ function flyScoreText77(){
 function spawnFly77(){return {x:.12+Math.random()*.76,y:.19+Math.random()*.66}}
 function startFlies77(){if(scene!=='dwellingup')return;if(flyGame77.active){panel.style.display='none';return}flyGame77.active=true;flyGame77.caught=0;flyGame77.fed=0;flyGame77.flies=Array.from({length:8},spawnFly77);sendFlyScore77();hud();panel.style.display='none';say('Walk near a march fly and tap Explore to swat it. Return to the HiAce to feed Aggie.')}
 function interactFlies77(){const p=awayPosition77.dwellingup;if(Math.hypot((p.x-.5)*canvas.width,(p.y-.65)*canvas.height)<45&&flyGame77.caught){flyGame77.fed+=flyGame77.caught;flyGame77.caught=0;sendFlyScore77();hud();say('Aggie ate the march flies! Total fed: '+flyGame77.fed);return}const i=flyGame77.flies.findIndex(f=>Math.hypot((p.x-f.x)*canvas.width,(p.y-f.y)*canvas.height)<40);if(i<0){say('Move closer to a march fly, or return to the HiAce to feed Aggie.');return}flyGame77.caught++;flyGame77.flies[i]=spawnFly77();sendFlyScore77();hud();say('March fly collected. Carrying '+flyGame77.caught+'.')}
-function openAwayCamp77(){if(scene==='airport'||scene==='mining'){openFifo77();return}const location=scene;if(!isAwayCamp77(location))return;open(destinationName77(location)+' campsite','<p>Use Set up camp at any time to return here from an activity. Choose a campsite beside the HiAce. Your setup is saved separately for each destination.</p><button data-awaycamp="van">Campervan + awning</button><button data-awaycamp="swag">Swag</button><button data-awaycamp="tent">Tent</button><button data-awaycamp="none">Pack up</button><button id="awayRoad77">Road signs</button>'+(location==='dwellingup'?'<button id="flyStart77">'+(flyGame77.active?'Resume fly game':'Aggie and the Flies')+'</button><button id="flyStop77">Finish fly game</button>':'')+(location==='northcliffe'?'<button id="northStart77">Daily search-and-find</button>':'')+'');panel.querySelectorAll('[data-awaycamp]').forEach(b=>b.onclick=()=>{if(scene!==location)return;if(restoringChapter)return;const previous=awayCamp77[location];awayCamp77[location]=b.dataset.awaycamp;if(save()===false){awayCamp77[location]=previous;return}panel.style.display='none';say('Campsite saved at '+destinationName77(location)+'.');});document.getElementById('awayRoad77').onclick=showRoadExit;if(location==='northcliffe')document.getElementById('northStart77').onclick=northChecklist77;if(location==='dwellingup'){document.getElementById('flyStart77').onclick=startFlies77;document.getElementById('flyStop77').onclick=()=>{flyGame77.active=false;sendFlyScore77();hud();panel.style.display='none';say('Fly game finished. Aggie ate '+flyGame77.fed+' march flies.')}}}
+function openAwayCamp77(){if(scene==='airport'||scene==='mining'){openFifo77();return}const location=scene;if(!isAwayCamp77(location))return;open(destinationName77(location)+' campsite','<p>Use Set up camp at any time to return here from an activity. Choose a campsite beside the HiAce. Your setup is saved separately for each destination.</p><button data-awaycamp="van">Campervan + awning</button><button data-awaycamp="swag">Swag</button><button data-awaycamp="tent">Tent</button><button data-awaycamp="none">Pack up</button><button id="awayRoad77">Road signs</button>'+(awayCamp77[location]!=='none'?'<button id="sleep-world77">Sleep until morning</button>':'')+(location==='dwellingup'?'<button id="flyStart77">'+(flyGame77.active?'Resume fly game':'Aggie and the Flies')+'</button><button id="flyStop77">Finish fly game</button>':'')+(location==='northcliffe'?'<button id="northStart77">Daily search-and-find</button>':'')+'');panel.querySelectorAll('[data-awaycamp]').forEach(b=>b.onclick=()=>{if(scene!==location)return;if(restoringChapter)return;const previous=awayCamp77[location];awayCamp77[location]=b.dataset.awaycamp;if(save()===false){awayCamp77[location]=previous;return}panel.style.display='none';say('Campsite saved at '+destinationName77(location)+'.');});panel.querySelector('#sleep-world77')?.addEventListener('click',sleepWorldClock77);document.getElementById('awayRoad77').onclick=showRoadExit;if(location==='northcliffe')document.getElementById('northStart77').onclick=northChecklist77;if(location==='dwellingup'){document.getElementById('flyStart77').onclick=startFlies77;document.getElementById('flyStop77').onclick=()=>{flyGame77.active=false;sendFlyScore77();hud();panel.style.display='none';say('Fly game finished. Aggie ate '+flyGame77.fed+' march flies.')}}}
 function moveAway77(dt){const p=awayPosition77[scene];if(!p)return;const m=movementVector(dt);p.x=Math.max(.04,Math.min(.96,p.x+m.x*dt*WALK_SPEED/Math.max(1,canvas.width)));p.y=Math.max(.09,Math.min(.95,p.y+m.y*dt*WALK_SPEED/Math.max(1,canvas.height)))}
 const miningWild77=[{name:'Perentie',x:.25,y:.57,phase:1},{name:'Central bearded dragon',x:.59,y:.59,phase:3},{name:'Zebra finch',x:.79,y:.69,phase:5},{name:'Spinifex pigeon',x:.43,y:.48,phase:7}];
 function miningWildPosition77(animal){const t=Date.now()/2200+animal.phase,p=awayPosition77.mining;let x=animal.x+Math.sin(t)*.035,y=animal.y+Math.cos(t*.7)*.025;const dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);if(d<.13){const push=(.13-d)/Math.max(.01,d);x+=dx*push;y+=dy*push}return {x:Math.max(.08,Math.min(.92,x)),y:Math.max(.42,Math.min(.9,y))}}
@@ -1612,6 +1663,8 @@ function movementVector(dt){
  if(v>1){touchMove.velocity.x/=v;touchMove.velocity.y/=v}
  return touchMove.velocity;
 }
-function frame(t){if(sharedTrip&&Date.now()>sharedTrip.expires){sendShared({type:'travel-cancel',id:sharedTrip.id});if(readTravelRecord77()?.id===sharedTrip.id)writeTravelRecord77(null);sharedTrip=null;say('Road trip invitation expired. Send a new invitation.')}const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&isAwayCamp77(scene)&&panel.style.display==='none')moveAway77(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
+document.addEventListener('visibilitychange',()=>{worldFrameAt77=null;if(document.hidden)saveWorldClock77()});
+addEventListener('pagehide',()=>{leaveWorldClock77();saveWorldClock77()});
+function frame(t){tickWorldClock77(t);if(sharedTrip&&Date.now()>sharedTrip.expires){sendShared({type:'travel-cancel',id:sharedTrip.id});if(readTravelRecord77()?.id===sharedTrip.id)writeTravelRecord77(null);sharedTrip=null;say('Road trip invitation expired. Send a new invitation.')}const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&isAwayCamp77(scene)&&panel.style.display==='none')moveAway77(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
 if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){discoverCoast('Jetty end',foreshore.x>JETTY_END-110)}if(foreshore.x>700&&foreshore.x<800)discoverCoast('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);drawSeasonalWeather(t);drawDaylight();netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}hud();setScene(scene);setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);updateGameCalendar();setInterval(updateGameCalendar,1000);requestAnimationFrame(frame)})();
 </script></body></html>

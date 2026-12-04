@@ -340,3 +340,18 @@ test('creating a chapter leaves an unreadable legacy chapter list intact', async
   assert.equal(await page.evaluate(key => localStorage.getItem(key), slots), unreadable);
   await contains(page, '#msg', 'Existing chapter list is invalid');
 });
+
+test('camp sleep advances both players to the same next morning and survives reload', { timeout: 35000 }, async t => {
+  const worldClockMs77 = 900000;
+  const { host, guest } = await pair(t,
+    { [bush]: { player, camp: 'van' }, [cafe]: { scene: 'bush', worldClockMs77 } },
+    { [cafe]: { scene: 'bush', worldClockMs77 } },
+  );
+  await Promise.all([host, guest].map(page => contains(page, '#game-calendar', 'Birak 1/15')));
+  await tap(host, '#camp');
+  await host.getByRole('button', { name: 'Sleep until morning' }).tap();
+  await Promise.all([host, guest].map(page => contains(page, '#game-calendar', 'Birak 2/15')));
+  assert.ok((await read(host, cafe)).worldClockMs77 >= 4500000);
+  await host.reload();
+  await contains(host, '#game-calendar', 'Birak 2/15');
+});

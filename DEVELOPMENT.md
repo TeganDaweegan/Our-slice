@@ -139,3 +139,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 4 December — paired Goose Café opening
 - On the road recovery candidate, the first café exit now brings a connected partner home too if they are on their own first café visit. Both profiles save the opening as completed, and a duplicate message cannot replay Aggie’s greeting or move an established save. Solo and later café exits keep their earlier behaviour.
 - Added three Node regressions and a paired mobile Chromium play-through starting in the café. Release verification still requires the hosted candidate’s production pairing and actual phones on separate networks.
+
+## 4 December: active world calendar candidate
+- The world calendar was driven by wall time, which advanced eight game days during an eight-hour absence. It now accumulates visible play time, saves with café progress and resumes the saved time. Existing saves retain their prior displayed day on first upgrade.
+- An established campsite offers Sleep until morning. Solo players or the co-op room host can advance to dawn; guests follow the host's calendar. On leaving, a guest's independent clock never rewinds. Crop simulation remains unchanged.
+- Added deterministic cases for active play, background and offline pause, migration, sleep, failed writes, season rollover, host sync and disconnect. Check touch and two-browser tests before merging.
