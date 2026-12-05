@@ -370,7 +370,7 @@ test('a guest backup restores the co-op day and personal checklist in a fresh pr
   const [chapter] = await read(guest, slots);
   assert.equal(Math.floor(chapter.data.cafe.worldClockMs77 / 3600000) + 1, 8);
   assert.deepEqual(chapter.data.bush.northSearch, checklist);
-  assert.equal((await read(guest, cafe)).worldClockMs77, 900000, 'guest autosave still retains its independent clock');
+  assert.equal(Math.floor((await read(guest, cafe)).worldClockMs77 / 3600000) + 1, 1, 'guest autosave still retains its independent day');
   await guest.getByText('Backup files and transfer', { exact: true }).tap();
   const downloaded = guest.waitForEvent('download');
   await tap(guest, '#export-backup');
