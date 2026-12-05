@@ -114,7 +114,7 @@ function exitCafe(){
  if(introArrived){setScene('foreshore');foreshore.x=350;foreshore.y=420;return}
  if(arriveAtIntroHome77()&&netConn?.open){introArrivalRoom77=netRoom;sendShared({type:'intro-home77'});}
 }
-function cafeSaveData(){return {scene,cafeGames,cafeBest,introArrived,parked77,worldClockMs77:Math.round(worldClockMs77)}}
+function cafeSaveData(clock=worldClockMs77){return {scene,cafeGames,cafeBest,introArrived,parked77,worldClockMs77:Math.round(clock)}}
 function foreshoreSaveData(){return {foreshore,fishCaught,jettyWalked,foreshoreFound:[...foreshoreFound],trainRides}}
 function cafeSave(){if(restoringChapter)return;try{localStorage.setItem('our-slice-cafe-v1',JSON.stringify(cafeSaveData()))}catch{};try{localStorage.setItem('our-slice-foreshore-v1',JSON.stringify(foreshoreSaveData()))}catch{}}
 try{const c=JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}');scene=c.scene||'cafe';cafeGames=c.cafeGames||0;cafeBest=c.cafeBest||0;parked77=c.parked77===true;introArrived=typeof c.introArrived==='boolean'?c.introArrived:!!c.scene;worldClockMs77=initialWorldClock77(c)}catch{}
@@ -363,7 +363,8 @@ function handleProgressMessage(d){
 }
 function currentSaveData(){
  return {format:'our-slice-backup',version:1,created:new Date().toISOString(),
-  bush:bushSaveData(),cafe:cafeSaveData(),foreshore:foreshoreSaveData(),
+  // Portable snapshots must keep the calendar used to record the activity progress.
+  bush:bushSaveData(),cafe:cafeSaveData(effectiveWorldClock77()),foreshore:foreshoreSaveData(),
   build:buildObjects,buildHistory:{undo:buildHistory,redo:buildRedo},
   economy77:{...econ77,hostReceipts78:hostReceiptsSaveData78()}};
 }

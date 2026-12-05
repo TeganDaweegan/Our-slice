@@ -74,3 +74,19 @@ test('a locally more advanced guest save is not rewound on disconnect',()=>{
  guest.run('leaveWorldClock77();netConn.open=false;');
  assert.equal(guest.calendar().day,11);
 });
+
+test('a guest chapter or portable backup records the shared day alongside personal progress',()=>{
+ const t=makeTab({role:'guest',connected:true,saved:{worldClockMs77:day/4}});
+ const saveStart=html.indexOf('function currentSaveData(');
+ const saveEnd=html.indexOf('function makeBackup(',saveStart);
+ assert.ok(saveStart>0&&saveEnd>saveStart);
+ t.ctx.bushSaveData=()=>({northSearch:{day:8,found:['Karri leaf']}});
+ Object.assign(t.ctx,{foreshoreSaveData:()=>({}),buildObjects:[],buildHistory:[],buildRedo:[],econ77:{},hostReceiptsSaveData78:()=>({})});
+ t.ctx.cafeSaveData=clock=>({worldClockMs77:Math.round(clock??t.run('worldClockMs77'))});
+ t.run(html.slice(saveStart,saveEnd));
+ t.run("handleWorldClock77({type:'world-clock77',elapsed:26100000})");
+ const backup=t.run('currentSaveData()');
+ const restored=makeTab({saved:backup.cafe,now:Date.UTC(2026,11,2,8)});
+ assert.equal(restored.calendar().day,backup.bush.northSearch.day);
+ assert.equal(t.run('worldClockMs77'),day/4,'capturing a backup does not alter the independent calendar');
+});

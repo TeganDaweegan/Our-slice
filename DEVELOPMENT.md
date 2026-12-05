@@ -144,3 +144,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - The world calendar was driven by wall time, which advanced eight game days during an eight-hour absence. It now accumulates visible play time, saves with café progress and resumes the saved time. Existing saves retain their prior displayed day on first upgrade.
 - An established campsite offers Sleep until morning. Solo players or the co-op room host can advance to dawn; guests follow the host's calendar. On leaving, a guest's independent clock never rewinds. Crop simulation remains unchanged.
 - Added deterministic cases for active play, background and offline pause, migration, sleep, failed writes, season rollover, host sync and disconnect. Check touch and two-browser tests before merging.
+
+## 5 December: co-op game day in portable saves
+- Reproduced a guest export with Northcliffe progress from shared day 8 but the guest's independent day 1 in the file. A fresh restore showed day 1 and hid the day 8 checklist.
+- Portable backups and chapter snapshots now capture the visible shared calendar without changing the guest's independent automatic save path. Added a deterministic failing-before/passing-after regression plus a two-browser test of chapter creation and export/import after an eight-hour wall-clock jump.
+- No live game, preview or real saves changed.

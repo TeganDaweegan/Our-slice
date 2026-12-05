@@ -355,3 +355,40 @@ test('camp sleep advances both players to the same next morning and survives rel
   await host.reload();
   await contains(host, '#game-calendar', 'Birak 2/15');
 });
+
+test('a guest backup restores the co-op day and personal checklist in a fresh profile', { timeout: 35000 }, async t => {
+  const checklist = { day: 8, found: ['Karri leaf'] };
+  const { guest } = await pair(t,
+    { [cafe]: { scene: 'bush', worldClockMs77: 26100000 } },
+    { [cafe]: { scene: 'bush', worldClockMs77: 900000 }, [bush]: { player, northSearch: checklist } },
+  );
+  await contains(guest, '#game-calendar', 'Birak 8/15');
+  await tap(guest, '#backup');
+  guest.once('dialog', dialog => dialog.accept('Shared day'));
+  await tap(guest, '#slot-create');
+  await contains(guest, '#msg', 'Chapter saved');
+  const [chapter] = await read(guest, slots);
+  assert.equal(Math.floor(chapter.data.cafe.worldClockMs77 / 3600000) + 1, 8);
+  assert.deepEqual(chapter.data.bush.northSearch, checklist);
+  assert.equal((await read(guest, cafe)).worldClockMs77, 900000, 'guest autosave still retains its independent clock');
+  await guest.getByText('Backup files and transfer', { exact: true }).tap();
+  const downloaded = guest.waitForEvent('download');
+  await tap(guest, '#export-backup');
+  const buffer = await readFile(await (await downloaded).path());
+  const data = JSON.parse(buffer);
+  assert.equal(Math.floor(data.cafe.worldClockMs77 / 3600000) + 1, 8);
+  assert.deepEqual(data.bush.northSearch, checklist);
+
+  const recipient = await pageFor(t, 'iPhone 13');
+  await recipient.addInitScript(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 8 * 3600000;
+  });
+  await tap(recipient, '#backup');
+  await recipient.getByText('Backup files and transfer', { exact: true }).tap();
+  await recipient.locator('#import-backup').setInputFiles({ name: 'shared-day.json', mimeType: 'application/json', buffer });
+  recipient.once('dialog', dialog => dialog.accept());
+  await Promise.all([recipient.waitForEvent('load'), tap(recipient, '#restore-backup')]);
+  await contains(recipient, '#game-calendar', 'Birak 8/15');
+  assert.deepEqual((await read(recipient, bush)).northSearch, checklist);
+});
