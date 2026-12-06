@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+require('./timber-sale.cjs');
 test('canonical game boots and opens travel and recovery menus',async()=>{
  const browser=await chromium.launch({headless:true});
  try{

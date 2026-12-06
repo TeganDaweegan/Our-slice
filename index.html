@@ -465,7 +465,7 @@ let pendingSale78=null;
 const saleReceipts78=new Map();
 const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
-function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}))}catch{}}
+function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}));return true}catch{return false}}
 function restoreTransactions78(){try{const v=JSON.parse(localStorage.getItem('our-slice-transactions78')||'{}');if(econ77.hostReceipts78)Object.assign(v,econ77.hostReceipts78);pendingSeed78=v.seed||null;pendingPlant78=v.plant||null;pendingPurchase78=v.purchase||null;pendingHarvest78=v.harvest||null;pendingSale78=v.sale||null;for(const [m,rows] of [[seedReceipts78,v.se],[plantReceipts78,v.pl],[purchaseReceipts78,v.pr],[harvestReceipts78,v.hr],[saleReceipts78,v.sr]])if(Array.isArray(rows))for(const [k,x] of rows.slice(-256))m.set(k,x)}catch{}}
 function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if([pendingPurchase78,pendingSale78,pendingHarvest78,pendingPlant78,pendingSeed78].some(q=>q&&q.room!==netRoom))say('An earlier transaction is unresolved. Rejoin its original room to recover it safely.');if(pendingSeed78?.room===netRoom)netConn.send({type:'household-action78',action:'seed',...pendingSeed78});if(pendingPlant78?.room===netRoom)netConn.send({type:'household-action78',action:'plant',...pendingPlant78});if(pendingPurchase78?.room===netRoom)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78?.room===netRoom)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId&&pendingHarvest78.room===netRoom)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
 restoreTransactions78();
@@ -638,12 +638,63 @@ function hiAce77(){
 }
 const panelPrices77={floor:12,wall:20,door:35,window:30};
 function requestPurchase78(kind,item){if(pendingPurchase78){say('Purchase already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingPurchase78={id,kind,item,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'purchase',id,kind,item});say('Purchase requested.')}
+function requestTimberSale78(qty){
+ if(pendingSale78){say('Sale already pending.');return}
+ const pocketBefore=inventory.Timber,vanBefore=econ77.vanTimber;
+ const n=Math.min(qty,(pocketBefore||0)+vanBefore,10000);
+ if(n<=0)return;
+ const pocket=Math.min(n,pocketBefore||0),van=n-pocket;
+ const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ pendingSale78={id,pocket,van,room:netRoom};
+ if(pocket)inventory.Timber=pocketBefore-pocket;
+ econ77.vanTimber=vanBefore-van;
+ const pocketsSaved=!!pocket&&save()===true;
+ const vanSaved=(!pocket||pocketsSaved)&&!!van&&saveEcon77()===true;
+ if((pocket&&!pocketsSaved)||(van&&!vanSaved)||persistTransactions78()!==true){
+  pendingSale78=null;
+  if(pocket)inventory.Timber=pocketBefore;
+  econ77.vanTimber=vanBefore;
+  const pocketsRestored=!pocketsSaved||save()===true;
+  const vanRestored=!vanSaved||saveEcon77()===true;
+  say(pocketsRestored&&vanRestored
+   ?'Could not save the timber reservation. Your timber was returned.'
+   :'Could not save the timber reservation or restore the saved timber. Keep the game open and free browser storage.');
+  return;
+ }
+ hud();
+ netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});
+ say('Sale requested.');
+}
 function bunnings77(){
  const total=(inventory.Timber||0)+econ77.vanTimber;
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
  open('Bruce at Bunnings','<p>Money: '+econ77.money+' dollars. Timber: '+total+'</p><p>Timber sells for 2 dollars each.</p><button id="sell1">Sell 1</button><button id="sell10">Sell 10</button><button id="sellall">Sell all</button><h4>Building supplies</h4>'+rows+'<button id="seed-shop78">Seeds</button><h4>Replacement tools</h4><button id="axe77">Axe · 25 dollars</button><button id="hammer77">Hammer · 20 dollars</button>');
  document.getElementById('seed-shop78').onclick=seedShop78;
- const sell=qty=>{if(netConn?.open&&netRole==='guest'){if(pendingSale78){say('Sale already pending.');return}const n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber,10000);if(n<=0)return;const pocket=Math.min(n,inventory.Timber||0),van=n-pocket,id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingSale78={id,pocket,van,room:netRoom};inventory.Timber=(inventory.Timber||0)-pocket;econ77.vanTimber-=van;save();saveEcon77();persistTransactions78();hud();netConn.send({type:'household-action78',action:'sell-timber',id,qty:n});say('Sale requested.');return}let n=Math.min(qty,(inventory.Timber||0)+econ77.vanTimber);const fromPocket=Math.min(n,inventory.Timber||0);inventory.Timber=(inventory.Timber||0)-fromPocket;econ77.vanTimber-=n-fromPocket;econ77.money+=n*2;save();saveEcon77();hud();bunnings77()};
+ const sell=qty=>{
+  if(netConn?.open&&netRole==='guest'){requestTimberSale78(qty);return}
+  const pocketBefore=inventory.Timber;
+  const {vanTimber,money}=econ77;
+  const n=Math.min(qty,(pocketBefore||0)+vanTimber);
+  if(n<=0)return;
+  const fromPocket=Math.min(n,pocketBefore||0);
+  if(fromPocket)inventory.Timber=pocketBefore-fromPocket;
+  econ77.vanTimber=vanTimber-(n-fromPocket);
+  econ77.money=money+n*2;
+  const pocketsSaved=!fromPocket||save()===true;
+  if(!pocketsSaved||saveEcon77()!==true){
+   if(fromPocket)inventory.Timber=pocketBefore;
+   econ77.vanTimber=vanTimber;
+   econ77.money=money;
+   if(fromPocket&&pocketsSaved&&save()!==true){
+    say('The sale failed and the restored timber could not be saved. Keep the game open and free browser storage.');
+   }else{
+    say('Could not save the sale. Your timber and money are unchanged.');
+   }
+   return;
+  }
+  hud();bunnings77();
+ };
+
  document.getElementById('sell1').onclick=()=>sell(1);
  document.getElementById('sell10').onclick=()=>sell(10);
  document.getElementById('sellall').onclick=()=>sell(total);
