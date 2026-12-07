@@ -1675,6 +1675,7 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('pointercancel',cancelTouchMovement);
 canvas.addEventListener('lostpointercapture',()=>{touchMove.active=false;touchMove.pointerId=null});
+window.addEventListener('blur',cancelTouchMovement);
 function movementVector(dt){
  const dx=Number(keys.right)-Number(keys.left),dy=Number(keys.down)-Number(keys.up);
  const l=Math.hypot(dx,dy);
