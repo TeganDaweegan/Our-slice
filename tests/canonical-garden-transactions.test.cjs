@@ -34,3 +34,43 @@ for(const action of ['plant','seed']){
   assert.equal(sent[0].ok,false);assert.equal(g.seeds.carrot,2);assert.equal(c.econ77.money,10);
  });
 }
+
+test('guest seed purchase saves its pending request before sending and can retry a failed write', () => {
+ const events = [];
+ const seedButton = { dataset: { seed: 'carrot' } };
+ let storageFull = true;
+ const context = vm.createContext({
+  netRole: 'guest', netRoom: 'room',
+  netConn: { open: true, send: message => events.push({ sent: message }) },
+  pendingSeed78: null, pendingPlant78: null, pendingPurchase78: null, pendingHarvest78: null, pendingSale78: null,
+  seedReceipts78: new Map(), plantReceipts78: new Map(), purchaseReceipts78: new Map(),
+  harvestReceipts78: new Map(), saleReceipts78: new Map(),
+  localStorage: { setItem(key, value) {
+   assert.equal(key, 'our-slice-transactions78');
+   if (storageFull) throw Error('storage full');
+   events.push({ saved: JSON.parse(value).seed });
+  } },
+  econ77: { money: 25 }, crops78: { carrot: { name: 'Carrot', days: 10 } },
+  gardenState78: () => ({ seeds: {} }), open() {}, bunnings77() {}, say() {},
+  panel: { querySelectorAll: () => [seedButton] }, document: { getElementById: () => ({}) },
+ });
+ const persist = html.indexOf('function persistTransactions78(');
+ const shop = html.indexOf('function seedShop78(');
+ assert.ok(persist >= 0 && shop > persist);
+ vm.runInContext(html.slice(persist, html.indexOf('\nfunction ', persist)) + '\n' +
+  html.slice(shop, html.indexOf('\nfunction ', shop)) + '\nseedShop78();', context);
+
+ seedButton.onclick();
+ assert.deepEqual(events, []);
+ assert.equal(context.pendingSeed78, null);
+
+ storageFull = false;
+ seedButton.onclick();
+ assert.equal(events.length, 2);
+ const [{ saved }, { sent }] = events;
+ assert.ok(saved.id);
+ assert.equal(saved.room, 'room');
+ assert.equal(saved.crop, 'carrot');
+ assert.equal(sent.id, saved.id);
+ assert.equal(sent.action, 'seed');
+});
