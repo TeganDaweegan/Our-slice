@@ -12,6 +12,48 @@ function setup(){
  vm.createContext(c);vm.runInContext(html.slice(start,end),c);
  return {c,g,bed,sent};
 }
+
+test('guest planting saves its request before sending and can retry a failed write', () => {
+ const {c, g, bed, sent: events} = setup();
+ const plantButton = { dataset: { plant: '0:carrot' } };
+ g.day = 0;
+ let storageFull = true;
+ Object.assign(c, {
+  scene: 'bush', netRole: 'guest', netConn: { open: true, send: message => events.push(message) },
+  pendingSeed78: null, pendingPlant78: null, pendingPurchase78: null, pendingHarvest78: null, pendingSale78: null,
+  purchaseReceipts78: new Map(), harvestReceipts78: new Map(), saleReceipts78: new Map(),
+  localStorage: { setItem(key, value) {
+   assert.equal(key, 'our-slice-transactions78');
+   if (storageFull) throw Error('storage full');
+   events.push({ saved: JSON.parse(value).plant });
+  } },
+  irrigationNetwork78: () => ({}), plotWater78: () => false, open() {},
+  panel: { querySelectorAll: selector => selector === '[data-plant]' ? [plantButton] : [] },
+  document: { getElementById: () => ({}) },
+ });
+ const persist = html.indexOf('function persistTransactions78(');
+ const menu = html.indexOf('function gardenMenu78(');
+ assert.ok(persist >= 0 && menu > persist);
+ vm.runInContext(html.slice(persist, html.indexOf('\nfunction ', persist)) + '\n' +
+  html.slice(menu, html.indexOf('\nfunction ', menu)) + '\ngardenMenu78();', c);
+
+ plantButton.onclick();
+ assert.deepEqual(events, []);
+ assert.equal(c.pendingPlant78, null);
+ assert.equal(bed.crop, null);
+
+ storageFull = false;
+ plantButton.onclick();
+ assert.equal(events.length, 2);
+ const [{ saved }, request] = events;
+ assert.ok(saved.id);
+ assert.equal(saved.room, 'room');
+ assert.equal(saved.bedId, bed.bedId);
+ assert.equal(saved.crop, 'carrot');
+ assert.equal(request.id, saved.id);
+ assert.equal(request.action, 'plant');
+});
+
 for(const action of ['plant','seed']){
  const request={type:'household-action78',action,id:'request',bedId:'bed',crop:'carrot'};
  test(action+' replay applies only once',()=>{
