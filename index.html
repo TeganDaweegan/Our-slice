@@ -465,7 +465,7 @@ let pendingSale78=null;
 const saleReceipts78=new Map();
 const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
-function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}))}catch{}}
+function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}));return true}catch{return false}}
 function restoreTransactions78(){try{const v=JSON.parse(localStorage.getItem('our-slice-transactions78')||'{}');if(econ77.hostReceipts78)Object.assign(v,econ77.hostReceipts78);pendingSeed78=v.seed||null;pendingPlant78=v.plant||null;pendingPurchase78=v.purchase||null;pendingHarvest78=v.harvest||null;pendingSale78=v.sale||null;for(const [m,rows] of [[seedReceipts78,v.se],[plantReceipts78,v.pl],[purchaseReceipts78,v.pr],[harvestReceipts78,v.hr],[saleReceipts78,v.sr]])if(Array.isArray(rows))for(const [k,x] of rows.slice(-256))m.set(k,x)}catch{}}
 function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if([pendingPurchase78,pendingSale78,pendingHarvest78,pendingPlant78,pendingSeed78].some(q=>q&&q.room!==netRoom))say('An earlier transaction is unresolved. Rejoin its original room to recover it safely.');if(pendingSeed78?.room===netRoom)netConn.send({type:'household-action78',action:'seed',...pendingSeed78});if(pendingPlant78?.room===netRoom)netConn.send({type:'household-action78',action:'plant',...pendingPlant78});if(pendingPurchase78?.room===netRoom)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78?.room===netRoom)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId&&pendingHarvest78.room===netRoom)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
 restoreTransactions78();
@@ -489,9 +489,29 @@ function handleHousehold78(d){
  }
  if(d?.type==='purchase-result78'){
  if(netRole!=='guest'||!pendingPurchase78||pendingPurchase78.room!==netRoom||d.id!==pendingPurchase78.id)return true;
- const q=pendingPurchase78;pendingPurchase78=null;
- if(d.ok){if(q.kind==='panel')econ77.panels[q.item]++;else econ77.toolbelt[q.item]=q.item==='axe'?150:200;saveEcon77();say('Purchase completed.')}else say('Purchase declined: insufficient funds or invalid item.');
- persistTransactions78();if(panel.style.display!=='none'&&document.getElementById('seed-shop78'))bunnings77();
+ const pending=pendingPurchase78;
+ if(d.ok&&econ77.lastPurchaseClaim78!==pending.id){
+  const isPanel=pending.kind==='panel';
+  const items=isPanel?econ77.panels:econ77.toolbelt;
+  const previousItem=items[pending.item],previousClaim=econ77.lastPurchaseClaim78;
+  items[pending.item]=isPanel?previousItem+1:pending.item==='axe'?150:200;
+  // Commit the item and receipt in the same save before clearing the pending request.
+  econ77.lastPurchaseClaim78=pending.id;
+  if(saveEcon77()!==true){
+   items[pending.item]=previousItem;
+   if(previousClaim===undefined)delete econ77.lastPurchaseClaim78;else econ77.lastPurchaseClaim78=previousClaim;
+   say('Purchase pending. Free storage and rejoin the room to recover it.');
+   return true;
+  }
+ }
+ pendingPurchase78=null;
+ if(!persistTransactions78()){
+  pendingPurchase78=pending;
+  say('Purchase pending. Free storage and rejoin the room to finish it.');
+  return true;
+ }
+ say(d.ok?'Purchase completed.':'Purchase declined: insufficient funds or invalid item.');
+ if(panel.style.display!=='none'&&document.getElementById('seed-shop78'))bunnings77();
  return true;
  }
  if(d?.type==='harvest-result78'){
@@ -637,7 +657,13 @@ function hiAce77(){
  panel.querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=()=>transfer(items[Number(b.dataset.withdraw)],false));
 }
 const panelPrices77={floor:12,wall:20,door:35,window:30};
-function requestPurchase78(kind,item){if(pendingPurchase78){say('Purchase already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingPurchase78={id,kind,item,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'purchase',id,kind,item});say('Purchase requested.')}
+function requestPurchase78(kind,item){if(pendingPurchase78){say('Purchase already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingPurchase78={id,kind,item,room:netRoom};
+ if(!persistTransactions78()){
+  pendingPurchase78=null;
+  say('Could not save the purchase request on this device. Free storage and try again.');
+  return;
+ }
+ netConn.send({type:'household-action78',action:'purchase',id,kind,item});say('Purchase requested.')}
 function bunnings77(){
  const total=(inventory.Timber||0)+econ77.vanTimber;
  const rows=Object.keys(panelPrices77).map(t=>'<p>1m '+t+' panel · '+panelPrices77[t]+' dollars · owned '+econ77.panels[t]+' <button data-buy77="'+t+'">Buy</button></p>').join('');
