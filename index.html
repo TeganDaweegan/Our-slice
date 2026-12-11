@@ -272,7 +272,8 @@ function startGame(){gameRound=[...questions].sort(()=>Math.random()-.5).slice(0
 function showQuestion(){if(gameStep>=gameRound.length){cafeGames++;cafeBest=Math.max(cafeBest,gameScore);cafeSave();open('Maddie · Results',`<p>“Well, that was revealing.”</p><p>You matched <b>${gameScore} out of ${gameRound.length}</b> answers.</p><p>Games played: ${cafeGames} · Best: ${cafeBest}/${gameRound.length}</p><button id="again">Play again</button><button id="done">Finish date</button>`);document.getElementById('again').onclick=startGame;document.getElementById('done').onclick=()=>{panel.style.display='none';say('First date memory added to your journal. You can return to Maddie any time.')};return}
 const item=gameRound[gameStep];const chooser=gameAnswers.secret===undefined?'Kieran':'Tegan';const role=chooser==='Kieran'?'Kieran secretly chooses their own answer. Tegan must look away.':'Tegan guesses what Kieran chose. Kieran must look away.';open(`Question ${gameStep+1} of ${gameRound.length}`,`<p><b>${escapeHtml(item.q)}</b></p><p>${role}</p>${item.a.map((a,i)=>`<button class="guess-option" data-answer="${i}">${escapeHtml(a)}</button>`).join('')}<p><small>Keep answers private until both have chosen.</small></p>`);panel.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.answer);if(gameAnswers.secret===undefined){gameAnswers.secret=n;open('Pass the phone',`<p>Kieran's choice is hidden.</p><p>Pass the phone to Tegan. Don't peek!</p><button id="continueguess">Ready to guess</button>`);document.getElementById('continueguess').onclick=showQuestion}else{const correct=n===gameAnswers.secret;if(correct)gameScore++;open('Reveal!',`<p>${correct?'You matched!':'Different answers this time.'}</p><p>Kieran chose: <b>${escapeHtml(item.a[gameAnswers.secret])}</b></p><p>Tegan guessed: <b>${escapeHtml(item.a[n])}</b></p><button id="nextguess">${gameStep===gameRound.length-1?'See results':'Next question'}</button>`);document.getElementById('nextguess').onclick=()=>{gameStep++;gameAnswers={};showQuestion()}}})}
 document.getElementById('travel').onclick=travel;
-let taken=new Set();try{const save=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');if(save.inventory)inventory=save.inventory;if(save.stored)stored=save.stored;if(save.taken)taken=new Set(save.taken);if(save.discovered)discovered=new Set(save.discovered);if(save.camp)camp=save.camp;if(save.player)player=save.player}catch{}function save(){if(restoringChapter)return;try{localStorage.setItem('our-slice-bush-v2',JSON.stringify({inventory,stored,taken:[...taken],discovered:[...discovered],camp,player,awayCamps:{...awayCamp77},northSearch:northProgress77,oreDay:oreDay77,vanTransfer:{pending:pendingVan78,receipts:[...vanReceipts78]}}));return true}catch(e){say('Could not save on this device. Use Save / Restore to make a backup.');return false}}let progressSentAt=0;
+let lastHarvestClaim78=null;
+let taken=new Set();try{const save=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}');if(save.inventory)inventory=save.inventory;if(save.stored)stored=save.stored;if(save.taken)taken=new Set(save.taken);if(save.discovered)discovered=new Set(save.discovered);if(save.camp)camp=save.camp;if(save.player)player=save.player;if(typeof save.lastHarvestClaim78==='string')lastHarvestClaim78=save.lastHarvestClaim78}catch{}function save(){if(restoringChapter)return;try{localStorage.setItem('our-slice-bush-v2',JSON.stringify({inventory,stored,taken:[...taken],discovered:[...discovered],camp,player,awayCamps:{...awayCamp77},northSearch:northProgress77,oreDay:oreDay77,lastHarvestClaim78,vanTransfer:{pending:pendingVan78,receipts:[...vanReceipts78]}}));return true}catch(e){say('Could not save on this device. Use Save / Restore to make a backup.');return false}}let progressSentAt=0;
 function sendProgress(){
  if(!netConn||!netConn.open)return;
  progressSentAt=Date.now();
@@ -465,7 +466,7 @@ let pendingSale78=null;
 const saleReceipts78=new Map();
 const purchaseReceipts78=new Map();
 const harvestReceipts78=new Map();
-function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}))}catch{}}
+function persistTransactions78(){try{localStorage.setItem('our-slice-transactions78',JSON.stringify({seed:pendingSeed78,se:[...seedReceipts78],plant:pendingPlant78,pl:[...plantReceipts78],purchase:pendingPurchase78,harvest:pendingHarvest78,sale:pendingSale78,pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}));return true}catch{return false}}
 function restoreTransactions78(){try{const v=JSON.parse(localStorage.getItem('our-slice-transactions78')||'{}');if(econ77.hostReceipts78)Object.assign(v,econ77.hostReceipts78);pendingSeed78=v.seed||null;pendingPlant78=v.plant||null;pendingPurchase78=v.purchase||null;pendingHarvest78=v.harvest||null;pendingSale78=v.sale||null;for(const [m,rows] of [[seedReceipts78,v.se],[plantReceipts78,v.pl],[purchaseReceipts78,v.pr],[harvestReceipts78,v.hr],[saleReceipts78,v.sr]])if(Array.isArray(rows))for(const [k,x] of rows.slice(-256))m.set(k,x)}catch{}}
 function retryTransactions78(){if(netRole!=='guest'||!netConn?.open)return;if([pendingPurchase78,pendingSale78,pendingHarvest78,pendingPlant78,pendingSeed78].some(q=>q&&q.room!==netRoom))say('An earlier transaction is unresolved. Rejoin its original room to recover it safely.');if(pendingSeed78?.room===netRoom)netConn.send({type:'household-action78',action:'seed',...pendingSeed78});if(pendingPlant78?.room===netRoom)netConn.send({type:'household-action78',action:'plant',...pendingPlant78});if(pendingPurchase78?.room===netRoom)netConn.send({type:'household-action78',action:'purchase',...pendingPurchase78});if(pendingSale78?.room===netRoom)netConn.send({type:'household-action78',action:'sell-timber',id:pendingSale78.id,qty:pendingSale78.pocket+pendingSale78.van});if(pendingHarvest78?.bedId&&pendingHarvest78.room===netRoom)netConn.send({type:'household-action78',action:'harvest',...pendingHarvest78})}
 restoreTransactions78();
@@ -496,11 +497,28 @@ function handleHousehold78(d){
  }
  if(d?.type==='harvest-result78'){
  if(netRole!=='guest'||!pendingHarvest78||pendingHarvest78.room!==netRoom||d.id!==pendingHarvest78.id)return true;
- const pending=pendingHarvest78;pendingHarvest78=null;
- if(d.ok&&d.crop===pending.crop&&Object.hasOwn(crops78,d.crop)){
- const k=crops78[d.crop].name;inventory[k]=(inventory[k]||0)+1;save();hud();say('Harvested '+k);
- }else say('Harvest unavailable.');
- persistTransactions78();return true;
+ const pending=pendingHarvest78;
+ const crop=d.ok&&d.crop===pending.crop&&Object.hasOwn(crops78,d.crop)?crops78[d.crop].name:null;
+ if(crop&&lastHarvestClaim78!==pending.id){
+  const previousCount=inventory[crop],previousClaim=lastHarvestClaim78;
+  inventory[crop]=(previousCount||0)+1;
+  // Save the award and its receipt together so a resumed request cannot award it twice.
+  lastHarvestClaim78=pending.id;
+  if(save()!==true){
+   if(previousCount===undefined)delete inventory[crop];else inventory[crop]=previousCount;
+   lastHarvestClaim78=previousClaim;
+   say('Harvest pending. Free storage and rejoin the room to recover it.');
+   return true;
+  }
+  hud();
+ }
+ pendingHarvest78=null;
+ if(!persistTransactions78()){
+  pendingHarvest78=pending;
+  say('Harvest pending. Free storage and rejoin the room to finish it.');
+  return true;
+ }
+ say(crop?'Harvested '+crop:'Harvest unavailable.');return true;
  }
  if(d?.type==='household-action78'){
  if(netRole!=='host')return true;
@@ -624,7 +642,13 @@ function gardenMenu78(){
  document.getElementById('garden-add').onclick=()=>{if(!householdWritable78())return;if(g.plots.length>=24){say('Maximum 24 plots.');return}g.plots.push({crop:null,age:0,piped:false});refresh()};
  panel.querySelectorAll('[data-pipe]').forEach(b=>b.onclick=()=>{if(!householdWritable78())return;const p=g.plots[Number(b.dataset.pipe)];p.piped=!p.piped;refresh()});
  panel.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.plant.split(':');const p=g.plots[Number(i)];if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingPlant78){say('Planting unavailable or already pending.');return}pendingPlant78={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),bedId:p.bedId,crop:k,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'plant',...pendingPlant78});say('Planting requested.');return}if(!p.crop&&g.seeds[k]>0){g.seeds[k]--;p.crop=k;p.age=0;refresh()}});
- panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingHarvest78||pocketSpace77(k)<1){say('Harvest unavailable or already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingHarvest78={id,crop:p.crop,bedId:p.bedId,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'harvest',id,bedId:p.bedId,crop:p.crop});say('Harvest requested.');return}if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
+ panel.querySelectorAll('[data-harvest]').forEach(b=>b.onclick=()=>{const p=g.plots[Number(b.dataset.harvest)];if(!p.crop||p.age<crops78[p.crop].days)return;const k=crops78[p.crop].name;if(netConn?.open&&netRole==='guest'){if(!p.bedId||pendingHarvest78||pocketSpace77(k)<1){say('Harvest unavailable or already pending.');return}const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);pendingHarvest78={id,crop:p.crop,bedId:p.bedId,room:netRoom};
+ if(!persistTransactions78()){
+  pendingHarvest78=null;
+  say('Could not save the harvest request on this device. Free storage and try again.');
+  return;
+ }
+ netConn.send({type:'household-action78',action:'harvest',id,bedId:p.bedId,crop:p.crop});say('Harvest requested.');return}if(pocketSpace77(k)<1){say('Pockets full.');return}inventory[k]=(inventory[k]||0)+1;p.crop=null;p.age=0;save();hud();refresh()});
 }
 function seedShop78(){const g=gardenState78();open('Bunnings seeds','<p>Money: '+econ77.money+' Dollarydoos</p>'+Object.keys(crops78).map(k=>'<p>'+crops78[k].name+' · '+crops78[k].days+' days · 2 Dollarydoos <button data-seed="'+k+'">Buy seed</button></p>').join('')+'<button id="seed-back">Back</button>');panel.querySelectorAll('[data-seed]').forEach(b=>b.onclick=()=>{if(netConn?.open&&netRole==='guest'){if(pendingSeed78){say('Seed purchase already pending.');return}pendingSeed78={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),crop:b.dataset.seed,room:netRoom};persistTransactions78();netConn.send({type:'household-action78',action:'seed',...pendingSeed78});say('Seed purchase requested.');return}if(econ77.money<2){say('Not enough money.');return}econ77.money-=2;const k=b.dataset.seed;g.seeds[k]=(g.seeds[k]||0)+1;saveEcon77();seedShop78()});document.getElementById('seed-back').onclick=bunnings77}
 
