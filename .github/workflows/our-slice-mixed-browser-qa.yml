@@ -24,10 +24,9 @@ jobs:
           persist-credentials: false
       - name: Run canonical unit and household regressions
         run: node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs
-      - run: npm install --no-save playwright@1.62.1
-      - name: Observe live independent FIFO boarding and return
+      - run: npm install --no-save playwright@1.62.1 peer@1.0.2
+      - name: Observe independent FIFO boarding and return in a local two-player room
         env:
-          OUR_SLICE_LIVE_WEBKIT_GUEST: '1'
           OUR_SLICE_LIVE_SPLIT_FLIGHT: '1'
         run: |
           node > /tmp/our-slice-mixed-http.log 2>&1 <<'NODE' &

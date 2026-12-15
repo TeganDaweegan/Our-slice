@@ -49,6 +49,22 @@ test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding
   const pages = [];
   let stage = 'load';
   try {
+    let localSignalPort;
+    if (splitFlightProbe) {
+      stage = 'start local room service for the flight diagnostic';
+      const { spawn } = require('node:child_process');
+      const { once } = require('node:events');
+      const server = spawn(process.execPath, ['-e', `
+        require('peer').PeerServer({ host: '127.0.0.1', port: 0 }, server => {
+          console.log(server.address().port);
+        });
+      `], { stdio: ['ignore', 'pipe', 'ignore'] });
+      t.after(() => server.kill());
+      const startup = AbortSignal.timeout(8000);
+      const [line] = await once(server.stdout, 'data', { signal: startup });
+      localSignalPort = Number(String(line).trim());
+      assert.ok(Number.isInteger(localSignalPort) && localSignalPort > 0 && localSignalPort < 65536);
+    }
     const saveKey = 'our-slice-cafe-v1';
     for (const [role, useWebKit] of [['host', webKitHost], ['guest', webKitGuest]]) {
       const engine = useWebKit ? webKitBrowser : browser;
@@ -63,17 +79,13 @@ test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding
           return fillText.call(this, label, ...args);
         };
       });
-      await context.addInitScript(key => {
+      await context.addInitScript(({ key, startAtAirport }) => {
         if (sessionStorage.getItem('live-room-fixture')) return;
-        localStorage.setItem(key, JSON.stringify({ scene: 'bush' }));
+        localStorage.setItem(key, JSON.stringify(startAtAirport ? { scene: 'airport', parked77: true } : { scene: 'bush' }));
         localStorage.setItem('our-slice-bush-v2', JSON.stringify({ player: { x: 690, y: 640 } }));
         sessionStorage.setItem('live-room-fixture', '1');
-      }, saveKey);
-      if (splitFlightProbe) await context.addInitScript(({ key, role }) => {
-        if (role === 'guest' && !sessionStorage.getItem('live-flight-fixture')) {
-          localStorage.setItem(key, JSON.stringify({ scene: 'airport', parked77: true }));
-          sessionStorage.setItem('live-flight-fixture', '1');
-        }
+      }, { key: saveKey, startAtAirport: splitFlightProbe && role === 'guest' });
+      if (splitFlightProbe) await context.addInitScript(() => {
         const ellipse = CanvasRenderingContext2D.prototype.ellipse;
         CanvasRenderingContext2D.prototype.ellipse = function (...args) {
           const [,,rx,ry] = args;
@@ -85,7 +97,22 @@ test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding
           }
           return ellipse.apply(this, args);
         };
-      }, { key: saveKey, role });
+      });
+      if (localSignalPort) await context.route('**/vendor/peerjs-1.5.5.min.js', async route => {
+        const response = await route.fetch();
+        const source = await response.text();
+        await route.fulfill({ contentType: 'text/javascript', body: source + `
+          ;(() => {
+            const Original = window.Peer;
+            window.Peer = class extends Original {
+              constructor(id) {
+                const options = { host: '127.0.0.1', port: ${localSignalPort}, secure: false, config: { iceServers: [] } };
+                if (id) super(id, options); else super(options);
+              }
+            };
+          })();
+        ` });
+      });
       const page = await context.newPage();
       pages.push(page);
       page.setDefaultTimeout(20000);
