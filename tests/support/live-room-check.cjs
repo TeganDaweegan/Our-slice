@@ -32,6 +32,7 @@ async function withThrottle(page, operation) {
   }
 }
 
+const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
 const webKitHost = process.env.OUR_SLICE_LIVE_WEBKIT_HOST === '1';
 if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
@@ -92,9 +93,31 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals 
     const code = await host.locator('#panel b').innerText();
     if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('Invalid room code shape');
     await host.locator('#room-close-panel').tap();
-    stage = 'first data channel';
-    await join(code);
-    await paired();
+    if (stallFirstJoin) {
+      stage = 'arm one stalled first guest connection';
+      await guest.evaluate(() => {
+        const rtc = RTCPeerConnection.prototype;
+        const createOffer = rtc.createOffer;
+        rtc.createOffer = function () {
+          rtc.createOffer = createOffer;
+          globalThis.qaStalledFirstOffer = true;
+          return new Promise(() => {});
+        };
+      });
+      await join(code);
+      stage = 'first join timeout and retained input';
+      await guest.locator('#room-feedback').filter({ hasText: 'Could not connect' }).waitFor({ timeout: 26000 });
+      assert.ok(await guest.evaluate(() => globalThis.qaStalledFirstOffer === true));
+      assert.ok(await guest.locator('#join-code').inputValue() === code);
+      stage = 'retry after the stalled first join';
+      await guest.locator('#connect-room').tap();
+      await paired();
+      t.diagnostic('A stalled first join timed out, retained the code and connected on retry.');
+    } else {
+      stage = 'first data channel';
+      await join(code);
+      await paired();
+    }
     stage = 'shared departure and throttle';
     await host.locator('#travel').tap();
     await host.locator('#roads').tap();

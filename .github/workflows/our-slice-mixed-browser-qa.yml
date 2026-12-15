@@ -19,22 +19,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check out exact private v4 source for local QA
+      - name: Check out exact guest-retry candidate source
         uses: actions/checkout@v4
         with:
-          ref: 886b9e8e672be02421e1fbed01bfc291874bee04
-          path: v4-source
+          ref: ecc8fbe1ae76f12e0acaa31267a8e01cd2331570
+          path: candidate-source
           persist-credentials: false
       - run: npm install --no-save playwright@1.62.1
-      - name: Join, drive, reload and rejoin on the exact v4 game source
+      - name: Retry a stalled guest join, then drive, reload and rejoin
         env:
           OUR_SLICE_LIVE_WEBKIT_HOST: '1'
+          OUR_SLICE_LIVE_STALL_FIRST_JOIN: '1'
         run: |
           node > /tmp/our-slice-mixed-http.log 2>&1 <<'NODE' &
           const http = require('node:http');
           const fs = require('node:fs');
           const path = require('node:path');
-          const root = path.resolve('v4-source');
+          const root = path.resolve('candidate-source');
           const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript',
             '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
           http.createServer((req, res) => {
