@@ -40,7 +40,7 @@ if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
 const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
-test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + ')', { timeout: 140000 }, async t => {
+test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -191,16 +191,26 @@ test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding
         }, marker);
       }
       const [hostAggie, guestAggie] = await Promise.all([isRendered(host, 'bush'), isRendered(guest, 'away')]);
-      assert.equal(guestAggie, true, 'Aggie did not render for the boarding player');
-      t.diagnostic('Aggie rendered for the mining guest: ' + guestAggie + '; rendered for the bush host: ' + hostAggie + '.');
-      t.diagnostic(hostAggie ? 'Observed duplicate companion; this is not a sign-off pass.' : 'No duplicate companion observed in this flight.');
+      t.diagnostic('Before reload, Aggie rendered at the mine: ' + guestAggie + '; at the bush: ' + hostAggie + '.');
+
+      stage = 'guest reloads at mining camp and rejoins the same room';
+      await guest.reload();
+      await waitForSavedScene(guest, 'mining');
+      assert.equal(await savedScene(host), 'bush');
+      await join(code);
+      await paired();
+      const [hostAfter, guestAfter] = await Promise.all([isRendered(host, 'bush'), isRendered(guest, 'away')]);
+      t.diagnostic('After reload and rejoin, Aggie rendered at the mine: ' + guestAfter + '; at the bush: ' + hostAfter + '.');
+
       stage = 'guest returns to airport independently';
       await guest.locator('#explore').tap();
       await guest.locator('#fifoReturn77').tap();
       await waitForSavedScene(guest, 'airport');
       assert.equal(await savedScene(host), 'bush');
       await paired();
-      t.diagnostic('Guest boarded and returned without changing the host scene.');
+      t.diagnostic('Guest boarded, rejoined and returned without changing the host scene.');
+      stage = 'Aggie renders only with the boarding player before and after reconnect';
+      assert.ok(guestAggie && !hostAggie && guestAfter && !hostAfter);
       return;
     }
     stage = 'shared departure and throttle';

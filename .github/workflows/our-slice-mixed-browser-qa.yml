@@ -1,7 +1,7 @@
 name: Our Slice mixed-browser co-op QA
 on:
   push:
-    branches: [integration/christmas-live-room-dec15]
+    branches: [integration/christmas-live-room-dec15, qa/aggie-independent-flight-dec16]
     paths:
       - 'index.html'
       - 'vendor/**'
