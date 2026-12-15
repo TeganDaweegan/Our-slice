@@ -1,0 +1,33 @@
+name: Our Slice mixed-browser co-op QA
+on:
+  push:
+    branches: [integration/christmas-live-room-dec15]
+    paths:
+      - 'index.html'
+      - 'vendor/**'
+      - 'tests/support/live-room-check.cjs'
+      - 'tests/support/rtc-stage-probe.js'
+      - '.github/workflows/our-slice-mixed-browser-qa.yml'
+permissions:
+  contents: read
+jobs:
+  mixed-coop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.62.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Join, drive, reload and rejoin across browser engines
+        env:
+          OUR_SLICE_LIVE_WEBKIT_GUEST: '1'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/our-slice-mixed-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8765/index.html -o /dev/null
+          node --test tests/support/live-room-check.cjs

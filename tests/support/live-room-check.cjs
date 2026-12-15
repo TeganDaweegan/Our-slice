@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { chromium, devices } = require('playwright');
+const { chromium, webkit, devices } = require('playwright');
 const path = require('node:path');
 
 // One opt-in run on a named QA branch. No production pages, users, saves,
@@ -20,16 +20,22 @@ async function withThrottle(page, operation) {
   }
 }
 
-test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals', { timeout: 140000 }, async t => {
+const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
+const browserLabel = webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
+
+test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals (' + browserLabel + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
+  const guestBrowser = webKitGuest ? await webkit.launch() : browser;
+  if (webKitGuest) t.after(() => guestBrowser.close());
   const pages = [];
   let stage = 'load';
   try {
     const saveKey = 'our-slice-cafe-v1';
     for (const device of ['Pixel 7', 'iPhone 13']) {
-      const context = await browser.newContext(devices[device]);
+      const engine = device === 'iPhone 13' ? guestBrowser : browser;
+      const context = await engine.newContext(devices[device]);
       await context.addInitScript({ path: path.resolve(__dirname, 'rtc-stage-probe.js') });
       await context.addInitScript(() => {
         globalThis.qaCoastSaves = 0;
