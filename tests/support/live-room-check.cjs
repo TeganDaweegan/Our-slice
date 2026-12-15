@@ -6,6 +6,18 @@ const path = require('node:path');
 // One opt-in run on a named QA branch. No production pages, users, saves,
 // signalling overrides, screenshots, or traces containing connection details.
 async function withThrottle(page, operation) {
+  if (webKitHost) {
+    // CDP touch injection is Chromium-only. Use the game's real keyboard
+    // control for the WebKit host; menu interactions still use touch.
+    await page.locator('[data-key=up]').waitFor();
+    await page.keyboard.down('ArrowUp');
+    try {
+      await operation();
+    } finally {
+      await page.keyboard.up('ArrowUp').catch(() => {});
+    }
+    return;
+  }
   const button = page.locator('[data-key=up]');
   await button.scrollIntoViewIfNeeded();
   const box = await button.boundingBox();
@@ -21,20 +33,24 @@ async function withThrottle(page, operation) {
 }
 
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
-const browserLabel = webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
+const webKitHost = process.env.OUR_SLICE_LIVE_WEBKIT_HOST === '1';
+if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
+const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
+  : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
 test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals (' + browserLabel + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const guestBrowser = webKitGuest ? await webkit.launch() : browser;
-  if (webKitGuest) t.after(() => guestBrowser.close());
+  const webKitBrowser = (webKitHost || webKitGuest) ? await webkit.launch() : null;
+  if (webKitBrowser) t.after(() => webKitBrowser.close());
   const pages = [];
   let stage = 'load';
   try {
     const saveKey = 'our-slice-cafe-v1';
-    for (const device of ['Pixel 7', 'iPhone 13']) {
-      const engine = device === 'iPhone 13' ? guestBrowser : browser;
+    for (const [role, useWebKit] of [['host', webKitHost], ['guest', webKitGuest]]) {
+      const engine = useWebKit ? webKitBrowser : browser;
+      const device = useWebKit || (!webKitHost && role === 'guest') ? 'iPhone 13' : 'Pixel 7';
       const context = await engine.newContext(devices[device]);
       await context.addInitScript({ path: path.resolve(__dirname, 'rtc-stage-probe.js') });
       await context.addInitScript(() => {
