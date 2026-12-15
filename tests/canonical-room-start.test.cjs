@@ -12,6 +12,7 @@ function fixture() {
     on(name, fn){this.handlers[name]=fn}
     emit(name, value){this.handlers[name]?.(value)}
     destroy(){this.closed=true}
+    connect(id){const handlers={};return this.connection={id, on(n,fn){handlers[n]=fn},emit(n){handlers[n]?.()},close(){this.closed=true}}}
   }
   const ctx = vm.createContext({ Peer, window:{Peer}, setTimeout(fn){const id=++next;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)},
     messages, dialogs, roadTrip:null, leaveWorldClock77(){}, panel:{style:{}},
@@ -21,7 +22,8 @@ function fixture() {
   load('const NET_PREFIX=', 'const netButton=');
   vm.runInContext('const netStatus={set textContent(s){messages.push(s)}};let flyPartner77;',ctx);
   load('function netSay(', 'function pendingTransactionsPanel78(');
-  load('function netCreate(', 'function netJoin(');
+  load('function netCreate(', 'function netPosition(');
+  vm.runInContext('function netAttach(c){netConn=c;netSay("connecting to Tegan…")}',ctx);
   return {ctx,messages,peers,timers,dialogs,start(){ctx.netCreate()},expire(){assert.equal(timers.size,1);[...timers.values()][0]()}};
 }
 test('a stalled room start times out and a fresh attempt can create a room',()=>{
@@ -51,4 +53,30 @@ test('the playtest serves its pinned multiplayer client with the game',()=>{
  assert.match(source, /<script src="\.\/vendor\/peerjs-1\.5\.5\.min\.js" defer><\/script>/);
  assert.doesNotMatch(source, /<script[^>]+unpkg[^>]+peerjs/);
  assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), '7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168');
+});
+
+test('a stalled first join closes the attempt and permits a fresh retry with the same code',()=>{
+ const f=fixture();f.ctx.netJoin('abc123');f.peers[0].emit('open');
+ assert.match(f.messages.at(-1), /connecting to Tegan/);
+ f.expire();
+ assert.match(f.messages.at(-1), /Could not connect.*Join as Kieran to retry/);
+ assert.equal(f.peers[0].closed,true);
+ assert.equal(f.peers[0].connection.closed,true);
+ f.ctx.netJoin('abc123');f.peers[1].emit('open');
+ assert.equal(f.peers[1].connection.id,f.peers[0].connection.id);
+ f.peers[0].emit('error',{type:'network'});f.peers[0].connection.emit('open');
+ assert.equal(f.timers.size,1);
+ f.peers[1].connection.emit('open');
+ assert.equal(f.timers.size,0);
+ assert.equal(f.peers[1].closed,undefined);
+});
+
+test('missing rooms end the pending join with useful feedback; opened peers stay intact',()=>{
+ const f=fixture();f.ctx.netJoin('abc123');f.peers[0].emit('open');
+ f.peers[0].emit('error',{type:'peer-unavailable'});
+ assert.match(f.messages.at(-1), /Room not found.*Check the code/);
+ assert.equal(f.timers.size,0);
+ f.ctx.netJoin('abc123');f.peers[1].emit('open');f.peers[1].connection.emit('open');
+ f.peers[1].emit('error',{type:'network'});
+ assert.equal(f.peers[1].closed,undefined);
 });

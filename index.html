@@ -31,15 +31,16 @@
 </style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),panel=document.getElementById('panel');const W=1900,H=1450;let player={x:830,y:750},dog={x:860,y:772},camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},inventory={},stored={},camp='none',discovered=new Set(),last=0,bird=0,swear=0;const spots=[{x:660,y:590,n:'Campervan',desc:'Your silver-grey HiAce with its pop-top and awning.'},{x:1100,y:440,n:'Granite lookout',desc:'A broad granite outcrop, warm in the afternoon sun.'},{x:960,y:1040,n:'Seasonal creek',desc:'A winding seasonal creek running through the property.'},{x:425,y:960,n:'Old walking trail',desc:'A quiet track through the woodland.'},{x:1510,y:770,n:'Secret clearing',desc:'A sheltered clearing with room to build or garden.'},{x:1400,y:1160,n:'Unusual tree',desc:'There is a tiny, curious hollow in the trunk.'}];const finds=[{x:745,y:690,n:'Fallen branch',item:'Timber',qty:2},{x:1190,y:520,n:'Smooth stones',item:'Stone',qty:3},{x:520,y:875,n:'Gumnuts',item:'Gumnuts',qty:4},{x:1520,y:815,n:'Interesting bottle',item:'Vintage bottle',qty:1},{x:1130,y:1130,n:'Driftwood',item:'Driftwood',qty:1},{x:370,y:490,n:'Old tin',item:'Vintage tin',qty:1},{x:720,y:850,n:'Fallen log',item:'Timber',qty:5,visual:'log'},{x:1290,y:1000,n:'Fallen log',item:'Timber',qty:5,visual:'log'}];let foreshore={x:350,y:430},fishCaught={},jettyWalked=false,foreshoreFound=new Set(),trainRides=0;let scene='cafe', cafePos={x:365,y:310}, cafeGames=0, cafeBest=0, gameRound=null, gameStep=0, gameAnswers={}, gameScore=0;
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
-const NET_PREFIX='ourslice-xmas70-', NET_HOST_START_MS=15000;
-let netHostStartTimer=null;
+const NET_PREFIX='ourslice-xmas70-', NET_HOST_START_MS=15000, NET_JOIN_START_MS=18000;
+let netHostStartTimer=null, netJoinStartTimer=null;
 let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend=0;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
 const netButton=document.createElement('button');netButton.textContent='Multiplayer';netButton.style.fontSize='15px';netButton.style.padding='9px';
 document.getElementById('travel').insertAdjacentElement('afterend',netButton);
 const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t;const feedback=document.getElementById('room-feedback');if(feedback)feedback.textContent=t}
 function netCancelHostStart(){if(netHostStartTimer!==null){clearTimeout(netHostStartTimer);netHostStartTimer=null}}
-function netClean(){netCancelHostStart();if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';leaveWorldClock77();if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
+function netCancelJoinStart(){if(netJoinStartTimer!==null){clearTimeout(netJoinStartTimer);netJoinStartTimer=null}}
+function netClean(){netCancelHostStart();netCancelJoinStart();if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';leaveWorldClock77();if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
 function pendingTransactionsPanel78(){
  const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Seed purchase',pendingSeed78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
@@ -48,7 +49,7 @@ function pendingTransactionsPanel78(){
 function netDialog(){open('Our Slice · Two-player test',`<p>Open Our Slice on both phones. Choose a different player on each device.</p><button id="create-room">Create room · Tegan</button><button id="join-room">Join room · Kieran</button><button id="leave-room">Disconnect</button><button id="pending-transactions78">Pending transactions</button><p id="room-feedback" role="status">${netRoom?'Current room: '+netRoom:'Not connected'}</p><p>Experimental internet connection using a public PeerJS signalling service. No account or private server required for this test; service availability is not guaranteed.</p>`);
 document.getElementById('pending-transactions78').onclick=pendingTransactionsPanel78;
 document.getElementById('create-room').onclick=netCreate;
-document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p>Enter the six-character code shown on Tegan’s screen.</p><input id="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ROOM CODE" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room">Join as Kieran</button>`);document.getElementById('connect-room').onclick=()=>netJoin(document.getElementById('join-code').value)};
+document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p>Enter the six-character code shown on Tegan’s screen.</p><input id="join-code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ROOM CODE" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room">Join as Kieran</button><p id="room-feedback" role="status"></p>`);document.getElementById('connect-room').onclick=()=>netJoin(document.getElementById('join-code').value)};
 document.getElementById('leave-room').onclick=()=>{writeTravelRecord77(null);netClean();panel.style.display='none'};
 }
 netButton.onclick=netDialog;
@@ -67,12 +68,34 @@ netPeer.on('open',()=>{if(netPeer!==peer)return;netCancelHostStart();netSay('WAI
 netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}netAttach(c)});
 netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('room error: '+detail+'. Try Create room again.')});
 }
-function netJoin(raw){const code=String(raw||'').trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code)){netSay('enter a six-character room code');return}if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='guest';netRoom=code;netSay('joining room '+code+'…');netPeer=new Peer();
-const peer=netPeer;
-const reconnect=()=>{if(netPeer!==peer||netConn)return;netAttach(peer.connect(NET_PREFIX+code.toLowerCase(),{reliable:true}))};
-peer.on('open',reconnect);
-peer.on('disconnected',()=>{if(netPeer===peer&&!peer.destroyed)try{peer.reconnect()}catch{}});
-netPeer.on('error',e=>netSay('join error: '+(e.type||e.message||'unknown')));
+function netJoin(raw){
+ const code=String(raw||'').trim().toUpperCase();
+ if(!/^[A-Z0-9]{6}$/.test(code)){netSay('Enter a six-character room code.');return;}
+ if(!window.Peer){netSay('Could not load multiplayer. Reload the game and try again.');return;}
+ netClean();netRole='guest';netRoom=code;netSay('Joining room…');
+ try{netPeer=new Peer();}catch{netClean();netSay('Could not start multiplayer. Tap Join as Kieran to retry.');return;}
+ const peer=netPeer;
+ const failInitial=message=>{
+  if(netPeer!==peer||netJoinStartTimer===null)return;
+  netClean();netSay(message);
+ };
+ netJoinStartTimer=setTimeout(()=>failInitial('Could not connect. Check that Tegan’s room is still open, then tap Join as Kieran to retry.'),NET_JOIN_START_MS);
+ const reconnect=()=>{
+  if(netPeer!==peer||netConn)return;
+  try{
+   const c=peer.connect(NET_PREFIX+code.toLowerCase(),{reliable:true});
+   c.on('open',()=>{if(netPeer===peer&&netConn===c)netCancelJoinStart();});
+   netAttach(c);
+  }catch{failInitial('Could not connect. Tap Join as Kieran to retry.');}
+ };
+ peer.on('open',reconnect);
+ peer.on('disconnected',()=>{if(netPeer===peer&&!peer.destroyed)try{peer.reconnect()}catch{}});
+ peer.on('error',e=>{
+  if(netPeer!==peer)return;
+  if(netJoinStartTimer!==null){
+   failInitial(e?.type==='peer-unavailable'?'Room not found. Check the code with Tegan and try again.':'Could not join. Check your connection, then tap Join as Kieran to retry.');
+  }else netSay('Join error: '+(e?.type||e?.message||'unknown'));
+ });
 }
 function netPosition(){if(isAwayCamp77(scene))return controlledPosition();if(shops[scene])return{x:shopPos.x,y:shopPos.y};if(scene==='cafe')return cafePos;if(scene==='foreshore')return foreshore;return player}
 function netSend(force=false){if(!netConn||!netConn.open)return;const now=performance.now();if(!force&&now-netLastSend<90)return;netLastSend=now;const p=netPosition();netConn.send({type:'position',scene,x:p.x,y:p.y,role:netRole})}
