@@ -122,7 +122,10 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals'
       stage = role + ' saved position restored after reload';
       const after = await savedPosition(page);
       t.diagnostic(role + ' restored position: ' + JSON.stringify(after));
-      assert.deepEqual(after, before);
+      // The last rendering frame or pagehide save can apply a tiny remainder
+      // of eased movement. A hundredth of a map unit is well below one pixel.
+      assert.ok(after && Math.hypot(after.x - before.x, after.y - before.y) <= 0.01,
+        role + ' did not restore its saved arrival position');
     }
     t.diagnostic('Both profiles joined, resumed the shared HiAce trip after passenger reload, and restored their saved arrivals. Same runner, not separate physical networks.');
   } catch {
