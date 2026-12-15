@@ -32,6 +32,7 @@ async function withThrottle(page, operation) {
   }
 }
 
+const splitFlightProbe = process.env.OUR_SLICE_LIVE_SPLIT_FLIGHT === '1';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
 const webKitHost = process.env.OUR_SLICE_LIVE_WEBKIT_HOST === '1';
@@ -39,7 +40,7 @@ if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
 const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
-test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals (' + browserLabel + ')', { timeout: 140000 }, async t => {
+test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -68,6 +69,23 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals 
         localStorage.setItem('our-slice-bush-v2', JSON.stringify({ player: { x: 690, y: 640 } }));
         sessionStorage.setItem('live-room-fixture', '1');
       }, saveKey);
+      if (splitFlightProbe) await context.addInitScript(({ key, role }) => {
+        if (role === 'guest' && !sessionStorage.getItem('live-flight-fixture')) {
+          localStorage.setItem(key, JSON.stringify({ scene: 'airport', parked77: true }));
+          sessionStorage.setItem('live-flight-fixture', '1');
+        }
+        const ellipse = CanvasRenderingContext2D.prototype.ellipse;
+        CanvasRenderingContext2D.prototype.ellipse = function (...args) {
+          const [,,rx,ry] = args;
+          const marker = rx === 16 && ry === 9 && this.fillStyle === '#352b2b' ? 'bush'
+            : rx === 8 && ry === 5 && this.fillStyle === '#343238' ? 'away' : null;
+          if (marker) {
+            const calls = (globalThis.qaAggieDraws ??= { bush: 0, away: 0 });
+            calls[marker]++;
+          }
+          return ellipse.apply(this, args);
+        };
+      }, { key: saveKey, role });
       const page = await context.newPage();
       pages.push(page);
       page.setDefaultTimeout(20000);
@@ -120,6 +138,32 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals 
       stage = 'first data channel';
       await join(code);
       await paired();
+    }
+    if (splitFlightProbe) {
+      stage = 'guest boards FIFO flight while host stays behind';
+      await guest.locator('#explore').tap();
+      await guest.locator('#fifoFly77').tap();
+      await guest.locator('#boardFlight77').tap();
+      await host.waitForFunction(() => scene === 'bush' && netRemote?.scene === 'mining');
+      await guest.waitForFunction(() => scene === 'mining' && netRemote?.scene === 'bush');
+      stage = 'observe current animal render at both destinations';
+      async function isRendered(page, marker) {
+        return page.evaluate(async key => {
+          const before = globalThis.qaAggieDraws?.[key] ?? 0;
+          for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+          return (globalThis.qaAggieDraws?.[key] ?? 0) > before;
+        }, marker);
+      }
+      const [hostAggie, guestAggie] = await Promise.all([isRendered(host, 'bush'), isRendered(guest, 'away')]);
+      assert.equal(guestAggie, true, 'Aggie did not render for the boarding player');
+      t.diagnostic('Aggie rendered for the mining guest: ' + guestAggie + '; rendered for the bush host: ' + hostAggie + '.');
+      t.diagnostic(hostAggie ? 'Observed duplicate companion; this is not a sign-off pass.' : 'No duplicate companion observed in this flight.');
+      stage = 'guest returns to airport independently';
+      await guest.locator('#explore').tap();
+      await guest.locator('#fifoReturn77').tap();
+      await host.waitForFunction(() => scene === 'bush' && netRemote?.scene === 'airport');
+      t.diagnostic('Guest boarded and returned without changing the host scene.');
+      return;
     }
     stage = 'shared departure and throttle';
     await host.locator('#travel').tap();
