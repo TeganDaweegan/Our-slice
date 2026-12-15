@@ -149,3 +149,9 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - Reproduced a guest export with Northcliffe progress from shared day 8 but the guest's independent day 1 in the file. A fresh restore showed day 1 and hid the day 8 checklist.
 - Portable backups and chapter snapshots now capture the visible shared calendar without changing the guest's independent automatic save path. Added a deterministic failing-before/passing-after regression plus a two-browser test of chapter creation and export/import after an eight-hour wall-clock jump.
 - No live game, preview or real saves changed.
+
+### 15 December: Christmas room startup (test branch only)
+- Based on `ff251110e` (shared furniture and co-op save fixes). The game serves the same pinned PeerJS 1.5.5 client locally instead of needing an unpkg download. Include both `index.html` and `vendor/` in any preview package.
+- In a clean cloud browser test of unchanged `ff251110e`, the CDN request failed and both browsers had no Peer client. With the bundled client, both loaded it and the host reached the signalling WebSocket attempt; the socket failed from that environment. This does not prove an outage or explain the earlier private-site timeout.
+- Room creation now clears a stalled attempt after 15 seconds and lets the host retry with a fresh code. This does not replace or repair the public signalling service. All 56 Node checks passed, including the pinned asset, timeout and retry, stale errors, and keeping an open room intact.
+- Next: verify the bundled asset and successful room creation and join on a private hosted test. Then verify van travel, passenger refresh/rejoin and saved arrival on separate phone networks. No public or private deployment changed in this task.

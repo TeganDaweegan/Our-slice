@@ -6,7 +6,7 @@ const { readFile, mkdir } = require('node:fs/promises');
 const { chromium, devices } = require('playwright');
 
 const origin = 'http://127.0.0.1:8765';
-const peerScript = 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';
+const peerScript = origin + '/vendor/peerjs-1.5.5.min.js';
 const bush = 'our-slice-bush-v2';
 const cafe = 'our-slice-cafe-v1';
 const slots = 'our-slice-save-slots-v1';
@@ -54,7 +54,7 @@ async function pageFor(t, device, data = {}) {
     } finally { await context.close(); }
   });
   await context.route(peerScript, async route => {
-    const source = await readFile(require.resolve('peerjs/dist/peerjs.min.js'), 'utf8');
+    const source = await readFile(require('node:path').join(__dirname, '../vendor/peerjs-1.5.5.min.js'), 'utf8');
     await route.fulfill({ contentType: 'text/javascript', body: source + `
       ;(() => {
         const Original = window.Peer;
