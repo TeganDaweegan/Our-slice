@@ -14,18 +14,35 @@ jobs:
   mixed-coop:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          persist-credentials: false
       - run: npm install --no-save playwright@1.62.1
-      - run: npx playwright install --with-deps chromium webkit
       - name: Join, drive, reload and rejoin across browser engines
         env:
           OUR_SLICE_LIVE_WEBKIT_HOST: '1'
         run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/our-slice-mixed-http.log 2>&1 &
+          node > /tmp/our-slice-mixed-http.log 2>&1 <<'NODE' &
+          const http = require('node:http');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = process.cwd();
+          const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript',
+            '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+          http.createServer((req, res) => {
+            const file = path.resolve(root, '.' + new URL(req.url, 'http://127.0.0.1').pathname);
+            if (!file.startsWith(root + path.sep) || !types[path.extname(file)]) {
+              res.writeHead(404).end();
+              return;
+            }
+            fs.readFile(file, (err, bytes) => {
+              if (err) res.writeHead(404).end();
+              else res.writeHead(200, { 'Content-Type': types[path.extname(file)] }).end(bytes);
+            });
+          }).listen(8765, '127.0.0.1');
+          NODE
           server=$!
           trap 'kill "$server"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
