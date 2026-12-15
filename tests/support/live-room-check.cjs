@@ -167,12 +167,21 @@ test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding
       await paired();
     }
     if (splitFlightProbe) {
-      stage = 'guest boards FIFO flight while host stays behind';
+      const savedScene = page => page.evaluate(() =>
+        JSON.parse(localStorage.getItem('our-slice-cafe-v1') || '{}').scene);
+      const waitForSavedScene = (page, destination) => page.waitForFunction(to =>
+        JSON.parse(localStorage.getItem('our-slice-cafe-v1') || '{}').scene === to, destination);
+      stage = 'both players begin in their own saved scenes';
+      await waitForSavedScene(host, 'bush');
+      await waitForSavedScene(guest, 'airport');
+      stage = 'guest opens airport travel menu';
       await guest.locator('#explore').tap();
       await guest.locator('#fifoFly77').tap();
+      stage = 'guest boards flight to mining camp';
       await guest.locator('#boardFlight77').tap();
-      await host.waitForFunction(() => scene === 'bush' && netRemote?.scene === 'mining');
-      await guest.waitForFunction(() => scene === 'mining' && netRemote?.scene === 'bush');
+      await waitForSavedScene(guest, 'mining');
+      assert.equal(await savedScene(host), 'bush');
+      await paired();
       stage = 'observe current animal render at both destinations';
       async function isRendered(page, marker) {
         return page.evaluate(async key => {
@@ -188,7 +197,9 @@ test((splitFlightProbe ? 'live co-op characterization: independent FIFO boarding
       stage = 'guest returns to airport independently';
       await guest.locator('#explore').tap();
       await guest.locator('#fifoReturn77').tap();
-      await host.waitForFunction(() => scene === 'bush' && netRemote?.scene === 'airport');
+      await waitForSavedScene(guest, 'airport');
+      assert.equal(await savedScene(host), 'bush');
+      await paired();
       t.diagnostic('Guest boarded and returned without changing the host scene.');
       return;
     }
