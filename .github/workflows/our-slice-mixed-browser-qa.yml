@@ -5,6 +5,9 @@ on:
     paths:
       - 'index.html'
       - 'vendor/**'
+      - 'tests/*.test.cjs'
+      - 'tests/household.cjs'
+      - 'tests/save-export.cjs'
       - 'tests/support/live-room-check.cjs'
       - 'tests/support/rtc-stage-probe.js'
       - '.github/workflows/our-slice-mixed-browser-qa.yml'
@@ -19,7 +22,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node --test tests/canonical-room-start.test.cjs
+      - name: Run canonical unit and household regressions
+        run: node --test --test-concurrency=1 tests/*.test.cjs tests/household.cjs
       - run: npm install --no-save playwright@1.62.1
       - name: Retry a stalled guest join, then drive, reload and rejoin
         env:
@@ -50,3 +54,4 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8765/index.html -o /dev/null
           node --test tests/support/live-room-check.cjs
+          OUR_SLICE_TEST_BROWSER=webkit node --test tests/save-export.cjs
