@@ -32,6 +32,13 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals'
       const context = await browser.newContext(devices[device]);
       await context.addInitScript({ path: path.resolve(__dirname, 'rtc-stage-probe.js') });
       await context.addInitScript(() => {
+        globalThis.qaCoastSaves = 0;
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          const result = setItem.call(this, key, value);
+          if (this === localStorage && key === 'our-slice-foreshore-v1') globalThis.qaCoastSaves++;
+          return result;
+        };
         const fillText = CanvasRenderingContext2D.prototype.fillText;
         CanvasRenderingContext2D.prototype.fillText = function (label, ...args) {
           const progress = /^Up\/down drive · left\/right steer · (\d+)% travelled$/.exec(label);
@@ -91,15 +98,32 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals'
     stage = 'finish driving and save both arrivals';
     await withThrottle(host, () => Promise.all([host, guest].map(page => page.waitForFunction(key =>
       JSON.parse(localStorage.getItem(key)).scene === 'foreshore', saveKey))));
-    stage = 'restore arrivals after both profiles reload';
-    await Promise.all([host, guest].map(async page => {
-      const before = await page.evaluate(() => JSON.parse(localStorage.getItem('our-slice-foreshore-v1')).foreshore);
-      assert.deepEqual(before, { x: 350, y: 720 });
+    const savedPosition = page => page.evaluate(() => {
+      const p = JSON.parse(localStorage.getItem('our-slice-foreshore-v1'))?.foreshore;
+      return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? { x: p.x, y: p.y } : null;
+    });
+    for (const [role, page] of [['host', host], ['guest', guest]]) {
+      stage = role + ' HUD before reload';
+      const coast = page.locator('#inventory').filter({ hasText: 'Cuntown · Jetty' });
+      await coast.waitFor({ state: 'attached' });
+
+      // A held throttle can carry movement into the next frame. Wait for the
+      // next regular save after releasing it, then compare that exact position.
+      stage = role + ' save with touch released';
+      const saveCount = await page.evaluate(() => globalThis.qaCoastSaves);
+      await page.waitForFunction(count => globalThis.qaCoastSaves > count, saveCount, { timeout: 8000 });
+      const before = await savedPosition(page);
+      t.diagnostic(role + ' arrival position before reload: ' + JSON.stringify(before));
+      assert.ok(before && Math.hypot(before.x - 350, before.y - 720) < 50);
+
+      stage = role + ' destination restored after reload';
       await page.reload();
-      await page.locator('#inventory').filter({ hasText: 'Cuntown · Jetty' }).waitFor();
-      const after = await page.evaluate(() => JSON.parse(localStorage.getItem('our-slice-foreshore-v1')).foreshore);
-      assert.deepEqual(after, { x: before.x, y: before.y });
-    }));
+      await coast.waitFor({ state: 'attached' });
+      stage = role + ' saved position restored after reload';
+      const after = await savedPosition(page);
+      t.diagnostic(role + ' restored position: ' + JSON.stringify(after));
+      assert.deepEqual(after, before);
+    }
     t.diagnostic('Both profiles joined, resumed the shared HiAce trip after passenger reload, and restored their saved arrivals. Same runner, not separate physical networks.');
   } catch {
     for (const [i, page] of pages.entries()) {
