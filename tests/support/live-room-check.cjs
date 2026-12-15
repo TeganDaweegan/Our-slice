@@ -38,13 +38,6 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals 
       const context = await engine.newContext(devices[device]);
       await context.addInitScript({ path: path.resolve(__dirname, 'rtc-stage-probe.js') });
       await context.addInitScript(() => {
-        globalThis.qaCoastSaves = 0;
-        const setItem = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (key, value) {
-          const result = setItem.call(this, key, value);
-          if (this === localStorage && key === 'our-slice-foreshore-v1') globalThis.qaCoastSaves++;
-          return result;
-        };
         const fillText = CanvasRenderingContext2D.prototype.fillText;
         CanvasRenderingContext2D.prototype.fillText = function (label, ...args) {
           const progress = /^Up\/down drive · left\/right steer · (\d+)% travelled$/.exec(label);
@@ -113,25 +106,34 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals 
       const coast = page.locator('#inventory').filter({ hasText: 'Cuntown · Jetty' });
       await coast.waitFor({ state: 'attached' });
 
-      // A held throttle can carry movement into the next frame. Wait for the
-      // next regular save after releasing it, then compare that exact position.
-      stage = role + ' save with touch released';
-      const saveCount = await page.evaluate(() => globalThis.qaCoastSaves);
-      await page.waitForFunction(count => globalThis.qaCoastSaves > count, saveCount, { timeout: 8000 });
+      // Read the final persisted position after the game's pagehide save, not
+      // an earlier autosave while the released throttle is still decelerating.
+      stage = role + ' arm final save observation';
       const before = await savedPosition(page);
-      t.diagnostic(role + ' arrival position before reload: ' + JSON.stringify(before));
       assert.ok(before && Math.hypot(before.x - 350, before.y - 720) < 50);
+      await page.evaluate(() => {
+        sessionStorage.removeItem('live-room-final-foreshore');
+        addEventListener('pagehide', () => {
+          const last = localStorage.getItem('our-slice-foreshore-v1');
+          if (last) sessionStorage.setItem('live-room-final-foreshore', last);
+        }, { once: true });
+      });
 
       stage = role + ' destination restored after reload';
       await page.reload();
       await coast.waitFor({ state: 'attached' });
       stage = role + ' saved position restored after reload';
+      const finalSave = await page.evaluate(() => {
+        const p = JSON.parse(sessionStorage.getItem('live-room-final-foreshore'))?.foreshore;
+        return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? { x: p.x, y: p.y } : null;
+      });
       const after = await savedPosition(page);
+      t.diagnostic(role + ' last saved position before navigation: ' + JSON.stringify(finalSave));
       t.diagnostic(role + ' restored position: ' + JSON.stringify(after));
-      // The last rendering frame or pagehide save can apply a tiny remainder
-      // of eased movement. A hundredth of a map unit is well below one pixel.
-      assert.ok(after && Math.hypot(after.x - before.x, after.y - before.y) <= 0.01,
-        role + ' did not restore its saved arrival position');
+      assert.ok(finalSave && Math.hypot(finalSave.x - 350, finalSave.y - 720) < 50,
+        role + ' did not save an arrival position before navigation');
+      assert.ok(after && Math.hypot(after.x - finalSave.x, after.y - finalSave.y) <= 0.01,
+        role + ' did not restore its final saved arrival position');
     }
     t.diagnostic('Both profiles joined, resumed the shared HiAce trip after passenger reload, and restored their saved arrivals. Same runner, not separate physical networks.');
   } catch {
