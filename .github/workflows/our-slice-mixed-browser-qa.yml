@@ -23,7 +23,7 @@ jobs:
       - run: npm install --no-save playwright@1.62.1
       - name: Retry a stalled guest join, then drive, reload and rejoin
         env:
-          OUR_SLICE_LIVE_WEBKIT_HOST: '1'
+          OUR_SLICE_LIVE_WEBKIT_GUEST: '1'
           OUR_SLICE_LIVE_STALL_FIRST_JOIN: '1'
         run: |
           node > /tmp/our-slice-mixed-http.log 2>&1 <<'NODE' &
