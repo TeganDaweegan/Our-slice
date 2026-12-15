@@ -28,7 +28,7 @@ jobs:
       - run: npm install --no-save playwright@1.62.1
       - name: Join, drive, reload and rejoin on the exact v4 game source
         env:
-          OUR_SLICE_LIVE_WEBKIT_GUEST: '1'
+          OUR_SLICE_LIVE_WEBKIT_HOST: '1'
         run: |
           node > /tmp/our-slice-mixed-http.log 2>&1 <<'NODE' &
           const http = require('node:http');
