@@ -80,3 +80,23 @@ test('missing rooms end the pending join with useful feedback; opened peers stay
  f.peers[1].emit('error',{type:'network'});
  assert.equal(f.peers[1].closed,undefined);
 });
+
+test('repeated taps on the same room keep the original pending peer and timeout',()=>{
+ const f=fixture();
+ f.ctx.netJoin('abc123');
+ const [timer]=f.timers.keys();
+ f.ctx.netJoin(' ABC123 ');
+ assert.equal(f.peers.length,1);
+ assert.equal(f.timers.has(timer),true);
+ f.peers[0].emit('open');
+ f.ctx.netJoin('abc123');
+ assert.equal(f.peers.length,1);
+ assert.equal(f.peers[0].connection.closed,undefined);
+ assert.equal(f.timers.size,1);
+ assert.equal(f.timers.has(timer),true);
+ // Correcting a different room code still starts a new attempt.
+ f.ctx.netJoin('def456');
+ assert.equal(f.peers.length,2);
+ assert.equal(f.peers[0].closed,true);
+ assert.equal(f.timers.has(timer),false);
+});

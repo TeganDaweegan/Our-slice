@@ -72,6 +72,8 @@ function netJoin(raw){
  const code=String(raw||'').trim().toUpperCase();
  if(!/^[A-Z0-9]{6}$/.test(code)){netSay('Enter a six-character room code.');return;}
  if(!window.Peer){netSay('Could not load multiplayer. Reload the game and try again.');return;}
+ // A second tap on the same code must not restart a pending attempt.
+ if(netJoinStartTimer!==null&&netRole==='guest'&&netRoom===code)return;
  netClean();netRole='guest';netRoom=code;netSay('Joining room…');
  try{netPeer=new Peer();}catch{netClean();netSay('Could not start multiplayer. Tap Join as Kieran to retry.');return;}
  const peer=netPeer;

@@ -105,6 +105,9 @@ test('live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals 
         };
       });
       await join(code);
+      stage = 'duplicate tap must not restart a pending join';
+      await guest.waitForFunction(() => globalThis.qaStalledFirstOffer === true);
+      await guest.locator('#connect-room').tap();
       stage = 'first join timeout and retained input';
       await guest.locator('#room-feedback').filter({ hasText: 'Could not connect' }).waitFor({ timeout: 26000 });
       assert.ok(await guest.evaluate(() => globalThis.qaStalledFirstOffer === true));
