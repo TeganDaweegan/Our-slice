@@ -65,7 +65,14 @@ async function pageFor(t, device, data = {}) {
             if (id) super(id, options); else super(options);
             this.on('connection', c => this.observe(c));
           }
-          connect(...args) { return this.observe(super.connect(...args)); }
+          connect(...args) {
+            if (window.qaStallNextJoin) {
+              window.qaStallNextJoin = false;
+              window.qaStalledJoin = { open: false, on() {}, close() { this.closed = true; } };
+              return window.qaStalledJoin;
+            }
+            return this.observe(super.connect(...args));
+          }
           observe(connection) {
             window.qaConnection = connection;
             const send = connection.send.bind(connection);
@@ -117,6 +124,27 @@ async function pair(t, hostData, guestData) {
   await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
   return { host, guest, code };
 }
+
+test('touch guest retries a stalled join in place with the same room code', { timeout: 42000 }, async t => {
+  const host = await pageFor(t, 'Pixel 7');
+  const guest = await pageFor(t, 'iPhone 13');
+  for (const page of [host, guest]) await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(host, '#create-room');
+  await host.locator('#room-close-panel').waitFor();
+  const code = await host.locator('#panel b').innerText();
+  await tap(guest, '#join-room');
+  await guest.locator('#join-code').fill(code);
+  await guest.evaluate(() => { window.qaStallNextJoin = true; });
+  await tap(guest, '#connect-room');
+  await contains(guest, '#room-feedback', 'connecting to Tegan');
+  await guest.locator('#room-feedback').filter({ hasText: 'tap Join as Kieran to retry' }).waitFor({ timeout: 23000 });
+  assert.ok(await guest.evaluate(() => window.qaStalledJoin?.closed), 'The first join should be closed');
+  assert.ok(await guest.locator('#join-code').inputValue() === code, 'The entered code should remain in the dialog');
+  assert.ok(await guest.locator('#connect-room').isVisible());
+  await tap(guest, '#connect-room');
+  await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
+  assert.equal(await guest.locator('#join-code').isVisible(), false);
+});
 
 test('shared van transfer retries after a dropped receipt without moving timber twice', { timeout: 35000 }, async t => {
   const { host, guest } = await pair(t,
