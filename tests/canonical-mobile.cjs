@@ -392,3 +392,10 @@ test('a guest backup restores the co-op day and personal checklist in a fresh pr
   await contains(recipient, '#game-calendar', 'Birak 8/15');
   assert.deepEqual((await read(recipient, bush)).northSearch, checklist);
 });
+
+// Keep ordinary regression runs deterministic; only the dedicated QA branch or
+// a deliberate local invocation exercises the real public signalling service.
+if (process.env.GITHUB_REF === 'refs/heads/integration/christmas-live-room-dec15' ||
+    process.env.OUR_SLICE_LIVE_ROOM_SMOKE === '1') {
+  require('./support/live-room-check.cjs');
+}
