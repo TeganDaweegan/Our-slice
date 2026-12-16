@@ -68,6 +68,11 @@ jobs:
             OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
             # Same-engine public control on this runner: separate general transport trouble from an engine-specific failure.
             OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=0 OUR_SLICE_LIVE_WEBKIT_HOST=0 node --test tests/support/live-room-check.cjs || result=1
+            if [ "$GITHUB_REF_NAME" = 'integration/christmas-ui-recovery-dec16' ]; then
+              # Compare two WebKit contexts locally and publicly without loosening the mixed checks.
+              OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LOCAL_ROOM=1 OUR_SLICE_LIVE_WEBKIT_HOST=1 OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
+              OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_HOST=1 OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
+            fi
             exit "$result"
           fi
           OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs

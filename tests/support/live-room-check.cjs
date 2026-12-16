@@ -40,8 +40,8 @@ const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'g
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
 const webKitHost = process.env.OUR_SLICE_LIVE_WEBKIT_HOST === '1';
-if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
-const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
+const browserLabel = webKitHost && webKitGuest ? 'two WebKit profiles'
+  : webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
 test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay ' + relayTransport : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
