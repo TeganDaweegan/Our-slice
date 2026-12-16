@@ -44,7 +44,7 @@ function rememberHostRoom78(code){
 }
 const NET_QUIET_AFTER_MS=12000;
 let netPositionSeenAt=0,netPartnerQuiet=false;
-let netHostStartTimer=null, netJoinStartTimer=null;
+let netHostStartTimer=null, netJoinStartTimer=null, guestRecovery78=null;
 let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend=0;
 let companionAwayRoom77='',companionFlightSent77=null;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
 const netButton=document.createElement('button');netButton.textContent='Multiplayer';netButton.style.fontSize='15px';netButton.style.padding='9px';
@@ -59,7 +59,8 @@ function netCheckPartner(){
 }
 function netCancelHostStart(){if(netHostStartTimer!==null){clearTimeout(netHostStartTimer);netHostStartTimer=null}}
 function netCancelJoinStart(){if(netJoinStartTimer!==null){clearTimeout(netJoinStartTimer);netJoinStartTimer=null}}
-function netClean(){netCancelHostStart();netCancelJoinStart();if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';leaveWorldClock77();if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
+function cancelGuestRecovery78(){if(guestRecovery78?.timer!=null)clearTimeout(guestRecovery78.timer);guestRecovery78=null}
+function netClean(){netCancelHostStart();netCancelJoinStart();cancelGuestRecovery78();if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';leaveWorldClock77();if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';cancelGuestRecovery78();flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
 function pendingTransactionsPanel78(){
  const rows=[['Purchase',pendingPurchase78],['Harvest',pendingHarvest78],['Planting',pendingPlant78],['Seed purchase',pendingSeed78],['Timber sale',pendingSale78],['Van transfer',pendingVan78]].filter(([,q])=>q);
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
@@ -69,7 +70,7 @@ function netDialog(){const resume=!netRole?savedHostRoom78():'';open('Our Slice 
 document.getElementById('pending-transactions78').onclick=pendingTransactionsPanel78;
 document.getElementById('create-room').onclick=()=>netCreate();
 const resumeButton=document.getElementById('resume-host-room');if(resumeButton)resumeButton.onclick=()=>netCreate(resume);
-document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p id="join-code-guide">Enter the six-character code shown on Tegan’s screen.</p><form id="join-room-form"><label for="join-code">Room code</label><input id="join-code" aria-describedby="join-code-guide" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room" type="submit">Join as Kieran</button></form><p id="room-feedback" role="status"></p>`);document.getElementById('join-room-form').onsubmit=e=>{e.preventDefault();netJoin(document.getElementById('join-code').value)}};
+document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p id="join-code-guide">Enter the six-character code shown on Tegan’s screen.</p><form id="join-room-form"><label for="join-code">Room code</label><input id="join-code" aria-describedby="join-code-guide" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room" type="submit">Join as Kieran</button></form><p id="room-feedback" role="status"></p>`);if(netRole==='guest')document.getElementById('join-code').value=netRoom;document.getElementById('join-room-form').onsubmit=e=>{e.preventDefault();netJoin(document.getElementById('join-code').value)}};
 document.getElementById('leave-room').onclick=()=>{rememberHostRoom78('');writeTravelRecord77(null);netClean();panel.style.display='none'};
 }
 netButton.onclick=netDialog;
@@ -80,11 +81,47 @@ addEventListener('pagehide',e=>{
  if(netConn?.open)try{netConn.close()}catch{}
  if(netRole==='host'&&netPeer)try{netPeer.destroy()}catch{}
 });
-function netAttach(c){companionFlightSent77=null;householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;if(netRole==='host')rememberHostRoom78(netRoom);netPositionSeenAt=Date.now();netPartnerQuiet=false;netConnectedStatus();panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
+function queueGuestRecovery78(){
+ const r=guestRecovery78;
+ if(!r||r.peer!==netPeer||r.room!==netRoom||r.timer!=null)return;
+ if(Date.now()>=r.until){
+  cancelGuestRecovery78();
+  netSay('Tegan’s room has not returned. Open Multiplayer, then Join room to retry the same code.');
+  return;
+ }
+ r.timer=setTimeout(()=>{
+  if(guestRecovery78!==r)return;
+  r.timer=null;
+  if(netConn?.open){cancelGuestRecovery78();return}
+  if(!r.peer||r.peer.destroyed||r.peer.disconnected||netConn){queueGuestRecovery78();return}
+  let c;
+  try{c=r.peer.connect(NET_PREFIX+r.room.toLowerCase(),{reliable:true});netAttach(c)}
+  catch{queueGuestRecovery78();return}
+  // A missing peer may report an error without closing its DataConnection.
+  // Retire that attempt before starting the next, not the room or its saves.
+  r.timer=setTimeout(()=>{
+   if(guestRecovery78!==r)return;
+   r.timer=null;
+   if(netConn===c&&!c.open){netConn=null;try{c.close()}catch{}}
+   if(!netConn?.open)queueGuestRecovery78();
+  },4500);
+ },2500);
+}
+function netAttach(c){let opened=false;companionFlightSent77=null;householdRevision78=0;householdBaseline78=null;netConn=c;netSay(guestRecovery78?'Waiting for Tegan to return · room '+netRoom:'connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
+c.on('open',()=>{if(netConn!==c)return;opened=true;cancelGuestRecovery78();if(netRole==='host')rememberHostRoom78(netRoom);netPositionSeenAt=Date.now();netPartnerQuiet=false;netConnectedStatus();panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
 c.on('data',d=>{if(netConn!==c)return;if(handleCompanionFlight77(d))return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:netRole==='guest'?'host':'guest',at:Date.now()};netPositionSeenAt=netRemote.at;if(netPartnerQuiet){netPartnerQuiet=false;netConnectedStatus()}});
-c.on('close',()=>{if(netConn!==c)return;leaveWorldClock77();netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
-c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
+c.on('close',()=>{
+ if(netConn!==c)return;
+ leaveWorldClock77();netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();
+ if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;
+ if(!guestRecovery78)netSay('other player disconnected · room '+netRoom);
+ if(netRole==='guest'&&(opened||guestRecovery78)){
+  if(!guestRecovery78)guestRecovery78={peer:netPeer,room:netRoom,until:Date.now()+45000,timer:null};
+  else if(guestRecovery78.timer!=null){clearTimeout(guestRecovery78.timer);guestRecovery78.timer=null}
+  queueGuestRecovery78();
+ }
+});
+c.on('error',e=>{if(netConn===c&&!guestRecovery78)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
 function netCreate(resumeCode=''){
  if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}
@@ -121,6 +158,7 @@ function netJoin(raw){
  netJoinStartTimer=setTimeout(()=>failInitial('Could not connect. Keep Tegan’s game open and tap Join as Kieran again. Your code is still entered. If it keeps failing, try Wi-Fi or mobile data if available.'),NET_JOIN_START_MS);
  const reconnect=()=>{
   if(netPeer!==peer||netConn)return;
+  if(guestRecovery78){queueGuestRecovery78();return}
   try{
    const c=peer.connect(NET_PREFIX+code.toLowerCase(),{reliable:true});
    c.on('open',()=>{if(netPeer===peer&&netConn===c)netCancelJoinStart();});
@@ -133,7 +171,7 @@ function netJoin(raw){
   if(netPeer!==peer)return;
   if(netJoinStartTimer!==null){
    failInitial(e?.type==='peer-unavailable'?'Room not found. Check the code with Tegan and try again.':'Could not join. Check your connection, then tap Join as Kieran to retry.');
-  }else netSay('Join error: '+(e?.type||e?.message||'unknown'));
+  }else if(!guestRecovery78)netSay('Join error: '+(e?.type||e?.message||'unknown'));
  });
 }
 function netPosition(){if(isAwayCamp77(scene))return controlledPosition();if(shops[scene])return{x:shopPos.x,y:shopPos.y};if(scene==='cafe')return cafePos;if(scene==='foreshore')return foreshore;return player}

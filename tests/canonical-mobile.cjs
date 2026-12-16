@@ -369,6 +369,39 @@ test('host can resume the same room after reload and the guest keeps their playe
   assert.equal(await host.locator('#resume-host-room').count(), 0);
 });
 
+test('untouched guest reconnects after a long host absence and keeps their arrival and visible role', { timeout: 60000 }, async t => {
+  const roles = () => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (label, ...args) {
+      if (typeof label === 'string' && label.startsWith('Playing as ')) window.qaVisibleRole = label;
+      return fillText.apply(this, [label, ...args]);
+    };
+  };
+  const { host, guest, code } = await pair(t);
+  await host.addInitScript(roles);
+  await guest.evaluate(roles);
+  await tap(host, '#travel'); await tap(host, '#roads'); await tap(host, '[data-road="foreshore"]');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+  const drive = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='foreshore',cafe)));
+  } finally { await drive(); }
+  const shore = 'our-slice-foreshore-v1';
+  const arrivals = await Promise.all([read(host,shore),read(guest,shore)]);
+  await Promise.all([host.reload(),status(guest,'other player disconnected')]);
+  await status(guest,'Waiting for Tegan to return');
+  // Leave the guest alone beyond a one-shot retry, while the host is offline.
+  await new Promise(resolve=>setTimeout(resolve,15000));
+  await host.getByRole('button',{name:'Multiplayer',exact:true}).tap();
+  await tap(host,'#resume-host-room');
+  await Promise.all([host.locator('div:has(+ #stage)').filter({hasText:'CONNECTED · Tegan'}).waitFor({timeout:14000}),
+    guest.locator('div:has(+ #stage)').filter({hasText:'CONNECTED · Kieran'}).waitFor({timeout:14000})]);
+  await Promise.all([[host,'Tegan'],[guest,'Kieran']].map(([page,name])=>page.waitForFunction(n=>window.qaVisibleRole==='Playing as '+n,name)));
+  assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
+  assert.deepEqual(await Promise.all([read(host,shore),read(guest,shore)]),arrivals);
+});
+
 test('a silent host shows waiting on the guest without changing player or room', { timeout: 22000 }, async t => {
   const { host, guest, code } = await pair(t);
   await guest.evaluate(() => {
