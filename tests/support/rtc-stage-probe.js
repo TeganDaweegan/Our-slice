@@ -6,6 +6,7 @@
   if (!Native || g.ourSliceRtcStages) return;
   const trace = [];
   let sequence = 0;
+  const recentConnections = [];
   const stateValues = new Set(['new','checking','connecting','connected','completed','disconnected','failed','closed','gathering','complete','stable','have-local-offer','have-remote-offer','have-local-pranswer','have-remote-pranswer','open','closing']);
   const types = new Set(['host','srflx','prflx','relay']);
   const updateOutput = () => {
@@ -13,6 +14,23 @@
     if (target) target.textContent = trace.join('\n');
   };
   g.ourSliceRtcStages = () => trace.slice();
+  g.ourSliceRtcSelectedPath = async () => {
+    const pc = recentConnections.find(({ connectionState, iceConnectionState }) =>
+      connectionState === 'connected' || iceConnectionState === 'connected' || iceConnectionState === 'completed');
+    if (!pc) return null;
+    const safeType = type => types.has(type) ? type : 'unknown';
+    try {
+      const stats = await pc.getStats();
+      for (const entry of stats.values()) {
+        if (entry.type !== 'transport' || !entry.selectedCandidatePairId) continue;
+        const pair = stats.get(entry.selectedCandidatePairId);
+        if (!pair) continue;
+        return safeType(stats.get(pair.localCandidateId)?.candidateType) + '/' +
+          safeType(stats.get(pair.remoteCandidateId)?.candidateType);
+      }
+    } catch { /* Selected path details are optional on some browsers. */ }
+    return null;
+  };
   g.document?.addEventListener('DOMContentLoaded', () => {
     const output = g.document.createElement('pre');
     output.id = 'rtc-probe-output';
@@ -24,6 +42,8 @@
   g.RTCPeerConnection = new Proxy(Native, {
     construct(Target, args, newTarget) {
       const pc = Reflect.construct(Target, args, newTarget);
+      recentConnections.unshift(pc);
+      if (recentConnections.length > 8) recentConnections.pop();
       const index = ++sequence;
       const add = (label, value) => {
         if (trace.length >= 120) return;

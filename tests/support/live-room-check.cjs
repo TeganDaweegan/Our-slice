@@ -133,6 +133,13 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       host.locator('div:has(+ #stage)').filter({ hasText: 'CONNECTED · Tegan' }).waitFor(),
       guest.locator('div:has(+ #stage)').filter({ hasText: 'CONNECTED · Kieran' }).waitFor(),
     ]);
+    const noteSelectedPath = async label => {
+      for (const [i, page] of pages.entries()) {
+        const pair = await page.evaluate(() => globalThis.ourSliceRtcSelectedPath?.() ?? null).catch(() => null);
+        const safe = typeof pair === 'string' && /^(host|srflx|prflx|relay|unknown)\/(host|srflx|prflx|relay|unknown)$/.test(pair);
+        t.diagnostic(label + ' ' + (i ? 'guest' : 'host') + ' path: ' + (safe ? pair : 'unavailable'));
+      }
+    };
     const createRoom = async () => {
       await multiplayer(host);
       await host.locator('#create-room').tap();
@@ -238,6 +245,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       assert.ok(mineAggie && !bushAggie && mineAfter && !bushAfter);
       return;
     }
+    await noteSelectedPath('Initial room');
     stage = 'shared departure and throttle';
     await host.locator('#travel').tap();
     await host.locator('#roads').tap();
@@ -301,6 +309,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
     stage = 'new session: pair both players using their existing saves';
     await join(nextCode);
     await paired();
+    await noteSelectedPath('Fresh room');
     stage = 'new session: both players remain at their saved destination';
     for (const [i, page] of pages.entries()) {
       await page.locator('#inventory').filter({ hasText: 'Cuntown · Jetty' }).waitFor({ state: 'attached' });
