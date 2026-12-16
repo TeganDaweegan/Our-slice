@@ -81,7 +81,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends coturn
       - run: npm install --no-save playwright@1.62.1 peer@1.0.2
-      - name: Drive and rejoin using only a loopback relay
+      - name: Compare local direct and relayed drive and rejoin
         env:
           OUR_SLICE_QA_LOCAL_RELAY: '1'
         run: |
@@ -110,6 +110,10 @@ jobs:
             http://127.0.0.1:8765/index.html -o /dev/null
           result=0
           node --test tests/support/live-room-check.cjs || result=1
+          # A mixed browser should also be able to negotiate over this room
+          # service without TURN; isolate that variable before attributing failures.
+          OUR_SLICE_QA_LOCAL_RELAY=0 OUR_SLICE_LOCAL_ROOM=1 OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
+          OUR_SLICE_QA_LOCAL_RELAY=0 OUR_SLICE_LOCAL_ROOM=1 OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
           OUR_SLICE_QA_TURN_TCP=1 OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
           OUR_SLICE_QA_TURN_TCP=1 OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
           exit "$result"
