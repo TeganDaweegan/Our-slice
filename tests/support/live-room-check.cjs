@@ -34,6 +34,7 @@ async function withThrottle(page, operation) {
 
 const splitFlightProbe = process.env.OUR_SLICE_LIVE_SPLIT_FLIGHT === '1';
 const forcedRelay = process.env.OUR_SLICE_QA_LOCAL_RELAY === '1';
+const relayTransport = process.env.OUR_SLICE_QA_TURN_TCP === '1' ? 'tcp' : 'udp';
 const localRoomProbe = forcedRelay || splitFlightProbe || process.env.OUR_SLICE_LOCAL_ROOM === '1';
 const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'guest';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
@@ -43,7 +44,7 @@ if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
 const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
-test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay' : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
+test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay ' + relayTransport : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -99,7 +100,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       }
       assert.ok(ready && !failed, 'Loopback relay did not start');
       iceConfig = { iceTransportPolicy: 'relay', iceServers: [
-        { urls: 'turn:127.0.0.1:43478?transport=udp', username: 'qa', credential },
+        { urls: 'turn:127.0.0.1:43478?transport=' + relayTransport, username: 'qa', credential },
       ] };
     }
     const saveKey = 'our-slice-cafe-v1';

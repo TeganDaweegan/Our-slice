@@ -110,6 +110,6 @@ jobs:
             http://127.0.0.1:8765/index.html -o /dev/null
           result=0
           node --test tests/support/live-room-check.cjs || result=1
-          OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
-          OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
+          OUR_SLICE_QA_TURN_TCP=1 OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
+          OUR_SLICE_QA_TURN_TCP=1 OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
           exit "$result"

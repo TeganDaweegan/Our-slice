@@ -61,6 +61,21 @@
         const type = types.has(candidate.type) ? candidate.type : 'other';
         if (!seen.has(type)) { seen.add(type); add('local candidate type', type); }
       });
+      const negotiationErrors = new Set(['NotSupportedError', 'InvalidStateError', 'OperationError', 'NetworkError', 'NotAllowedError', 'AbortError']);
+      for (const method of ['createOffer', 'createAnswer']) {
+        if (typeof pc[method] !== 'function') continue;
+        const apply = pc[method].bind(pc);
+        pc[method] = (...values) => {
+          try {
+            return Promise.resolve(apply(...values)).then(
+              result => { add(method, 'succeeded'); return result; },
+              error => { add(method, negotiationErrors.has(error?.name) ? error.name : 'rejected'); throw error; });
+          } catch (error) {
+            add(method, negotiationErrors.has(error?.name) ? error.name : 'rejected');
+            throw error;
+          }
+        };
+      }
       for (const method of ['setLocalDescription','setRemoteDescription']) {
         const apply = pc[method].bind(pc);
         pc[method] = async (...values) => {
