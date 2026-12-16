@@ -438,6 +438,44 @@ test('camp sleep advances both players to the same next morning and survives rel
   await contains(host, '#game-calendar', 'Birak 2/15');
 });
 
+test('phone visibility changes save and pause the calendar without counting time away', { timeout: 20000 }, async t => {
+  const initialClock = 900000;
+  const page = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'bush', worldClockMs77: initialClock } });
+  await page.waitForFunction(start => worldClockMs77 >= start + 100, initialClock);
+  const hiddenClock = await page.evaluate(() => {
+    // Exercise the real visibility listener and animation loop without relying
+    // on whether a headless browser can hide an OS window.
+    let hidden = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    window.qaShowGame = () => {
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    document.dispatchEvent(new Event('visibilitychange'));
+    return worldClockMs77;
+  });
+  assert.equal((await read(page, cafe)).worldClockMs77, Math.round(hiddenClock));
+  await page.evaluate(() => new Promise(resolve => {
+    let frames = 12;
+    const step = () => --frames ? requestAnimationFrame(step) : resolve();
+    requestAnimationFrame(step);
+  }));
+  assert.equal(await page.evaluate(() => worldClockMs77), hiddenClock);
+  await page.evaluate(() => window.qaShowGame());
+  await page.waitForFunction(saved => worldClockMs77 >= saved + 100, hiddenClock);
+
+  // Reopening after a wall-clock jump must resume the saved game calendar.
+  await page.addInitScript(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 12 * 3600000;
+  });
+  await page.reload();
+  await contains(page, '#game-calendar', 'Birak 1/15');
+  const resumedClock = await page.evaluate(() => worldClockMs77);
+  assert.ok(resumedClock >= Math.round(hiddenClock), 'Reopen retains the foreground time saved on hide');
+  assert.ok(resumedClock < hiddenClock + 10000, 'Reopen does not count time away');
+});
+
 test('a guest backup restores the co-op day and personal checklist in a fresh profile', { timeout: 35000 }, async t => {
   const checklist = { day: 8, found: ['Karri leaf'] };
   const { guest } = await pair(t,
