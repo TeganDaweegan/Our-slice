@@ -58,7 +58,12 @@ jobs:
           fi
           # Independent flight uses the local room; also exercise the changed
           # message path in the separate live-service drive scenario.
-          OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs
           if [ "$GITHUB_REF_NAME" = 'qa/christmas-combined-dec16' ]; then
-            OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_HOST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs
+            # A public transport failure must not mask the repeat-save tests or the other role.
+            result=0
+            OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LOCAL_ROOM=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs || result=1
+            OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
+            OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
+            exit "$result"
           fi
+          OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs

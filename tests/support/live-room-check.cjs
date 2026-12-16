@@ -4,7 +4,7 @@ const { chromium, webkit, devices } = require('playwright');
 const path = require('node:path');
 
 // One opt-in run on a named QA branch. No production pages, users, saves,
-// signalling overrides, screenshots, or traces containing connection details.
+// production signalling overrides, screenshots, or traces containing connection details.
 async function withThrottle(page, operation) {
   if (webKitHost) {
     // CDP touch injection is Chromium-only. Use the game's real keyboard
@@ -33,6 +33,7 @@ async function withThrottle(page, operation) {
 }
 
 const splitFlightProbe = process.env.OUR_SLICE_LIVE_SPLIT_FLIGHT === '1';
+const localRoomProbe = splitFlightProbe || process.env.OUR_SLICE_LOCAL_ROOM === '1';
 const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'guest';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
@@ -41,7 +42,7 @@ if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
 const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
-test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + ')', { timeout: 140000 }, async t => {
+test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -51,8 +52,8 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
   let stage = 'load';
   try {
     let localSignalPort;
-    if (splitFlightProbe) {
-      stage = 'start local room service for the flight diagnostic';
+    if (localRoomProbe) {
+      stage = 'start isolated room service';
       const { spawn } = require('node:child_process');
       const { once } = require('node:events');
       const server = spawn(process.execPath, ['-e', `
