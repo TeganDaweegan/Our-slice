@@ -175,6 +175,31 @@ test('touch guest can correct a mistyped room code without asking the host to st
   assert.equal(navigations, 0, 'Neither touch nor keyboard submission should navigate away');
 });
 
+test('the host can copy only the visible room code or read it if clipboard access is blocked', { timeout: 20000 }, async t => {
+  const host = await pageFor(t, 'Pixel 7');
+  await host.evaluate(() => {
+    window.qaCopied = null;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async value => {
+        if (window.qaBlockClipboard) throw new Error('test permission refusal');
+        window.qaCopied = value;
+      },
+    } });
+  });
+  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(host, '#create-room');
+  await host.locator('#room-close-panel').waitFor();
+  const code = await host.locator('#panel b').innerText();
+  assert.equal(await host.evaluate(() => window.qaCopied), null);
+  await host.getByRole('button', { name: 'Copy room code' }).tap();
+  await contains(host, '#copy-room-status', 'Room code copied.');
+  assert.ok(await host.evaluate(() => window.qaCopied) === code, 'The clipboard should contain only the code');
+  await host.evaluate(() => { window.qaBlockClipboard = true; });
+  await host.getByRole('button', { name: 'Copy room code' }).tap();
+  await contains(host, '#copy-room-status', 'Could not copy');
+  assert.ok(await host.locator('#panel b').innerText() === code, 'Manual copying must remain possible');
+});
+
 test('shared van transfer retries after a dropped receipt without moving timber twice', { timeout: 35000 }, async t => {
   const { host, guest } = await pair(t,
     { [bush]: { player, stored: { Timber: 5 } } },
