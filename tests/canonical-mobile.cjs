@@ -157,14 +157,15 @@ test('touch guest can correct a mistyped room code without asking the host to st
   const code = await host.locator('#panel b').innerText();
   const wrongCode = code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A');
   await tap(guest, '#join-room');
-  const input = guest.locator('#join-code');
+  const input = guest.getByRole('textbox', { name: 'Room code' });
+  assert.equal(await input.getAttribute('enterkeyhint'), 'go');
   await input.fill(wrongCode);
   await tap(guest, '#connect-room');
   await contains(guest, '#room-feedback', 'Room not found');
   assert.ok(await input.inputValue() === wrongCode, 'The incorrect code should remain editable');
   assert.equal(await host.locator('#panel b').innerText(), code, 'The host should keep the same room');
   await input.fill(code.toLowerCase());
-  await tap(guest, '#connect-room');
+  await input.press('Enter');
   await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
   assert.equal(await input.isVisible(), false);
 });
