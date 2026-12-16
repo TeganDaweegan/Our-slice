@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'vendor/**'
       - 'tests/*.test.cjs'
+      - 'tests/canonical-mobile.cjs'
       - 'tests/household.cjs'
       - 'tests/save-export.cjs'
       - 'tests/support/live-room-check.cjs'
