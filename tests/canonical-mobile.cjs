@@ -14,7 +14,7 @@ const economy = 'our-slice-economy-77';
 const legacy = 'our-slice-preview-7-7::';
 const build = 'our-slice-build-v1';
 const player = { x: 690, y: 640 };
-let browser, signalling, port;
+let browser, freezeGuestBrowser, signalling, port;
 
 before(async () => {
   signalling = spawn(process.execPath, ['-e', `
@@ -33,11 +33,11 @@ before(async () => {
   browser = await chromium.launch();
 });
 after(async () => {
-  try { await browser?.close(); } finally { signalling?.kill(); }
+  try { await Promise.all([browser?.close(),freezeGuestBrowser?.close()]); } finally { signalling?.kill(); }
 });
 
-async function pageFor(t, device, data = {}) {
-  const context = await browser.newContext(devices[device]);
+async function pageFor(t, device, data = {}, engine = browser) {
+  const context = await engine.newContext(devices[device]);
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
@@ -131,9 +131,9 @@ const read = (page, key) => page.evaluate(key => JSON.parse(localStorage.getItem
 const contains = (page, selector, text) => page.locator(selector).filter({ hasText: text }).waitFor();
 const status = (page, text) => contains(page, 'div:has(+ #stage)', text);
 
-async function pair(t, hostData, guestData) {
+async function pair(t, hostData, guestData, guestBrowser) {
   const host = await pageFor(t, 'Pixel 7', hostData);
-  const guest = await pageFor(t, 'iPhone 13', guestData);
+  const guest = await pageFor(t, 'iPhone 13', guestData, guestBrowser);
   for (const page of [host, guest]) await playTogether79(page);
   await tap(host, '#create-room');
   await host.locator('#room-close-panel').waitFor();
@@ -421,27 +421,55 @@ test('untouched guest reconnects after a long host absence and keeps their arriv
   assert.deepEqual(await Promise.all([read(host,shore),read(guest,shore)]),arrivals);
 });
 
-test('guest waits while the Chromium host tab is frozen and both recover when it returns', { timeout: 40000 }, async t => {
-  const { host, guest, code } = await pair(t);
-  const instrument = async page => page.evaluate(() => {
-    const fillText=CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText=function(label,...args){
-      if(typeof label==='string'&&label.startsWith('Playing as '))window.qaRenderedRole=label;
-      return fillText.call(this,label,...args);
-    };
-  });
-  await Promise.all([instrument(host),instrument(guest)]);
-  const cdp=await host.context().newCDPSession(host);
-  try {
-    await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
-    await guest.locator('div:has(+ #stage)').filter({hasText:'Waiting for Tegan to return'}).waitFor({timeout:18000});
-    await guest.waitForFunction(()=>window.qaRenderedRole==='Playing as Kieran');
-    assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
-  } finally { await cdp.send('Page.setWebLifecycleState',{state:'active'});await cdp.detach(); }
-  await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
-  await host.waitForFunction(()=>window.qaRenderedRole==='Playing as Tegan');
-  assert.equal((await read(host,cafe)).scene,'bush');
-  assert.equal((await read(guest,cafe)).scene,'bush');
+test('guest waits while the Chromium host tab is frozen and both recover when it returns', { timeout: 45000 }, async t => {
+  // An independently foreground Chromium process stands in for the other phone.
+  freezeGuestBrowser = await chromium.launch();
+  {
+    const { host, guest, code } = await pair(t, undefined, undefined, freezeGuestBrowser);
+    const instrument = async page => page.evaluate(() => {
+      window.qaLifecycle = { freezes: 0, resumes: 0, outbound: 0 };
+      document.addEventListener('freeze',()=>window.qaLifecycle.freezes++);
+      document.addEventListener('resume',()=>window.qaLifecycle.resumes++);
+      const send=window.qaConnection.send.bind(window.qaConnection);
+      window.qaConnection.send=function(data){
+        if(data?.type==='position')window.qaLifecycle.outbound++;
+        return send(data);
+      };
+      const fillText=CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText=function(label,...args){
+        if(typeof label==='string'&&label.startsWith('Playing as '))window.qaRenderedRole=label;
+        return fillText.call(this,label,...args);
+      };
+    });
+    await Promise.all([instrument(host),instrument(guest)]);
+    await host.waitForFunction(()=>window.qaLifecycle.outbound>2);
+    const cdp=await host.context().newCDPSession(host);
+    try {
+      await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
+      await guest.locator('div:has(+ #stage)').filter({hasText:'Waiting for Tegan to return'}).waitFor({timeout:18000});
+      await guest.waitForFunction(()=>window.qaRenderedRole==='Playing as Kieran');
+      assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
+    } catch(error) {
+      const snapshot=await guest.evaluate(() => ({
+        visibility: document.visibilityState,
+        connectionOpen: !!window.qaConnection?.open,
+        outboundPositions: window.qaLifecycle.outbound,
+        roleRendered: window.qaRenderedRole==='Playing as Kieran'
+      }));
+      t.diagnostic('Guest lifecycle at timeout: '+JSON.stringify(snapshot));
+      throw error;
+    } finally {
+      await cdp.send('Page.setWebLifecycleState',{state:'active'});
+      const hostLifecycle=await host.evaluate(()=>window.qaLifecycle);
+      t.diagnostic('Host lifecycle after thaw: '+JSON.stringify(hostLifecycle));
+      await cdp.detach();
+    }
+    await host.waitForFunction(()=>window.qaLifecycle.freezes===1&&window.qaLifecycle.resumes===1);
+    await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+    await host.waitForFunction(()=>window.qaRenderedRole==='Playing as Tegan');
+    assert.equal((await read(host,cafe)).scene,'bush');
+    assert.equal((await read(guest,cafe)).scene,'bush');
+  }
 });
 
 test('a silent host shows waiting on the guest without changing player or room', { timeout: 22000 }, async t => {
