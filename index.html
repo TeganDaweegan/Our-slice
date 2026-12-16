@@ -32,6 +32,16 @@
 (()=>{'use strict';const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),panel=document.getElementById('panel');const W=1900,H=1450;let player={x:830,y:750},dog={x:860,y:772},camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},inventory={},stored={},camp='none',discovered=new Set(),last=0,bird=0,swear=0;const spots=[{x:660,y:590,n:'Campervan',desc:'Your silver-grey HiAce with its pop-top and awning.'},{x:1100,y:440,n:'Granite lookout',desc:'A broad granite outcrop, warm in the afternoon sun.'},{x:960,y:1040,n:'Seasonal creek',desc:'A winding seasonal creek running through the property.'},{x:425,y:960,n:'Old walking trail',desc:'A quiet track through the woodland.'},{x:1510,y:770,n:'Secret clearing',desc:'A sheltered clearing with room to build or garden.'},{x:1400,y:1160,n:'Unusual tree',desc:'There is a tiny, curious hollow in the trunk.'}];const finds=[{x:745,y:690,n:'Fallen branch',item:'Timber',qty:2},{x:1190,y:520,n:'Smooth stones',item:'Stone',qty:3},{x:520,y:875,n:'Gumnuts',item:'Gumnuts',qty:4},{x:1520,y:815,n:'Interesting bottle',item:'Vintage bottle',qty:1},{x:1130,y:1130,n:'Driftwood',item:'Driftwood',qty:1},{x:370,y:490,n:'Old tin',item:'Vintage tin',qty:1},{x:720,y:850,n:'Fallen log',item:'Timber',qty:5,visual:'log'},{x:1290,y:1000,n:'Fallen log',item:'Timber',qty:5,visual:'log'}];let foreshore={x:350,y:430},fishCaught={},jettyWalked=false,foreshoreFound=new Set(),trainRides=0;let scene='cafe', cafePos={x:365,y:310}, cafeGames=0, cafeBest=0, gameRound=null, gameStep=0, gameAnswers={}, gameScore=0;
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
 const NET_PREFIX='ourslice-xmas70-', NET_HOST_START_MS=15000, NET_JOIN_START_MS=18000;
+const NET_HOST_RESUME_KEY='our-slice-host-resume78', NET_HOST_RESUME_AGE=30*60*1000;
+function savedHostRoom78(){
+ try{
+  const v=JSON.parse(sessionStorage.getItem(NET_HOST_RESUME_KEY)),age=Date.now()-v?.at;
+  return /^[A-Z0-9]{6}$/.test(v?.code||'')&&Number.isFinite(age)&&age>=0&&age<NET_HOST_RESUME_AGE?v.code:'';
+ }catch{return ''}
+}
+function rememberHostRoom78(code){
+ try{if(code)sessionStorage.setItem(NET_HOST_RESUME_KEY,JSON.stringify({code,at:Date.now()}));else sessionStorage.removeItem(NET_HOST_RESUME_KEY)}catch{}
+}
 let netHostStartTimer=null, netJoinStartTimer=null;
 let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend=0;
 let companionAwayRoom77='',companionFlightSent77=null;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
@@ -47,30 +57,45 @@ function pendingTransactionsPanel78(){
  open('Pending household transactions',rows.length?rows.map(([name,q])=>'<p><b>'+name+'</b> · Room '+escapeHtml(q.room||'Unknown')+' · Reference '+escapeHtml(q.id)+'</p>').join('')+'<p>Reconnect to the original room to retry safely. If that room is unavailable, export a complete safety backup before resolving the transaction manually. Reserved timber is not automatically refunded because the host may already have credited the sale.</p><button id="pending-export78">Export safety backup</button>':'<p>No unresolved transactions.</p>');
  const b=document.getElementById('pending-export78');if(b)b.onclick=exportAllProgress78;
 }
-function netDialog(){open('Our Slice · Two-player test',`<p>Open Our Slice on both phones. Choose a different player on each device.</p><button id="create-room">Create room · Tegan</button><button id="join-room">Join room · Kieran</button><button id="leave-room">Disconnect</button><button id="pending-transactions78">Pending transactions</button><p id="room-feedback" role="status">${netRoom?'Current room: '+netRoom:'Not connected'}</p><p>No separate game account is needed. Both players must be able to open the same playtest link. Internet pairing may sometimes need a retry.</p>`);
+function netDialog(){const resume=!netRole?savedHostRoom78():'';open('Our Slice · Two-player test',`<p>Open Our Slice on both phones. Choose a different player on each device.</p>${resume?'<button id="resume-host-room">Resume room · Tegan</button>':''}<button id="create-room">Create room · Tegan</button><button id="join-room">Join room · Kieran</button><button id="leave-room">Disconnect</button><button id="pending-transactions78">Pending transactions</button><p id="room-feedback" role="status">${netRoom?'Current room: '+netRoom:'Not connected'}</p><p>No separate game account is needed. Both players must be able to open the same playtest link. Internet pairing may sometimes need a retry.</p>`);
 document.getElementById('pending-transactions78').onclick=pendingTransactionsPanel78;
-document.getElementById('create-room').onclick=netCreate;
+document.getElementById('create-room').onclick=()=>netCreate();
+const resumeButton=document.getElementById('resume-host-room');if(resumeButton)resumeButton.onclick=()=>netCreate(resume);
 document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p id="join-code-guide">Enter the six-character code shown on Tegan’s screen.</p><form id="join-room-form"><label for="join-code">Room code</label><input id="join-code" aria-describedby="join-code-guide" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room" type="submit">Join as Kieran</button></form><p id="room-feedback" role="status"></p>`);document.getElementById('join-room-form').onsubmit=e=>{e.preventDefault();netJoin(document.getElementById('join-code').value)}};
-document.getElementById('leave-room').onclick=()=>{writeTravelRecord77(null);netClean();panel.style.display='none'};
+document.getElementById('leave-room').onclick=()=>{rememberHostRoom78('');writeTravelRecord77(null);netClean();panel.style.display='none'};
 }
 netButton.onclick=netDialog;
 // On reload, allow the other tab to accept a new connection without clearing the ride receipt.
-addEventListener('pagehide',e=>{if(!e.persisted&&netConn?.open)try{netConn.close()}catch{}});
+addEventListener('pagehide',e=>{
+ if(e.persisted)return;
+ if(netRole==='host'&&netRoom&&savedHostRoom78()===netRoom)rememberHostRoom78(netRoom);
+ if(netConn?.open)try{netConn.close()}catch{}
+ if(netRole==='host'&&netPeer)try{netPeer.destroy()}catch{}
+});
 function netAttach(c){companionFlightSent77=null;householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
-c.on('data',d=>{if(netConn!==c)return;if(handleCompanionFlight77(d))return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:d.role,at:Date.now()}});
+c.on('open',()=>{if(netConn!==c)return;if(netRole==='host')rememberHostRoom78(netRoom);netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('data',d=>{if(netConn!==c)return;if(handleCompanionFlight77(d))return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:netRole==='guest'?'host':'guest',at:Date.now()}});
 c.on('close',()=>{if(netConn!==c)return;leaveWorldClock77();netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
-function netCreate(){if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='host';netRoom=Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'0');netSay('creating room…');try{netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase())}catch{netClean();netSay('could not start a room. Try Create room again.');return}
+function netCreate(resumeCode=''){
+ if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}
+ const resume=!!resumeCode&&savedHostRoom78()===resumeCode;
+ if(resumeCode&&!resume){netSay('That room has expired. Create a new room.');return}
+ if(resume&&netHostStartTimer!==null)return;
+ if(!resume)rememberHostRoom78('');
+ const retry=resume?'Tap Resume room · Tegan to retry.':'Try Create room again.';
+ netClean();netRole='host';netRoom=resume?resumeCode:Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'0');
+ netSay(resume?'Resuming room…':'creating room…');
+ try{netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase())}catch{netClean();netSay('Could not start multiplayer. '+retry);return}
 const peer=netPeer;
-netHostStartTimer=setTimeout(()=>{if(netPeer!==peer)return;netClean();netSay('no reply from the room service. Try Create room again.')},NET_HOST_START_MS);
+netHostStartTimer=setTimeout(()=>{if(netPeer!==peer)return;netClean();netSay('No reply from the room service. '+retry)},NET_HOST_START_MS);
 netPeer.on('open',()=>{if(netPeer!==peer)return;netCancelHostStart();netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b style="user-select:all">${netRoom}</b></p><button type="button" id="copy-room-code">Copy room code</button><p id="copy-room-status" role="status"></p><p>On the other phone, open the game and tap Join room · Kieran. Enter this code. Keep this game open while they join.</p><button id="room-close-panel">Continue playing</button>`);
 const roomCode=netRoom,copy=document.getElementById('copy-room-code'),copyStatus=document.getElementById('copy-room-status');
 copy.onclick=async()=>{let message='Could not copy. Select the code above or type it on the other phone.';try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(roomCode);message='Room code copied.'}}catch{}if(copyStatus.isConnected)copyStatus.textContent=message};
 document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
 netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}netAttach(c)});
-netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('room error: '+detail+'. Try Create room again.')});
+netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('Room error: '+detail+'. '+retry)});
 }
 function netJoin(raw){
  const code=String(raw||'').trim().toUpperCase();
@@ -78,7 +103,7 @@ function netJoin(raw){
  if(!window.Peer){netSay('Could not load multiplayer. Reload the game and try again.');return;}
  // A second tap on the same code must not restart a pending attempt.
  if(netJoinStartTimer!==null&&netRole==='guest'&&netRoom===code)return;
- netClean();netRole='guest';netRoom=code;netSay('Joining room…');
+ rememberHostRoom78('');netClean();netRole='guest';netRoom=code;netSay('Joining room…');
  try{netPeer=new Peer();}catch{netClean();netSay('Could not start multiplayer. Tap Join as Kieran to retry.');return;}
  const peer=netPeer;
  const failInitial=message=>{

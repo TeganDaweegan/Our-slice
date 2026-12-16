@@ -339,13 +339,30 @@ test('shared mobile passenger can reload the tab and rejoin the same trip in the
   await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
 });
 
-test('host reload leaves the host offline and the guest observes a graceful disconnect', { timeout: 26000 }, async t => {
-  const { host, guest } = await pair(t);
-  // Latched observation survives the guest's automatic retry of the old room.
-  const guestNotice = status(guest, 'other player disconnected');
-  await Promise.all([host.reload(), guestNotice]);
+test('host can resume the same room after reload and the guest keeps their player', { timeout: 35000 }, async t => {
+  const { host, guest, code } = await pair(t);
+  // The same saved location is shown when the host reopens. Recovery never imports a save.
+  await Promise.all([host.reload(), status(guest, 'other player disconnected')]);
   await status(host, 'Multiplayer: offline');
-  assert.equal((await read(host, cafe)).scene, 'bush', 'Host retains the saved location even though the room is not restored');
+  assert.equal((await read(host, cafe)).scene, 'bush');
+  // Reset the guest page so its background auto-retry cannot race this manual test.
+  await guest.reload();
+  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(host, '#resume-host-room');
+  await status(host, 'WAITING');
+  assert.ok(await host.locator('#panel b').innerText() === code, 'Host must resume the existing room');
+  await guest.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(guest, '#join-room');
+  await guest.locator('#join-code').fill(code);
+  await tap(guest, '#connect-room');
+  await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
+  await guest.waitForFunction(() => window.qaPosition?.role === 'guest');
+  await host.waitForFunction(() => window.qaPosition?.role === 'host');
+  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(host, '#leave-room');
+  await host.reload();
+  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  assert.equal(await host.locator('#resume-host-room').count(), 0);
 });
 
 test('paired first café exit brings both players home once, with the intro saved across reload', { timeout: 30000 }, async t => {
