@@ -339,6 +339,15 @@ test('shared mobile passenger can reload the tab and rejoin the same trip in the
   await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
 });
 
+test('host reload leaves the host offline and the guest observes a graceful disconnect', { timeout: 26000 }, async t => {
+  const { host, guest } = await pair(t);
+  // Latched observation survives the guest's automatic retry of the old room.
+  const guestNotice = status(guest, 'other player disconnected');
+  await Promise.all([host.reload(), guestNotice]);
+  await status(host, 'Multiplayer: offline');
+  assert.equal((await read(host, cafe)).scene, 'bush', 'Host retains the saved location even though the room is not restored');
+});
+
 test('paired first café exit brings both players home once, with the intro saved across reload', { timeout: 30000 }, async t => {
   const initial = { [cafe]: { scene: 'cafe', introArrived: false } };
   const { host, guest } = await pair(t, initial, initial);
@@ -438,42 +447,39 @@ test('camp sleep advances both players to the same next morning and survives rel
   await contains(host, '#game-calendar', 'Birak 2/15');
 });
 
-test('phone visibility changes save and pause the calendar without counting time away', { timeout: 20000 }, async t => {
-  const initialClock = 900000;
-  const page = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'bush', worldClockMs77: initialClock } });
-  await page.waitForFunction(start => worldClockMs77 >= start + 100, initialClock);
-  const hiddenClock = await page.evaluate(() => {
-    // Exercise the real visibility listener and animation loop without relying
-    // on whether a headless browser can hide an OS window.
-    let hidden = true;
+test('phone visibility changes save and pause the calendar without counting time away', { timeout: 22000 }, async t => {
+  const page = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'bush', worldClockMs77: 900000 } });
+  await contains(page, '#game-calendar', '06:01');
+  await page.evaluate(() => {
+    // Exercise the real listener and animation loop without depending on OS focus.
+    let hidden = false;
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
-    window.qaShowGame = () => {
-      hidden = false;
+    window.qaVisibility = value => {
+      hidden = value;
       document.dispatchEvent(new Event('visibilitychange'));
     };
-    document.dispatchEvent(new Event('visibilitychange'));
-    return worldClockMs77;
+    window.qaVisibility(true);
   });
-  assert.equal((await read(page, cafe)).worldClockMs77, Math.round(hiddenClock));
-  await page.evaluate(() => new Promise(resolve => {
-    let frames = 12;
-    const step = () => --frames ? requestAnimationFrame(step) : resolve();
-    requestAnimationFrame(step);
-  }));
-  assert.equal(await page.evaluate(() => worldClockMs77), hiddenClock);
-  await page.evaluate(() => window.qaShowGame());
-  await page.waitForFunction(saved => worldClockMs77 >= saved + 100, hiddenClock);
+  const checkpoint = (await read(page, cafe)).worldClockMs77;
+  assert.ok(checkpoint >= 902500, 'Hiding writes the active time to the save');
+  await page.evaluate(async () => {
+    await new Promise(resolve => setTimeout(resolve, 2600));
+    window.qaVisibility(true);
+  });
+  assert.equal((await read(page, cafe)).worldClockMs77, checkpoint);
+  await contains(page, '#game-calendar', '06:01');
+  await page.evaluate(() => window.qaVisibility(false));
+  await contains(page, '#game-calendar', '06:02');
+  await page.evaluate(() => window.qaVisibility(true));
+  assert.ok((await read(page, cafe)).worldClockMs77 >= 905000);
 
-  // Reopening after a wall-clock jump must resume the saved game calendar.
+  // The wall clock can jump while the phone's game page is unloaded.
   await page.addInitScript(() => {
     const now = Date.now.bind(Date);
     Date.now = () => now() + 12 * 3600000;
   });
   await page.reload();
-  await contains(page, '#game-calendar', 'Birak 1/15');
-  const resumedClock = await page.evaluate(() => worldClockMs77);
-  assert.ok(resumedClock >= Math.round(hiddenClock), 'Reopen retains the foreground time saved on hide');
-  assert.ok(resumedClock < hiddenClock + 10000, 'Reopen does not count time away');
+  await contains(page, '#game-calendar', '06:02');
 });
 
 test('a guest backup restores the co-op day and personal checklist in a fresh profile', { timeout: 35000 }, async t => {
