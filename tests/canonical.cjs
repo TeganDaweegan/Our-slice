@@ -154,7 +154,8 @@ test('mobile touch throttle works across a bridge with walking buttons hidden, w
  });
  try {
   await page.waitForFunction(() => window.qaBridgeDrawn === true);
-  await page.locator('#inventory').filter({ hasText: 'Dwellingup · Campsite' }).waitFor();
+  await page.locator('#inventory').filter({ hasText: 'Tentington Reserve · Campsite' }).waitFor();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('our-slice-cafe-v1')).scene), 'dwellingup');
   await throttle.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).showDpad, settings), false);
  } finally {

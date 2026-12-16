@@ -427,3 +427,44 @@ if (process.env.GITHUB_REF === 'refs/heads/integration/christmas-live-room-dec15
     process.env.OUR_SLICE_LIVE_ROOM_SMOKE === '1') {
   require('./support/live-room-check.cjs');
 }
+
+test('the full-length jetty has both the observatory and a return train from normal arrival', { timeout: 25000 }, async t => {
+  const coastKey = 'our-slice-foreshore-v1';
+  const page = await pageFor(t, 'Pixel 7', {
+    [cafe]: { scene: 'foreshore' },
+    [coastKey]: { foreshore: { x: 720, y: 450 } },
+  });
+  await tap(page, '#explore');
+  await tap(page, '[data-train="morning"]');
+  assert.deepEqual((await read(page, coastKey)).foreshore, { x: 4247, y: 450 });
+  await tap(page, '#explore');
+  await page.getByRole('button', { name: 'Visit observatory' }).waitFor();
+  await page.getByRole('button', { name: 'Train back to shore' }).waitFor();
+  await tap(page, '#observatory');
+  await page.getByRole('heading', { name: 'Underwater observatory' }).waitFor();
+  await tap(page, '#close');
+  await tap(page, '#explore');
+  await tap(page, '#trainback');
+  const back = await read(page, coastKey);
+  assert.deepEqual(back.foreshore, { x: 720, y: 450 });
+  assert.equal(back.trainRides, 2);
+  await page.reload();
+  await page.locator('#view').waitFor();
+  await tap(page, '#explore');
+  await page.getByRole('heading', { name: 'Jetty train station' }).waitFor();
+});
+
+test('approved campsite names appear without changing route or saved scene IDs', { timeout: 20000 }, async t => {
+  const home = await pageFor(t, 'Pixel 7');
+  await tap(home, '#travel');
+  await tap(home, '#roads');
+  assert.equal(await home.locator('[data-road="dwellingup"]').innerText(), 'Tentington Reserve');
+  assert.equal(await home.locator('[data-road="northcliffe"]').innerText(), 'Fiddlepeen Glen');
+
+  const away = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'northcliffe' } });
+  await tap(away, '#explore');
+  await away.getByRole('heading', { name: 'Fiddlepeen Glen campsite' }).waitFor();
+  await tap(away, '#northStart77');
+  await away.getByRole('heading', { name: 'Fiddlepeen Glen daily search' }).waitFor();
+  assert.equal((await read(away, cafe)).scene, 'northcliffe');
+});
