@@ -10,7 +10,8 @@ const end = html.indexOf('function showRoadExit(', begin);
 assert.ok(begin > 0 && end > begin);
 
 function tab(store = new Map(), settings = {}) {
-  const sent = [], buttons = {}, arrivals = [];
+  const sent = [], buttons = {}, arrivals = [], cleared = [];
+  const keys = { up: true, down: false, left: false, right: false };
   const game = vm.createContext({
     netRoom: 'ABC234', netRole: 'guest', scene: 'bush', roadTrip: null, sharedTrip: null,
     travelArrival: null, restoringChapter: false, tripFrom: null, vanDrive: { active: false },
@@ -19,14 +20,18 @@ function tab(store = new Map(), settings = {}) {
       getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value),
       removeItem: key => store.delete(key),
     },
-    document: { getElementById: id => buttons[id] ||= {} },
+    keys,
+    document: {
+      getElementById: id => buttons[id] ||= {},
+      querySelectorAll: selector => selector === '.dpad .pressed' ? [{classList:{remove: name => cleared.push(name)}}] : [],
+    },
     open() {}, say() {}, cancelTouchMovement() {}, applyUiSettings() {}, destinationName77: x => x,
     sendShared: message => sent.push(message),
     setScene: dest => { game.scene = dest; arrivals.push(dest); },
     ...settings,
   });
   vm.runInContext(html.slice(begin, end), game);
-  return { game, sent, buttons, arrivals };
+  return { game, sent, buttons, arrivals, keys, cleared };
 }
 
 const invite = { id: 123, type: 'travel-invite', from: 'bush', to: 'foreshore' };
@@ -99,6 +104,8 @@ test('a reconnected driver resends route and progress, then resends arrival unti
   assert.equal(driver.sent.at(-1).from, 'bush');
   assert.equal(driver.sent.at(-1).to, 'foreshore');
   driver.game.finishRoadTrip();
+  assert.deepEqual(driver.keys, { up: false, down: false, left: false, right: false });
+  assert.deepEqual(driver.cleared, ['pressed']);
   driver.game.resyncTravel();
   assert.equal(driver.sent.at(-1).progress, 1);
   driver.game.handleTravelMessage({ type: 'travel-arrived', id: invite.id });
