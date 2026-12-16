@@ -677,3 +677,37 @@ test('both maps fit a narrow phone without overlapping or clipping their buttons
   await tap(town, '#travel');
   await assertMapFits(town);
 });
+
+
+test('start menu opens separate saved games and keeps the original progress', { timeout: 30000 }, async t => {
+  const legacyChapter = {name:'Existing chapter',date:'2026-12-15T08:30:00Z',data:{}};
+  const page = await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7}},[slots]:[legacyChapter]});
+  await page.addInitScript(() => {
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(label,...args){
+      if (typeof label==='string'&&label.startsWith('Playing as ')) window.qaStartRole = label;
+      return fill.apply(this,[label,...args]);
+    };
+  });
+  await tap(page,'#menu'); await tap(page,'#menu-start79'); await tap(page,'#start-settings79');
+  await page.locator('#name-guest79').fill('Captain Kieran');
+  await page.getByRole('button',{name:'Save character names'}).tap();
+  await contains(page,'#name-feedback79','Character names saved');
+  await tap(page,'#settings-back'); await tap(page,'#start-saved79');
+  await page.getByText('Existing chapter',{exact:true}).waitFor();
+  await tap(page,'#start-back79'); await tap(page,'#start-new79');
+  await page.getByRole('radio',{name:'Captain Kieran'}).check();
+  await page.locator('#new-world-name79').fill('Coast holiday');
+  await Promise.all([page.waitForURL(/world=[a-f0-9]{32}/),page.getByRole('button',{name:'Start Game',exact:true}).tap()]);
+  await page.waitForFunction(()=>window.qaStartRole==='Playing as Captain Kieran');
+  const id = new URL(page.url()).searchParams.get('world');
+  const old = await read(page,bush);
+  assert.equal(old.inventory.Timber,7);
+  assert.deepEqual(await read(page,slots),[legacyChapter]);
+  const cafeSave = await read(page,'slice-world79:'+id+':'+cafe);
+  assert.equal(cafeSave.scene,'cafe');
+  await tap(page,'#menu'); await tap(page,'#menu-start79'); await tap(page,'#start-saved79');
+  await page.getByText('Coast holiday',{exact:true}).waitFor();
+  await Promise.all([page.waitForURL(url=>!url.searchParams.has('world')),tap(page,'[data-open-world79=""]')]);
+  assert.equal((await read(page,bush)).inventory.Timber,7);
+});

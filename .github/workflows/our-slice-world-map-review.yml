@@ -1,7 +1,7 @@
 name: Our Slice world-map design review
 on:
   push:
-    branches: [design/world-map-dec16]
+    branches: [design/world-map-dec16, design/start-menu-dec16]
     paths:
       - index.html
       - 'tests/**'
