@@ -644,3 +644,36 @@ test('a town map pin guides a real walk without moving the player on selection',
   assert.ok(saved.y < location.y && Math.abs(saved.x - location.x) < 2);
   assert.equal((await read(page, cafe)).scene, 'foreshore');
 });
+
+
+test('both maps fit a narrow phone without overlapping or clipping their buttons', { timeout: 20000 }, async t => {
+  const assertMapFits = async page => {
+    const fit = await page.locator('.world-map77').evaluate(map => {
+      const frame = map.getBoundingClientRect();
+      const problems = [];
+      const pins = [...map.querySelectorAll('button')].map(el => ({el, box: el.getBoundingClientRect()}));
+      for (let i = 0; i < pins.length; i++) {
+        const {el, box} = pins[i];
+        if (box.width < 44 || box.height < 44) problems.push('small: ' + el.textContent);
+        if (box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom ||
+            el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) problems.push('clipped: ' + el.textContent);
+        for (const other of pins.slice(i + 1)) {
+          if (box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom && box.bottom > other.box.top) {
+            problems.push('overlap: ' + el.textContent + ' / ' + other.el.textContent);
+          }
+        }
+      }
+      return { count: pins.length, problems };
+    });
+    assert.deepEqual(fit, { count: 5, problems: [] });
+  };
+  const road = await pageFor(t, 'Pixel 7');
+  await road.setViewportSize({ width: 320, height: 568 });
+  await tap(road, '#travel');
+  await tap(road, '#roads');
+  await assertMapFits(road);
+  const town = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'foreshore' } });
+  await town.setViewportSize({ width: 320, height: 568 });
+  await tap(town, '#travel');
+  await assertMapFits(town);
+});
