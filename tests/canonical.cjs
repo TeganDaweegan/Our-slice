@@ -14,7 +14,7 @@ test('canonical game boots and opens travel and recovery menus',async()=>{
  await page.goto('http://127.0.0.1:8765/index.html');
  await page.waitForFunction(()=>document.querySelector('#game-calendar')?.textContent.includes('Year'));
  // Phone keyboards may send lowercase even if the join field requests capitals.
- await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+ await page.locator('#menu').tap(); await page.locator('#menu-start79').tap(); await page.locator('#start-together79').tap();
  await page.locator('#join-room').tap();
  const code=page.locator('#join-code');
  await code.tap();
@@ -25,11 +25,11 @@ test('canonical game boots and opens travel and recovery menus',async()=>{
  assert.equal(await code.evaluate(input=>input.selectionStart),5);
  assert.equal(await page.locator('#msg').innerText(),before);
  await page.locator('#close').tap();
- await page.locator('#backup').click();
+ await page.locator('#menu').click(); await page.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:'Save',exact:true}).click();
  await page.locator('summary').filter({hasText:'Backup files and transfer'}).click();
  await page.locator('#local-recovery78').click();
  await page.locator('#close').click();
- await page.locator('#travel').click();
+ await page.locator('#menu').click(); await page.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:'Actions',exact:true}).click(); await page.locator('[data-menu-action79="travel"]').click();
  await page.locator('#roads').click();
  for(const id of ['dwellingup','northcliffe','airport'])assert.equal(await page.locator('[data-road="'+id+'"]').count(),1);
  assert.deepEqual(errors,[]);
@@ -66,7 +66,7 @@ async function mobilePage(t, entries) {
 
 async function onRecoveryPage(t, entries) {
  const page = await mobilePage(t, entries);
- await page.locator('#backup').tap();
+ await page.locator('#menu').click(); await page.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:'Save',exact:true}).click();
  await page.locator('summary').filter({ hasText: 'Backup files and transfer' }).tap();
  return page;
 }
@@ -142,7 +142,7 @@ test('mobile touch throttle works across a bridge with walking buttons hidden, w
    return fillText.call(this, text, ...args);
   };
  });
- await page.locator('#travel').tap();
+ await page.locator('#menu').click(); await page.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:'Actions',exact:true}).click(); await page.locator('[data-menu-action79="travel"]').click();
  await page.locator('#roads').tap();
  await page.locator('[data-road="dwellingup"]').tap();
  await throttle.waitFor({ state: 'visible' });
