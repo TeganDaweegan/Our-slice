@@ -741,5 +741,7 @@ test('the play screen shows pockets while menus and co-op have their own places'
   assert.deepEqual(await page.locator('#quick-pockets79 li').allTextContents(),['Stone ×2','Timber ×7']);
   await openPause79(page,'Save');
   await tap(page,'#save-now79');await contains(page,'#save-now-status79','Saved on this device');
-  await playTogether79(page);await page.getByRole('button',{name:'Create room · Tegan'}).waitFor();
+  assert.ok(await page.evaluate(()=>Number.isFinite(Date.parse(localStorage.getItem('our-slice-original-last-save79')))));
+  await tap(page,'#menu-start79');await tap(page,'#start-together79');
+  await page.getByRole('button',{name:'Create room · Tegan'}).waitFor();
 });

@@ -75,8 +75,8 @@ function openWorld79(id){
  location.assign(next.href);
 }
 let lastGameStamp79=0;
-function markSaved79(){
- if(restoringChapter||Date.now()-lastGameStamp79<12000)return;
+function markSaved79(force=false){
+ if(restoringChapter||!force&&Date.now()-lastGameStamp79<12000)return;
  const now=new Date().toISOString();
  try{
   if(worldEntry79){
@@ -705,7 +705,7 @@ function backupPanel(){
    cafeSave();
    if(localStorage.getItem('our-slice-cafe-v1')!==JSON.stringify(cafeSaveData())||
       localStorage.getItem('our-slice-foreshore-v1')!==JSON.stringify(foreshoreSaveData()))throw Error('Could not verify progress');
-   out.textContent='Saved on this device.';
+   markSaved79(true);out.textContent='Saved on this device.';
   }catch{out.textContent='Could not verify the save. Your saved chapters still exist.'}
  };
  document.getElementById('slot-create').onclick=()=>{
