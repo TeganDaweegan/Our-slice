@@ -43,7 +43,7 @@ if (webKitHost && webKitGuest) throw new Error('Select only one WebKit role');
 const browserLabel = webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
-test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
+test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay' : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -173,7 +173,13 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
         const pair = await page.evaluate(() => globalThis.ourSliceRtcSelectedPath?.() ?? null).catch(() => null);
         const safe = typeof pair === 'string' && /^(host|srflx|prflx|relay|unknown)\/(host|srflx|prflx|relay|unknown)$/.test(pair);
         t.diagnostic(label + ' ' + (i ? 'guest' : 'host') + ' path: ' + (safe ? pair : 'unavailable'));
-        if (forcedRelay) assert.ok(safe && pair.startsWith('relay/'), 'The selected local candidate must be relayed');
+        if (forcedRelay) {
+          const isWebKit = i ? webKitGuest : webKitHost;
+          // WebKit may omit the stats; the Chromium endpoint still verifies
+          // both candidates are relays, not merely that a relay was offered.
+          if (safe || !isWebKit) assert.ok(safe && pair === 'relay/relay',
+            'Both selected candidates must be relays');
+        }
       }
     };
     const createRoom = async () => {

@@ -108,4 +108,8 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8765/index.html -o /dev/null
-          node --test tests/support/live-room-check.cjs
+          result=0
+          node --test tests/support/live-room-check.cjs || result=1
+          OUR_SLICE_LIVE_WEBKIT_GUEST=1 node --test tests/support/live-room-check.cjs || result=1
+          OUR_SLICE_LIVE_WEBKIT_HOST=1 node --test tests/support/live-room-check.cjs || result=1
+          exit "$result"
