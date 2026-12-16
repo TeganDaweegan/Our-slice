@@ -132,13 +132,17 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       host.locator('div:has(+ #stage)').filter({ hasText: 'CONNECTED · Tegan' }).waitFor(),
       guest.locator('div:has(+ #stage)').filter({ hasText: 'CONNECTED · Kieran' }).waitFor(),
     ]);
+    const createRoom = async () => {
+      await multiplayer(host);
+      await host.locator('#create-room').tap();
+      await host.locator('#room-close-panel').waitFor();
+      const code = await host.locator('#panel b').innerText();
+      if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('Invalid room code shape');
+      await host.locator('#room-close-panel').tap();
+      return code;
+    };
     stage = 'room registration';
-    await multiplayer(host);
-    await host.locator('#create-room').tap();
-    await host.locator('#room-close-panel').waitFor();
-    const code = await host.locator('#panel b').innerText();
-    if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('Invalid room code shape');
-    await host.locator('#room-close-panel').tap();
+    const code = await createRoom();
     if (stallFirstJoin) {
       stage = 'arm one stalled first guest connection';
       await guest.evaluate(() => {
@@ -283,7 +287,23 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       assert.ok(after && Math.hypot(after.x - finalSave.x, after.y - finalSave.y) <= 0.01,
         role + ' did not restore its final saved arrival position');
     }
-    t.diagnostic('Both profiles joined, resumed the shared HiAce trip after passenger reload, and restored their saved arrivals. Same runner, not separate physical networks.');
+    stage = 'new session: register a fresh room after both players reload';
+    const restored = await Promise.all([host, guest].map(savedPosition));
+    const nextCode = await createRoom();
+    assert.ok(nextCode !== code, 'The new session unexpectedly reused the room');
+    stage = 'new session: pair both players using their existing saves';
+    await join(nextCode);
+    await paired();
+    stage = 'new session: both players remain at their saved destination';
+    for (const [i, page] of pages.entries()) {
+      await page.locator('#inventory').filter({ hasText: 'Cuntown · Jetty' }).waitFor({ state: 'attached' });
+      assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key))?.scene, saveKey), 'foreshore');
+      const after = await savedPosition(page);
+      const before = restored[i];
+      assert.ok(after && before && Math.hypot(after.x - before.x, after.y - before.y) <= 0.01,
+        'Joining a fresh room did not preserve the saved arrival');
+    }
+    t.diagnostic('Both profiles resumed the drive after passenger reload, restored their arrivals, and successfully paired in a fresh session at the saved destination. Same runner, not separate physical networks.');
   } catch {
     for (const [i, page] of pages.entries()) {
       const states = await page.evaluate(() => globalThis.ourSliceRtcStages?.() ?? []).catch(() => []);
