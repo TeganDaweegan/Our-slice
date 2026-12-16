@@ -17,5 +17,5 @@ This is a quick test of the new private build, not a change to the live game.
 
 ## How to record the result
 
-- Record whether the run was two physical phones or phone plus browser, whether they used separate networks, and the result of join, arrival and return to the same room. Mark recovery untested if the browser never actually interrupted the game.
+- Record whether the run was two physical phones or phone plus browser, each browser name (for example, Chrome or Safari), whether they used separate networks, and the result of join, arrival and return to the same room. Mark recovery untested if the browser never actually interrupted the game.
 - [57 browser checks](https://github.com/TeganDaweegan/Our-slice/actions/runs/49825850371) and [three online browser pairings](https://github.com/TeganDaweegan/Our-slice/actions/runs/49833813679) passed on the same candidate game files. Previous live joins were intermittent. Automated passes do not replace the phone test, and phone acceptance does not itself authorize public release.
