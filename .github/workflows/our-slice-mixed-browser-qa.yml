@@ -1,7 +1,7 @@
 name: Our Slice mixed-browser co-op QA
 on:
   push:
-    branches: [integration/christmas-live-room-dec15, qa/aggie-independent-flight-dec16, qa/christmas-combined-dec16, qa/mixed-loopback-diagnostic-dec16]
+    branches: [integration/christmas-live-room-dec15, qa/aggie-independent-flight-dec16, qa/christmas-combined-dec16, integration/christmas-ui-recovery-dec16, qa/mixed-loopback-diagnostic-dec16]
     paths:
       - 'index.html'
       - 'vendor/**'
@@ -54,12 +54,12 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8765/index.html -o /dev/null
           node --test tests/support/live-room-check.cjs
-          if [ "$GITHUB_REF_NAME" = 'qa/christmas-combined-dec16' ]; then
+          if [ "$GITHUB_REF_NAME" = 'qa/christmas-combined-dec16' ] || [ "$GITHUB_REF_NAME" = 'integration/christmas-ui-recovery-dec16' ]; then
             node --test --test-concurrency=1 tests/canonical-mobile.cjs tests/canonical.cjs
           fi
           # Independent flight uses the local room; also exercise the changed
           # message path in the separate live-service drive scenario.
-          if [ "$GITHUB_REF_NAME" = 'qa/christmas-combined-dec16' ]; then
+          if [ "$GITHUB_REF_NAME" = 'qa/christmas-combined-dec16' ] || [ "$GITHUB_REF_NAME" = 'integration/christmas-ui-recovery-dec16' ]; then
             # A public transport failure must not mask the repeat-save tests or the other role.
             result=0
             OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LOCAL_ROOM=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs || result=1
@@ -69,7 +69,7 @@ jobs:
           fi
           OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs
   loopback-relay:
-    if: github.ref_name == 'qa/christmas-combined-dec16' || github.ref_name == 'qa/mixed-loopback-diagnostic-dec16'
+    if: github.ref_name == 'qa/christmas-combined-dec16' || github.ref_name == 'integration/christmas-ui-recovery-dec16' || github.ref_name == 'qa/mixed-loopback-diagnostic-dec16'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container: mcr.microsoft.com/playwright:v1.62.1-noble

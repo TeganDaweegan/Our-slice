@@ -110,7 +110,23 @@ async function pageFor(t, device, data = {}) {
   return page;
 }
 
-const tap = (page, selector) => page.locator(selector).tap();
+const tap = async (page, selector) => {
+  if (['#travel','#camp','#build','#storage'].includes(selector)) {
+    await openPause79(page,'Actions');
+    return page.locator('[data-menu-action79="'+selector.slice(1)+'"]').tap();
+  }
+  if(selector==='#backup') return openPause79(page,'Save');
+  return page.locator(selector).tap();
+};
+async function openPause79(page,tab){
+  await page.locator('#menu').tap();
+  await page.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:tab,exact:true}).tap();
+}
+async function playTogether79(page){
+  await page.locator('#menu').tap();
+  await page.locator('#menu-start79').tap();
+  await page.locator('#start-together79').tap();
+}
 const read = (page, key) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
 const contains = (page, selector, text) => page.locator(selector).filter({ hasText: text }).waitFor();
 const status = (page, text) => contains(page, 'div:has(+ #stage)', text);
@@ -118,7 +134,7 @@ const status = (page, text) => contains(page, 'div:has(+ #stage)', text);
 async function pair(t, hostData, guestData) {
   const host = await pageFor(t, 'Pixel 7', hostData);
   const guest = await pageFor(t, 'iPhone 13', guestData);
-  for (const page of [host, guest]) await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  for (const page of [host, guest]) await playTogether79(page);
   await tap(host, '#create-room');
   await host.locator('#room-close-panel').waitFor();
   const code = await host.locator('#panel b').innerText();
@@ -132,7 +148,7 @@ async function pair(t, hostData, guestData) {
 test('touch guest retries a stalled join in place with the same room code', { timeout: 42000 }, async t => {
   const host = await pageFor(t, 'Pixel 7');
   const guest = await pageFor(t, 'iPhone 13');
-  for (const page of [host, guest]) await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  for (const page of [host, guest]) await playTogether79(page);
   await tap(host, '#create-room');
   await host.locator('#room-close-panel').waitFor();
   const code = await host.locator('#panel b').innerText();
@@ -155,7 +171,7 @@ test('touch guest retries a stalled join in place with the same room code', { ti
 test('touch guest can correct a mistyped room code without asking the host to start over', { timeout: 30000 }, async t => {
   const host = await pageFor(t, 'Pixel 7');
   const guest = await pageFor(t, 'iPhone 13');
-  for (const page of [host, guest]) await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  for (const page of [host, guest]) await playTogether79(page);
   await tap(host, '#create-room');
   await host.locator('#room-close-panel').waitFor();
   const code = await host.locator('#panel b').innerText();
@@ -190,7 +206,7 @@ test('the host can copy only the visible room code or read it if clipboard acces
       },
     } });
   });
-  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await playTogether79(host);
   await tap(host, '#create-room');
   await host.locator('#room-close-panel').waitFor();
   const code = await host.locator('#panel b').innerText();
@@ -329,7 +345,7 @@ test('shared mobile passenger can reload the tab and rejoin the same trip in the
   await guest.reload();
   await status(host, 'other player disconnected');
   assert.equal((await read(guest, cafe)).scene, 'bush');
-  await guest.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await playTogether79(guest);
   await tap(guest, '#join-room');
   await guest.locator('#join-code').fill(code);
   await tap(guest, '#connect-room');
@@ -351,21 +367,21 @@ test('host can resume the same room after reload and the guest keeps their playe
   assert.equal((await read(host, cafe)).scene, 'bush');
   // Reset the guest page so its background auto-retry cannot race this manual test.
   await guest.reload();
-  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await playTogether79(host);
   await tap(host, '#resume-host-room');
   await status(host, 'WAITING');
   assert.ok(await host.locator('#panel b').innerText() === code, 'Host must resume the existing room');
-  await guest.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await playTogether79(guest);
   await tap(guest, '#join-room');
   await guest.locator('#join-code').fill(code);
   await tap(guest, '#connect-room');
   await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
   await guest.waitForFunction(() => window.qaPosition?.role === 'guest');
   await host.waitForFunction(() => window.qaPosition?.role === 'host');
-  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await playTogether79(host);
   await tap(host, '#leave-room');
   await host.reload();
-  await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await playTogether79(host);
   assert.equal(await host.locator('#resume-host-room').count(), 0);
 });
 
@@ -638,4 +654,154 @@ test('approved campsite names appear without changing route or saved scene IDs',
   await tap(away, '#northStart77');
   await away.getByRole('heading', { name: 'Fiddlepeen Glen daily search' }).waitFor();
   assert.equal((await read(away, cafe)).scene, 'northcliffe');
+});
+
+
+test('a world map pin picks a road without teleporting either player', { timeout: 25000 }, async t => {
+  const { host, guest } = await pair(t, { [bush]: { player: { x: 120, y: 640 } } });
+  await tap(host, '#explore');
+  await host.getByRole('heading', { name: 'World map' }).waitFor();
+  const map = host.getByRole('group', { name: 'Road destinations' });
+  assert.equal(await map.getByRole('button', { name: 'Our Slice', exact: true }).getAttribute('aria-current'), 'location');
+  assert.equal(await map.getByRole('button', { name: 'Our Slice', exact: true }).isEnabled(), false);
+  assert.equal(await map.getByRole('button', { name: 'Fiddlepeen Glen' }).isEnabled(), true);
+  await map.getByRole('button', { name: 'Cuntown', exact: true }).tap();
+  await guest.locator('#accept-shared-trip').waitFor();
+  assert.equal((await read(host, cafe)).scene, 'bush');
+  assert.equal((await read(guest, cafe)).scene, 'bush');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+  assert.equal((await read(host, cafe)).scene, 'bush');
+  const drive = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host, guest].map(page => page.waitForFunction(key =>
+      JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
+  } finally { await drive(); }
+});
+
+
+test('a town map pin guides a real walk without moving the player on selection', { timeout: 18000 }, async t => {
+  const whereKey = 'our-slice-foreshore-v1';
+  const location = { x: 345, y: 434 };
+  const page = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'foreshore' }, [whereKey]: { foreshore: location } });
+  await tap(page, '#travel');
+  const map = page.getByRole('group', { name: 'Walking destinations' });
+  await map.getByRole('button', { name: 'Bunnings', exact: true }).tap();
+  await contains(page, '#msg', 'Walk to Bunnings');
+  assert.deepEqual((await read(page, whereKey)).foreshore, location);
+  const walk = await holdDirection(page, 'up');
+  try { await contains(page, '#msg', 'Arrived on foot at Bunnings'); }
+  finally { await walk(); }
+  const saved = (await read(page, whereKey)).foreshore;
+  assert.ok(saved.y < location.y && Math.abs(saved.x - location.x) < 2);
+  assert.equal((await read(page, cafe)).scene, 'foreshore');
+});
+
+
+test('both maps fit a narrow phone without overlapping or clipping their buttons', { timeout: 20000 }, async t => {
+  const assertMapFits = async page => {
+    const fit = await page.locator('.world-map77').evaluate(map => {
+      const frame = map.getBoundingClientRect();
+      const problems = [];
+      const pins = [...map.querySelectorAll('button')].map(el => ({el, box: el.getBoundingClientRect()}));
+      for (let i = 0; i < pins.length; i++) {
+        const {el, box} = pins[i];
+        if (box.width < 44 || box.height < 44) problems.push('small: ' + el.textContent);
+        if (box.left < frame.left || box.right > frame.right || box.top < frame.top || box.bottom > frame.bottom ||
+            el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) problems.push('clipped: ' + el.textContent);
+        for (const other of pins.slice(i + 1)) {
+          if (box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom && box.bottom > other.box.top) {
+            problems.push('overlap: ' + el.textContent + ' / ' + other.el.textContent);
+          }
+        }
+      }
+      return { count: pins.length, problems };
+    });
+    assert.deepEqual(fit, { count: 5, problems: [] });
+  };
+  const road = await pageFor(t, 'Pixel 7');
+  await road.setViewportSize({ width: 320, height: 568 });
+  await tap(road, '#travel');
+  await tap(road, '#roads');
+  await assertMapFits(road);
+  const town = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'foreshore' } });
+  await town.setViewportSize({ width: 320, height: 568 });
+  await tap(town, '#travel');
+  await assertMapFits(town);
+});
+
+
+test('start menu opens separate saved games and keeps the original progress', { timeout: 30000 }, async t => {
+  const legacyChapter = {name:'Existing chapter',date:'2026-12-15T08:30:00Z',data:{}};
+  const page = await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7}},[slots]:[legacyChapter]});
+  await page.addInitScript(() => {
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(label,...args){
+      if (typeof label==='string'&&label.startsWith('Playing as ')) window.qaStartRole = label;
+      return fill.apply(this,[label,...args]);
+    };
+  });
+  await tap(page,'#menu'); await tap(page,'#menu-start79'); await tap(page,'#start-settings79');
+  await page.locator('#name-guest79').fill('Captain Kieran');
+  await page.getByRole('button',{name:'Save character names'}).tap();
+  await contains(page,'#name-feedback79','Character names saved');
+  await tap(page,'#settings-back'); await tap(page,'#start-saved79');
+  await page.getByText('Existing chapter',{exact:true}).waitFor();
+  await tap(page,'#start-back79'); await tap(page,'#start-new79');
+  await page.getByRole('radio',{name:'Captain Kieran'}).check();
+  await page.locator('#new-world-name79').fill('Coast holiday');
+  await Promise.all([page.waitForURL(/world=[a-f0-9]{32}/),page.getByRole('button',{name:'Start Game',exact:true}).tap()]);
+  await page.waitForFunction(()=>window.qaStartRole==='Playing as Captain Kieran');
+  const id = new URL(page.url()).searchParams.get('world');
+  const old = await read(page,bush);
+  assert.equal(old.inventory.Timber,7);
+  assert.deepEqual(await read(page,slots),[legacyChapter]);
+  const cafeSave = await read(page,'slice-world79:'+id+':'+cafe);
+  assert.equal(cafeSave.scene,'cafe');
+  await tap(page,'#menu'); await tap(page,'#menu-start79'); await tap(page,'#start-saved79');
+  await page.getByText('Coast holiday',{exact:true}).waitFor();
+  await Promise.all([page.waitForURL(url=>!url.searchParams.has('world')),tap(page,'[data-open-world79=""]')]);
+  assert.equal((await read(page,bush)).inventory.Timber,7);
+});
+
+
+test('the play screen shows pockets while menus and co-op have their own places', { timeout: 25000 }, async t => {
+  const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7,Stone:2}}});
+  await page.getByRole('list',{name:'Pockets'}).getByText('Timber ×7').waitFor();
+  for(const id of ['travel','backup','journal','camp','storage','build']) assert.equal(await page.locator('#'+id).isVisible(),false);
+  assert.equal(await page.getByRole('button',{name:'Multiplayer',exact:true}).count(),0);
+  await tap(page,'#menu');
+  await page.getByRole('button',{name:'Move Stone up'}).tap();
+  assert.deepEqual(await page.locator('#quick-pockets79 li').allTextContents(),['Stone ×2','Timber ×7']);
+  await page.reload();
+  assert.deepEqual(await page.locator('#quick-pockets79 li').allTextContents(),['Stone ×2','Timber ×7']);
+  await openPause79(page,'Save');
+  await tap(page,'#save-now79');await contains(page,'#save-now-status79','Saved on this device');
+  assert.ok(await page.evaluate(()=>Number.isFinite(Date.parse(localStorage.getItem('our-slice-original-last-save79')))));
+  await tap(page,'#menu-start79');await tap(page,'#start-together79');
+  await page.getByRole('button',{name:'Create room · Tegan'}).waitFor();
+});
+
+
+test('a new named game can pair at the café without altering its original game', { timeout: 30000 }, async t => {
+  const initial = { [cafe]: { scene:'cafe',introArrived:false } };
+  const host=await pageFor(t,'Pixel 7',{...initial,[bush]:{player,inventory:{Timber:9}}});
+  const guest=await pageFor(t,'iPhone 13',initial);
+  await tap(host,'#menu');await tap(host,'#menu-start79');await tap(host,'#start-new79');
+  await host.getByRole('radio',{name:'Tegan',exact:true}).check();
+  await host.locator('#new-world-name79').fill('Joint rehearsal');
+  await Promise.all([host.waitForURL(/world=[a-f0-9]{32}/),host.getByRole('button',{name:'Start Game',exact:true}).tap()]);
+  const world=new URL(host.url()).searchParams.get('world');
+  for(const p of [host,guest])await playTogether79(p);
+  await tap(host,'#create-room');await host.locator('#room-close-panel').waitFor();
+  const code=await host.locator('#panel b').innerText();
+  await tap(guest,'#join-room');await guest.locator('#join-code').fill(code);await tap(guest,'#connect-room');
+  await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  const stage=host.locator('#view');const size=await stage.boundingBox();
+  await stage.tap({position:{x:size.width*90/640,y:size.height*382/450}});
+  await Promise.all([contains(host,'#msg','Aggie: About fucking time.'),contains(guest,'#msg','Aggie: About fucking time.')]);
+  assert.equal((await read(host,'slice-world79:'+world+':'+cafe)).scene,'bush');
+  assert.equal((await read(host,cafe)).scene,'cafe');
+  assert.equal((await read(host,bush)).inventory.Timber,9);
+  assert.equal((await read(guest,cafe)).scene,'bush');
 });

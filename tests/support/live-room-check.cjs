@@ -158,7 +158,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await page.locator('#view').waitFor();
     }
     const [host, guest] = pages;
-    const multiplayer = page => page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+    const multiplayer = async page => { await page.locator('#menu').tap(); await page.locator('#menu-start79').tap(); await page.locator('#start-together79').tap(); };
     const join = async code => {
       await multiplayer(guest);
       await guest.locator('#join-room').tap();
@@ -282,7 +282,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
     }
     await noteSelectedPath('Initial room');
     stage = 'shared departure and throttle';
-    await host.locator('#travel').tap();
+    await host.locator('#menu').tap(); await host.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:'Actions',exact:true}).tap(); await host.locator('[data-menu-action79="travel"]').tap();
     await host.locator('#roads').tap();
     await host.locator('[data-road="foreshore"]').tap();
     await guest.locator('#accept-shared-trip').tap();
