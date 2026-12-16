@@ -66,8 +66,8 @@ async function pageFor(t, device, data = {}) {
             this.on('connection', c => this.observe(c));
           }
           connect(...args) {
-            if (window.qaStallNextJoin) {
-              window.qaStallNextJoin = false;
+            if (window.qaStallJoinCount > 0) {
+              window.qaStallJoinCount--;
               window.qaStalledJoin = { open: false, on() {}, close() { this.closed = true; } };
               return window.qaStalledJoin;
             }
@@ -138,7 +138,7 @@ test('touch guest retries a stalled join in place with the same room code', { ti
   const code = await host.locator('#panel b').innerText();
   await tap(guest, '#join-room');
   await guest.locator('#join-code').fill(code);
-  await guest.evaluate(() => { window.qaStallNextJoin = true; });
+  await guest.evaluate(() => { window.qaStallJoinCount = 2; });
   await tap(guest, '#connect-room');
   await contains(guest, '#room-feedback', 'connecting to Tegan');
   const recovery = guest.locator('#room-feedback');

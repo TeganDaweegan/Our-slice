@@ -31,7 +31,7 @@
 </style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),panel=document.getElementById('panel');const W=1900,H=1450;let player={x:830,y:750},dog={x:860,y:772},camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},inventory={},stored={},camp='none',discovered=new Set(),last=0,bird=0,swear=0;const spots=[{x:660,y:590,n:'Campervan',desc:'Your silver-grey HiAce with its pop-top and awning.'},{x:1100,y:440,n:'Granite lookout',desc:'A broad granite outcrop, warm in the afternoon sun.'},{x:960,y:1040,n:'Seasonal creek',desc:'A winding seasonal creek running through the property.'},{x:425,y:960,n:'Old walking trail',desc:'A quiet track through the woodland.'},{x:1510,y:770,n:'Secret clearing',desc:'A sheltered clearing with room to build or garden.'},{x:1400,y:1160,n:'Unusual tree',desc:'There is a tiny, curious hollow in the trunk.'}];const finds=[{x:745,y:690,n:'Fallen branch',item:'Timber',qty:2},{x:1190,y:520,n:'Smooth stones',item:'Stone',qty:3},{x:520,y:875,n:'Gumnuts',item:'Gumnuts',qty:4},{x:1520,y:815,n:'Interesting bottle',item:'Vintage bottle',qty:1},{x:1130,y:1130,n:'Driftwood',item:'Driftwood',qty:1},{x:370,y:490,n:'Old tin',item:'Vintage tin',qty:1},{x:720,y:850,n:'Fallen log',item:'Timber',qty:5,visual:'log'},{x:1290,y:1000,n:'Fallen log',item:'Timber',qty:5,visual:'log'}];let foreshore={x:350,y:430},fishCaught={},jettyWalked=false,foreshoreFound=new Set(),trainRides=0;let scene='cafe', cafePos={x:365,y:310}, cafeGames=0, cafeBest=0, gameRound=null, gameStep=0, gameAnswers={}, gameScore=0;
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
-const NET_PREFIX='ourslice-xmas70-', NET_HOST_START_MS=15000, NET_JOIN_START_MS=18000;
+const NET_PREFIX='ourslice-xmas70-', NET_HOST_START_MS=15000, NET_JOIN_START_MS=18000, NET_FIRST_LINK_MS=7000;
 const NET_HOST_RESUME_KEY='our-slice-host-resume78', NET_HOST_RESUME_AGE=30*60*1000;
 function savedHostRoom78(){
  try{
@@ -139,7 +139,7 @@ netPeer.on('open',()=>{if(netPeer!==peer)return;netCancelHostStart();netSay('WAI
 const roomCode=netRoom,copy=document.getElementById('copy-room-code'),copyStatus=document.getElementById('copy-room-status');
 copy.onclick=async()=>{let message='Could not copy. Select the code above or type it on the other phone.';try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(roomCode);message='Room code copied.'}}catch{}if(copyStatus.isConnected)copyStatus.textContent=message};
 document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
-netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}netAttach(c)});
+netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}const previous=netConn;netConn=null;if(previous)try{previous.close()}catch{}netAttach(c)});
 netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('room error: '+detail+'. '+retry)});
 }
 function netJoin(raw){
@@ -155,16 +155,38 @@ function netJoin(raw){
   if(netPeer!==peer||netJoinStartTimer===null)return;
   netClean();netSay(message);
  };
- netJoinStartTimer=setTimeout(()=>failInitial('Could not connect. Keep Tegan’s game open and tap Join as Kieran again. Your code is still entered. If it keeps failing, try Wi-Fi or mobile data if available.'),NET_JOIN_START_MS);
+ const failedMessage='Could not connect. Keep Tegan’s game open and tap Join as Kieran again. Your code is still entered. If it keeps failing, try Wi-Fi or mobile data if available.';
+ const deadline=Date.now()+NET_JOIN_START_MS;
+ let initialAttempts=0;
+ const arm=delay=>{
+  netCancelJoinStart();
+  netJoinStartTimer=setTimeout(()=>{
+   if(netPeer!==peer||netJoinStartTimer===null)return;
+   const field=document.getElementById('join-code');
+   const codeStillChosen=typeof field?.value!=='string'||field.value.trim().toUpperCase()===code;
+   if(initialAttempts===1&&!netConn?.open&&codeStillChosen&&!peer.disconnected&&!peer.destroyed&&Date.now()<deadline-1000){
+    const previous=netConn;netConn=null;
+    if(previous)try{previous.close()}catch{}
+    reconnect();
+    return;
+   }
+   failInitial(failedMessage);
+  },Math.max(0,delay));
+ };
  const reconnect=()=>{
   if(netPeer!==peer||netConn)return;
   if(guestRecovery78){queueGuestRecovery78();return}
+  if(netJoinStartTimer===null)return;
   try{
    const c=peer.connect(NET_PREFIX+code.toLowerCase(),{reliable:true});
+   initialAttempts++;
    c.on('open',()=>{if(netPeer===peer&&netConn===c)netCancelJoinStart();});
    netAttach(c);
+   if(initialAttempts>1)netSay('Trying the same room again…');
+   arm(initialAttempts===1?Math.min(NET_FIRST_LINK_MS,deadline-Date.now()):deadline-Date.now());
   }catch{failInitial('Could not connect. Tap Join as Kieran to retry.');}
  };
+ arm(NET_JOIN_START_MS);
  peer.on('open',reconnect);
  peer.on('disconnected',()=>{if(netPeer===peer&&!peer.destroyed)try{peer.reconnect()}catch{}});
  peer.on('error',e=>{

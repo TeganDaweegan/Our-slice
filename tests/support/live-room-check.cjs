@@ -210,19 +210,11 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       stage = 'duplicate tap must not restart a pending join';
       await guest.waitForFunction(() => globalThis.qaStalledFirstOffer === true);
       await guest.locator('#connect-room').tap();
-      stage = 'first join timeout and retained input';
-      const recovery = guest.locator('#room-feedback');
-      await recovery.filter({ hasText: 'Could not connect' }).waitFor({ timeout: 26000 });
-      const hint = await recovery.innerText();
-      assert.match(hint, /Keep Tegan’s game open/);
-      assert.match(hint, /Your code is still entered/);
-      assert.match(hint, /try Wi-Fi or mobile data if available/);
+      stage = 'automatic same-room retry after the first offer stalls';
+      await paired();
       assert.ok(await guest.evaluate(() => globalThis.qaStalledFirstOffer === true));
       assert.ok(await guest.locator('#join-code').inputValue() === code);
-      stage = 'retry after the stalled first join';
-      await guest.locator('#connect-room').tap();
-      await paired();
-      t.diagnostic('A stalled first join timed out, retained the code and connected on retry.');
+      t.diagnostic('A stalled first offer was retired and the same room connected without another tap.');
     } else {
       stage = 'first data channel';
       await join(code);

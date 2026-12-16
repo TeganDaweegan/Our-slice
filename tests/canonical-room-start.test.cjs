@@ -58,6 +58,11 @@ test('the playtest serves its pinned multiplayer client with the game',()=>{
 test('a stalled first join closes the attempt and permits a fresh retry with the same code',()=>{
  const f=fixture();f.ctx.netJoin('abc123');f.peers[0].emit('open');
  assert.match(f.messages.at(-1), /connecting to Tegan/);
+ const first=f.peers[0].connection;
+ f.expire();
+ assert.match(f.messages.at(-1),/Trying the same room again/);
+ assert.ok(first.closed);
+ assert.equal(f.peers[0].connection.id,first.id);
  f.expire();
  const recovery = f.messages.at(-1);
  assert.match(recovery, /Could not connect/);
@@ -92,14 +97,15 @@ test('repeated taps on the same room keep the original pending peer and timeout'
  assert.equal(f.peers.length,1);
  assert.equal(f.timers.has(timer),true);
  f.peers[0].emit('open');
+ const [linkTimer]=f.timers.keys();
  f.ctx.netJoin('abc123');
  assert.equal(f.peers.length,1);
  assert.equal(f.peers[0].connection.closed,undefined);
  assert.equal(f.timers.size,1);
- assert.equal(f.timers.has(timer),true);
+ assert.equal(f.timers.has(linkTimer),true);
  // Correcting a different room code still starts a new attempt.
  f.ctx.netJoin('def456');
  assert.equal(f.peers.length,2);
  assert.equal(f.peers[0].closed,true);
- assert.equal(f.timers.has(timer),false);
+ assert.equal(f.timers.has(linkTimer),false);
 });
