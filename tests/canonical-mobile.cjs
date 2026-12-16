@@ -137,7 +137,9 @@ test('touch guest retries a stalled join in place with the same room code', { ti
   await guest.evaluate(() => { window.qaStallNextJoin = true; });
   await tap(guest, '#connect-room');
   await contains(guest, '#room-feedback', 'connecting to Tegan');
-  await guest.locator('#room-feedback').filter({ hasText: 'tap Join as Kieran to retry' }).waitFor({ timeout: 23000 });
+  const recovery = guest.locator('#room-feedback');
+  await recovery.filter({ hasText: 'Your code is still entered' }).waitFor({ timeout: 23000 });
+  assert.match(await recovery.innerText(), /Join as Kieran/);
   assert.ok(await guest.evaluate(() => window.qaStalledJoin?.closed), 'The first join should be closed');
   assert.ok(await guest.locator('#join-code').inputValue() === code, 'The entered code should remain in the dialog');
   assert.ok(await guest.locator('#connect-room').isVisible());

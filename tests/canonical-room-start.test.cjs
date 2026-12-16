@@ -59,7 +59,10 @@ test('a stalled first join closes the attempt and permits a fresh retry with the
  const f=fixture();f.ctx.netJoin('abc123');f.peers[0].emit('open');
  assert.match(f.messages.at(-1), /connecting to Tegan/);
  f.expire();
- assert.match(f.messages.at(-1), /Could not connect.*Join as Kieran to retry/);
+ const recovery = f.messages.at(-1);
+ assert.match(recovery, /Could not connect/);
+ assert.match(recovery, /Join as Kieran/);
+ assert.match(recovery, /Your code is still entered/);
  assert.equal(f.peers[0].closed,true);
  assert.equal(f.peers[0].connection.closed,true);
  f.ctx.netJoin('abc123');f.peers[1].emit('open');
