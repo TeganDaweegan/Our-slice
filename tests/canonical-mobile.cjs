@@ -386,9 +386,12 @@ test('untouched guest reconnects after a long host absence and keeps their arriv
   const drive = await holdDirection(host, 'up');
   try {
     await Promise.all([host,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='foreshore',cafe)));
+    // Keep the old drive input down after arriving. It must not turn into walking.
+    await new Promise(resolve=>setTimeout(resolve,180));
   } finally { await drive(); }
   const shore = 'our-slice-foreshore-v1';
   const arrivals = await Promise.all([read(host,shore),read(guest,shore)]);
+  for(const arrival of arrivals)assert.deepEqual(arrival.foreshore,{x:350,y:720});
   await Promise.all([host.reload(),status(guest,'other player disconnected')]);
   await status(guest,'Waiting for Tegan to return');
   // Leave the guest alone beyond a one-shot retry, while the host is offline.

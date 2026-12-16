@@ -331,6 +331,9 @@ applyUiSettings();
  say(passenger?'Passenger: your partner is driving.':'Hold up to drive or down to reverse. Use left and right to steer. Release to stop.');
 }
 function finishRoadTrip(){
+// A held driving control must not move the player on foot after arrival.
+for(const key in keys)keys[key]=false;
+document.querySelectorAll('.dpad .pressed').forEach(b=>b.classList.remove('pressed'));
 const dest=roadTrip.to;if(roadTrip.id!==null&&!roadTrip.passenger)travelArrival=travelSnapshot77(roadTrip,1);roadTrip=null;vanDrive.active=false;applyUiSettings();
 if(dest==='foreshore'){foreshore.x=350;foreshore.y=720}
 if(dest==='bush'){player.x=830;player.y=750}
@@ -1456,7 +1459,7 @@ function setupCamp(){if(isAwayCamp77(scene)){openAwayCamp77();return}if(scene!==
  const target=e.target;
  if(target instanceof HTMLElement&&(target.isContentEditable||target.matches('input, textarea, select')))return;
  const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'}[e.key];
- if(k){keys[k]=true;e.preventDefault()}
+ if(k){if(!e.repeat||keys[k])keys[k]=true;e.preventDefault()}
  if(e.key==='e')explore();
 });document.addEventListener('keyup',e=>{const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'}[e.key];if(k)keys[k]=false});function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}function line(points,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}function tree(x,y,s=1){ctx.fillStyle='#675943';ctx.fillRect(x-5*s,y-2*s,10*s,24*s);ellipse(x,y,24*s,23*s,'#3e6446');ellipse(x-8*s,y-9*s,16*s,15*s,'#577e52');ellipse(x+9*s,y-4*s,12*s,14*s,'#6f915b')}function van(){
 // Compact top-down HiAce silhouette, based on the supplied camper photographs.
