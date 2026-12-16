@@ -53,3 +53,6 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8765/index.html -o /dev/null
           node --test tests/support/live-room-check.cjs
+          # Independent flight uses the local room; also exercise the changed
+          # message path in the separate live-service drive scenario.
+          OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs
