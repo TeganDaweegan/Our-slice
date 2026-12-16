@@ -385,6 +385,21 @@ test('host can resume the same room after reload and the guest keeps their playe
   assert.equal(await host.locator('#resume-host-room').count(), 0);
 });
 
+test('an intentional host disconnect stays offline after reload and preserves the local game', { timeout: 30000 }, async t => {
+  const {host,guest}=await pair(t);
+  const before=await read(host,cafe);
+  await playTogether79(host);
+  await Promise.all([tap(host,'#leave-room'),status(guest,'Waiting for Tegan to return')]);
+  await status(host,'offline');
+  await host.reload();
+  await status(host,'offline');
+  await playTogether79(host);
+  await host.locator('#create-room').waitFor({state:'visible'});
+  assert.equal(await host.locator('#resume-host-room').count(),0,'Disconnect must not offer to reopen the old room');
+  assert.equal((await read(host,cafe)).scene,before.scene);
+  assert.equal((await read(guest,cafe)).scene,'bush');
+});
+
 test('untouched guest reconnects after a long host absence and keeps their arrival and visible role', { timeout: 60000 }, async t => {
   const roles = () => {
     const fillText = CanvasRenderingContext2D.prototype.fillText;
