@@ -462,6 +462,54 @@ test('guest waits while the host stops executing and both recover when it resume
   assert.equal((await read(guest,cafe)).scene,'bush');
 });
 
+test('suspending the driver mid-trip preserves the route and both saved arrivals', { timeout: 50000 }, async t => {
+  freezeGuestBrowser ??= await chromium.launch();
+  const { host, guest } = await pair(t, undefined, undefined, freezeGuestBrowser);
+  await tap(host, '#travel');
+  await tap(host, '#roads');
+  await tap(host, '[data-road="foreshore"]');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+
+  const steer = await holdDirection(host, 'right');
+  try {
+    await host.waitForFunction(() => window.qaMessages.some(m => m.type==='travel-progress' && m.lane===1));
+  } finally { await steer(); }
+  const drive = await holdDirection(host, 'up');
+  try {
+    await host.waitForFunction(() => window.qaMessages.some(m => m.type==='travel-progress' && m.progress>0.2));
+  } finally { await drive(); }
+  const progress = () => host.evaluate(() => window.qaMessages.filter(m=>m.type==='travel-progress').at(-1));
+  await host.waitForFunction(() => window.qaMessages.filter(m=>m.type==='travel-progress').at(-1)?.lane===1);
+  const beforePause = await progress();
+  assert.ok(beforePause.progress>0.2 && beforePause.progress<0.7);
+  const cdp = await host.context().newCDPSession(host);
+  let paused=false;
+  try {
+    await cdp.send('Debugger.enable');
+    await Promise.all([
+      once(cdp,'Debugger.paused',{signal:AbortSignal.timeout(5000)}).then(()=>{paused=true;}),
+      cdp.send('Debugger.pause')
+    ]);
+    await guest.locator('div:has(+ #stage)').filter({hasText:'Waiting for Tegan to return'}).waitFor({timeout:18000});
+    assert.equal((await read(guest,cafe)).scene,'bush','Guest must not arrive alone while the driver is suspended');
+  } finally {
+    try { if(paused)await cdp.send('Debugger.resume'); }
+    finally { await cdp.detach(); }
+  }
+  await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  assert.equal((await read(host,cafe)).scene,'bush');
+  const afterPause=await progress();
+  assert.equal(afterPause.lane,beforePause.lane);
+  assert.ok(Math.abs(afterPause.progress-beforePause.progress)<0.03,'Time suspended must not advance the van');
+  const resume = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='foreshore',cafe)));
+  } finally { await resume(); }
+  const shore='our-slice-foreshore-v1';
+  for(const page of [host,guest])assert.deepEqual((await read(page,shore)).foreshore,{x:350,y:720});
+});
+
 test('a silent host shows waiting on the guest without changing player or room', { timeout: 22000 }, async t => {
   const { host, guest, code } = await pair(t);
   await guest.evaluate(() => {
