@@ -453,3 +453,18 @@ test('the full-length jetty has both the observatory and a return train from nor
   await tap(page, '#explore');
   await page.getByRole('heading', { name: 'Jetty train station' }).waitFor();
 });
+
+test('approved campsite names appear without changing route or saved scene IDs', { timeout: 20000 }, async t => {
+  const home = await pageFor(t, 'Pixel 7');
+  await tap(home, '#travel');
+  await tap(home, '#roads');
+  assert.equal(await home.locator('[data-road="dwellingup"]').innerText(), 'Tentington Reserve');
+  assert.equal(await home.locator('[data-road="northcliffe"]').innerText(), 'Fiddlepeen Glen');
+
+  const away = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'northcliffe' } });
+  await tap(away, '#explore');
+  await away.getByRole('heading', { name: 'Fiddlepeen Glen campsite' }).waitFor();
+  await tap(away, '#northStart77');
+  await away.getByRole('heading', { name: 'Fiddlepeen Glen daily search' }).waitFor();
+  assert.equal((await read(away, cafe)).scene, 'northcliffe');
+});

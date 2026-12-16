@@ -148,7 +148,7 @@ function cafeSave(){if(restoringChapter)return;try{localStorage.setItem('our-sli
 try{const c=JSON.parse(localStorage.getItem('our-slice-cafe-v1')||'{}');scene=c.scene||'cafe';cafeGames=c.cafeGames||0;cafeBest=c.cafeBest||0;parked77=c.parked77===true;introArrived=typeof c.introArrived==='boolean'?c.introArrived:!!c.scene;worldClockMs77=initialWorldClock77(c)}catch{}
 try{const f=JSON.parse(localStorage.getItem('our-slice-foreshore-v1')||'{}');if(f.foreshore&&Number.isFinite(f.foreshore.x)&&Number.isFinite(f.foreshore.y))foreshore=f.foreshore;fishCaught=f.fishCaught||{};jettyWalked=!!f.jettyWalked;foreshoreFound=new Set(f.foreshoreFound||[]);trainRides=f.trainRides||0}catch{}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function destinationName77(id){return ({bush:'Our Slice',foreshore:'Cuntown',dwellingup:'Dwellingup',northcliffe:'Northcliffe',airport:'FIFO airport',mining:'Mining camp'})[id]||'Unknown destination'}
+function destinationName77(id){return ({bush:'Our Slice',foreshore:'Cuntown',dwellingup:'Tentington Reserve',northcliffe:'Fiddlepeen Glen',airport:'FIFO airport',mining:'Mining camp'})[id]||'Unknown destination'}
 function isAwayCamp77(id){return ['dwellingup','northcliffe','airport','mining'].includes(id)}
 function sharedTravelOffer(destination){
  if(roadTrip||restoringChapter)return;
@@ -252,7 +252,7 @@ if(dest==='bush'){player.x=830;player.y=750}
 setScene(dest);
 }
 function showRoadExit(){
-open('Road signs',`<p>Where are we heading?</p><button data-road="foreshore">Cuntown town</button><button data-road="bush">Our Slice · Home block</button><button data-road="dwellingup">Dwellingup</button><button data-road="northcliffe">Northcliffe</button><button data-road="airport">FIFO airport</button>`);
+open('Road signs',`<p>Where are we heading?</p><button data-road="foreshore">Cuntown town</button><button data-road="bush">Our Slice · Home block</button><button data-road="dwellingup">${destinationName77('dwellingup')}</button><button data-road="northcliffe">${destinationName77('northcliffe')}</button><button data-road="airport">FIFO airport</button>`);
 panel.querySelectorAll('[data-road]').forEach(b=>b.onclick=()=>{if(b.dataset.road===scene){panel.style.display='none';say('You are already here.');return}sharedTravelOffer(b.dataset.road)});
 }
 function startDriving(){
@@ -1683,7 +1683,7 @@ let northProgress77={day:0,found:[]},northActive77=false;
 try{const n=JSON.parse(localStorage.getItem('our-slice-bush-v2')||'{}').northSearch;if(Number.isSafeInteger(n?.day)&&Array.isArray(n.found))northProgress77={day:n.day,found:northItems77.filter(x=>n.found.includes(x))}}catch{}
 function northTargets77(){const day=gameCalendar().day;let seed=(day*2654435761)>>>0;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};return northItems77.map(name=>({name,x:.12+rand()*.76,y:.19+rand()*.66}))}
 function northFound77(){return northProgress77.day===gameCalendar().day?northProgress77.found:[]}
-function northChecklist77(){open('Northcliffe daily search','<p>Find all six objects. A new arrangement appears each in-game day.</p>'+northItems77.map(n=>'<p>'+(northFound77().includes(n)?'✓ ':'○ ')+n+'</p>').join('')+'<button id="northGo77">Explore</button><button id="northEnd77">Finish searching</button>');document.getElementById('northGo77').onclick=()=>{northActive77=true;panel.style.display='none'};document.getElementById('northEnd77').onclick=()=>{northActive77=false;panel.style.display='none'}}
+function northChecklist77(){open(destinationName77('northcliffe')+' daily search','<p>Find all six objects. A new arrangement appears each in-game day.</p>'+northItems77.map(n=>'<p>'+(northFound77().includes(n)?'✓ ':'○ ')+n+'</p>').join('')+'<button id="northGo77">Explore</button><button id="northEnd77">Finish searching</button>');document.getElementById('northGo77').onclick=()=>{northActive77=true;panel.style.display='none'};document.getElementById('northEnd77').onclick=()=>{northActive77=false;panel.style.display='none'}}
 function northInteract77(){if(restoringChapter)return;const p=awayPosition77.northcliffe,found=northFound77(),target=northTargets77().find(t=>!found.includes(t.name)&&Math.hypot((p.x-t.x)*canvas.width,(p.y-t.y)*canvas.height)<38);if(!target){northChecklist77();return}const previous=northProgress77;northProgress77={day:gameCalendar().day,found:[...found,target.name]};if(save()===false){northProgress77=previous;return}say('Found '+target.name+'! '+northProgress77.found.length+'/6'+(northProgress77.found.length===6?' — daily checklist complete.':''))}
 const flyGame77={caught:0,fed:0,flies:[],active:false};
 let flyPartner77=null;
