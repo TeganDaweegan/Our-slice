@@ -28,6 +28,13 @@
 #panel.game-menu .menu-section button{font-size:14px;background:#54725c;padding:10px 13px}
 #panel.game-menu label{display:block;margin:12px 0;font-size:14px}
 #panel.game-menu input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin-right:9px}
+
+.world-map77{position:relative;isolation:isolate;min-height:300px;aspect-ratio:1.1;max-height:420px;margin:12px 0;border:2px solid #9e845e;border-radius:16px;background:#e8d9b4;overflow:hidden}
+.world-map77 svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#panel .world-map77 button{position:absolute;left:var(--map-x);top:var(--map-y);transform:translate(-50%,-50%);width:32%;max-width:155px;min-height:44px;box-sizing:border-box;margin:0;padding:5px 3px;border:2px solid #d9c492;border-radius:10px;background:#345447;color:#fff7de;box-shadow:0 2px 0 #8a7052;line-height:1.15;font-size:clamp(11px,3.4vw,15px);font-weight:bold;white-space:normal;text-align:center;touch-action:manipulation}
+#panel .world-map77 button[aria-current="location"]{background:#8e4e3a;border-color:#f4dfaa}
+#panel .world-map77 button:focus-visible{outline:3px solid #211f19;outline-offset:2px}
+#panel .world-map77 button[disabled]:not([aria-current]){opacity:.72}
 </style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),panel=document.getElementById('panel');const W=1900,H=1450;let player={x:830,y:750},dog={x:860,y:772},camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},inventory={},stored={},camp='none',discovered=new Set(),last=0,bird=0,swear=0;const spots=[{x:660,y:590,n:'Campervan',desc:'Your silver-grey HiAce with its pop-top and awning.'},{x:1100,y:440,n:'Granite lookout',desc:'A broad granite outcrop, warm in the afternoon sun.'},{x:960,y:1040,n:'Seasonal creek',desc:'A winding seasonal creek running through the property.'},{x:425,y:960,n:'Old walking trail',desc:'A quiet track through the woodland.'},{x:1510,y:770,n:'Secret clearing',desc:'A sheltered clearing with room to build or garden.'},{x:1400,y:1160,n:'Unusual tree',desc:'There is a tiny, curious hollow in the trunk.'}];const finds=[{x:745,y:690,n:'Fallen branch',item:'Timber',qty:2},{x:1190,y:520,n:'Smooth stones',item:'Stone',qty:3},{x:520,y:875,n:'Gumnuts',item:'Gumnuts',qty:4},{x:1520,y:815,n:'Interesting bottle',item:'Vintage bottle',qty:1},{x:1130,y:1130,n:'Driftwood',item:'Driftwood',qty:1},{x:370,y:490,n:'Old tin',item:'Vintage tin',qty:1},{x:720,y:850,n:'Fallen log',item:'Timber',qty:5,visual:'log'},{x:1290,y:1000,n:'Fallen log',item:'Timber',qty:5,visual:'log'}];let foreshore={x:350,y:430},fishCaught={},jettyWalked=false,foreshoreFound=new Set(),trainRides=0;let scene='cafe', cafePos={x:365,y:310}, cafeGames=0, cafeBest=0, gameRound=null, gameStep=0, gameAnswers={}, gameScore=0;
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
@@ -298,9 +305,28 @@ if(dest==='foreshore'){foreshore.x=350;foreshore.y=720}
 if(dest==='bush'){player.x=830;player.y=750}
 setScene(dest);
 }
+const WORLD_MAP_POINTS77={
+ airport:{x:21,y:19,label:'FIFO airport'},
+ dwellingup:{x:78,y:23,label:'Tentington Reserve'},
+ foreshore:{x:20,y:52,label:'Cuntown'},
+ bush:{x:68,y:57,label:'Our Slice'},
+ northcliffe:{x:39,y:82,label:'Fiddlepeen Glen'}
+};
 function showRoadExit(){
-open('Road signs',`<p>Where are we heading?</p><button data-road="foreshore">Cuntown town</button><button data-road="bush">Our Slice · Home block</button><button data-road="dwellingup">${destinationName77('dwellingup')}</button><button data-road="northcliffe">${destinationName77('northcliffe')}</button><button data-road="airport">FIFO airport</button>`);
-panel.querySelectorAll('[data-road]').forEach(b=>b.onclick=()=>{if(b.dataset.road===scene){panel.style.display='none';say('You are already here.');return}sharedTravelOffer(b.dataset.road)});
+ const points=WORLD_MAP_POINTS77;
+ // This is a schematic of real playable road links, not a second route system.
+ const routes=ROAD_LINKS77.map(([from,to,,bridge])=>{
+  const a=points[from],b=points[to];if(!a||!b)return '';
+  const line=stroke=>'<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" '+stroke+'/>';
+  return line('stroke="#a68b62" stroke-width="2.3"')+(bridge?line('stroke="#f8ecc9" stroke-width=".72" stroke-dasharray="1 2"'):'');
+ }).join('');
+ const stops=Object.entries(points).map(([id,p])=>{
+  const here=scene===id,available=!!roadRoute77(scene,id)?.length;
+  return '<button type="button" data-road="'+id+'" style="--map-x:'+p.x+'%;--map-y:'+p.y+'%"'+(here?' aria-current="location"':'')+(!available?' disabled':'')+'>'+p.label+'</button>';
+ }).join('');
+ const mapArt='<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="#a7bec1" d="M0 31C10 39 7 57 1 71L0 71Z"/><path fill="#bfcb9f" d="M37 10C45 0 73 1 81 8S93 27 100 26V47C83 43 77 39 60 40S32 22 37 10ZM54 72C67 64 70 67 82 73S99 83 100 78V100H50C43 93 44 79 54 72Z"/>'+routes+'</svg>';
+ open('World map','<p>'+ (points[scene]?'You are at <strong>'+points[scene].label+'</strong>. ':'')+'Tap a stop to take the HiAce. Dashed roads include a bridge.</p><div class="world-map77" role="group" aria-label="Road destinations">'+mapArt+stops+'</div>');
+ panel.querySelectorAll('[data-road]:not([disabled])').forEach(b=>b.onclick=()=>sharedTravelOffer(b.dataset.road));
 }
 function startDriving(){
 vanDrive.active=true;vanDrive.x=foreshore.x;vanDrive.y=foreshore.y;

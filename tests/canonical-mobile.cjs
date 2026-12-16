@@ -603,3 +603,26 @@ test('approved campsite names appear without changing route or saved scene IDs',
   await away.getByRole('heading', { name: 'Fiddlepeen Glen daily search' }).waitFor();
   assert.equal((await read(away, cafe)).scene, 'northcliffe');
 });
+
+
+test('a world map pin picks a road without teleporting either player', { timeout: 25000 }, async t => {
+  const { host, guest } = await pair(t, { [bush]: { player: { x: 120, y: 640 } } });
+  await tap(host, '#explore');
+  await host.getByRole('heading', { name: 'World map' }).waitFor();
+  const map = host.getByRole('group', { name: 'Road destinations' });
+  assert.equal(await map.getByRole('button', { name: 'Our Slice', exact: true }).getAttribute('aria-current'), 'location');
+  assert.equal(await map.getByRole('button', { name: 'Our Slice', exact: true }).isEnabled(), false);
+  assert.equal(await map.getByRole('button', { name: 'Fiddlepeen Glen' }).isEnabled(), true);
+  await map.getByRole('button', { name: 'Cuntown', exact: true }).tap();
+  await guest.locator('#accept-shared-trip').waitFor();
+  assert.equal((await read(host, cafe)).scene, 'bush');
+  assert.equal((await read(guest, cafe)).scene, 'bush');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+  assert.equal((await read(host, cafe)).scene, 'bush');
+  const drive = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host, guest].map(page => page.waitForFunction(key =>
+      JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
+  } finally { await drive(); }
+});

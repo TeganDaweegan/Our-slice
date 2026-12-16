@@ -1,0 +1,26 @@
+name: Our Slice world-map design review
+on:
+  push:
+    branches: [design/world-map-dec16]
+    paths:
+      - index.html
+      - 'tests/**'
+      - '.github/workflows/our-slice-world-map-review.yml'
+permissions:
+  contents: read
+jobs:
+  phone-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save playwright@1.62.1 peer@1.0.2
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/map-review-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/index.html -o /dev/null
+          node --test tests/canonical-mobile.cjs
