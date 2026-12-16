@@ -33,7 +33,8 @@ async function withThrottle(page, operation) {
 }
 
 const splitFlightProbe = process.env.OUR_SLICE_LIVE_SPLIT_FLIGHT === '1';
-const localRoomProbe = splitFlightProbe || process.env.OUR_SLICE_LOCAL_ROOM === '1';
+const forcedRelay = process.env.OUR_SLICE_QA_LOCAL_RELAY === '1';
+const localRoomProbe = forcedRelay || splitFlightProbe || process.env.OUR_SLICE_LOCAL_ROOM === '1';
 const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'guest';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
@@ -66,6 +67,40 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       const [line] = await once(server.stdout, 'data', { signal: startup });
       localSignalPort = Number(String(line).trim());
       assert.ok(Number.isInteger(localSignalPort) && localSignalPort > 0 && localSignalPort < 65536);
+    }
+    let iceConfig = { iceServers: [] };
+    if (forcedRelay) {
+      stage = 'start loopback-only relay fixture';
+      const { spawn } = require('node:child_process');
+      const { randomBytes } = require('node:crypto');
+      const { createConnection } = require('node:net');
+      const { setTimeout: delay } = require('node:timers/promises');
+      const credential = randomBytes(20).toString('hex');
+      const relay = spawn('turnserver', ['-n', '--no-cli', '--no-tls', '--no-dtls',
+        '--listening-ip=127.0.0.1', '--relay-ip=127.0.0.1', '--listening-port=43478',
+        '--min-port=49160', '--max-port=49200', '--realm=our-slice.test',
+        '--lt-cred-mech', '--user=qa:' + credential, '--allow-loopback-peers',
+        '--pidfile=/tmp/our-slice-qa-turn.pid'], { stdio: 'ignore' });
+      let failed = false;
+      relay.once('error', () => { failed = true; });
+      relay.once('exit', () => { failed = true; });
+      t.after(() => relay.kill());
+      const reachable = () => new Promise(resolve => {
+        const socket = createConnection(43478, '127.0.0.1');
+        const finish = ok => { socket.destroy(); resolve(ok); };
+        socket.once('error', () => finish(false));
+        socket.once('connect', () => finish(true));
+        socket.setTimeout(250, () => finish(false));
+      });
+      let ready = false;
+      for (let attempt = 0; attempt < 20 && !failed && !ready; attempt++) {
+        ready = await reachable();
+        if (!ready) await delay(150);
+      }
+      assert.ok(ready && !failed, 'Loopback relay did not start');
+      iceConfig = { iceTransportPolicy: 'relay', iceServers: [
+        { urls: 'turn:127.0.0.1:43478?transport=udp', username: 'qa', credential },
+      ] };
     }
     const saveKey = 'our-slice-cafe-v1';
     for (const [role, useWebKit] of [['host', webKitHost], ['guest', webKitGuest]]) {
@@ -108,7 +143,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
             const Original = window.Peer;
             window.Peer = class extends Original {
               constructor(id) {
-                const options = { host: '127.0.0.1', port: ${localSignalPort}, secure: false, config: { iceServers: [] } };
+                const options = { host: '127.0.0.1', port: ${localSignalPort}, secure: false, config: ${JSON.stringify(iceConfig)} };
                 if (id) super(id, options); else super(options);
               }
             };
@@ -138,6 +173,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
         const pair = await page.evaluate(() => globalThis.ourSliceRtcSelectedPath?.() ?? null).catch(() => null);
         const safe = typeof pair === 'string' && /^(host|srflx|prflx|relay|unknown)\/(host|srflx|prflx|relay|unknown)$/.test(pair);
         t.diagnostic(label + ' ' + (i ? 'guest' : 'host') + ' path: ' + (safe ? pair : 'unavailable'));
+        if (forcedRelay) assert.ok(safe && pair.startsWith('relay/'), 'The selected local candidate must be relayed');
       }
     };
     const createRoom = async () => {

@@ -67,3 +67,45 @@ jobs:
             exit "$result"
           fi
           OUR_SLICE_LIVE_SPLIT_FLIGHT=0 OUR_SLICE_LIVE_WEBKIT_GUEST=1 OUR_SLICE_LIVE_STALL_FIRST_JOIN=1 node --test tests/support/live-room-check.cjs
+  loopback-relay:
+    if: github.ref_name == 'qa/christmas-combined-dec16'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the local test relay
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends coturn
+      - run: npm install --no-save playwright@1.62.1 peer@1.0.2
+      - name: Drive and rejoin using only a loopback relay
+        env:
+          OUR_SLICE_QA_LOCAL_RELAY: '1'
+        run: |
+          node > /tmp/our-slice-relay-http.log 2>&1 <<'NODE' &
+          const http = require('node:http');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = process.cwd();
+          const types = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript',
+            '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+          http.createServer((req, res) => {
+            const file = path.resolve(root, '.' + new URL(req.url, 'http://127.0.0.1').pathname);
+            if (!file.startsWith(root + path.sep) || !types[path.extname(file)]) {
+              res.writeHead(404).end();
+              return;
+            }
+            fs.readFile(file, (err, bytes) => {
+              if (err) res.writeHead(404).end();
+              else res.writeHead(200, { 'Content-Type': types[path.extname(file)] }).end(bytes);
+            });
+          }).listen(8765, '127.0.0.1');
+          NODE
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8765/index.html -o /dev/null
+          node --test tests/support/live-room-check.cjs
