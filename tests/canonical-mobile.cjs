@@ -626,3 +626,21 @@ test('a world map pin picks a road without teleporting either player', { timeout
       JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
   } finally { await drive(); }
 });
+
+
+test('a town map pin guides a real walk without moving the player on selection', { timeout: 18000 }, async t => {
+  const whereKey = 'our-slice-foreshore-v1';
+  const location = { x: 345, y: 434 };
+  const page = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'foreshore' }, [whereKey]: { foreshore: location } });
+  await tap(page, '#travel');
+  const map = page.getByRole('group', { name: 'Walking destinations' });
+  await map.getByRole('button', { name: 'Bunnings', exact: true }).tap();
+  await contains(page, '#msg', 'Walk to Bunnings');
+  assert.deepEqual((await read(page, whereKey)).foreshore, location);
+  const walk = await holdDirection(page, 'up');
+  try { await contains(page, '#msg', 'Arrived on foot at Bunnings'); }
+  finally { await walk(); }
+  const saved = (await read(page, whereKey)).foreshore;
+  assert.ok(saved.y < location.y && Math.abs(saved.x - location.x) < 2);
+  assert.equal((await read(page, cafe)).scene, 'foreshore');
+});

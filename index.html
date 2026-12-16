@@ -193,7 +193,7 @@ function handleIntroHome77(d){
  arriveAtIntroHome77();return true;
 }
 function exitCafe(){
- if(introArrived){setScene('foreshore');foreshore.x=350;foreshore.y=420;return}
+ if(introArrived){foreshore.x=225;foreshore.y=320;setScene('foreshore');townWalkingMap77();return}
  if(arriveAtIntroHome77()&&netConn?.open){introArrivalRoom77=netRoom;sendShared({type:'intro-home77'});}
 }
 function cafeSaveData(clock=worldClockMs77){return {scene,cafeGames,cafeBest,introArrived,parked77,worldClockMs77:Math.round(clock)}}
@@ -333,8 +333,50 @@ vanDrive.active=true;vanDrive.x=foreshore.x;vanDrive.y=foreshore.y;
 panel.style.display='none';say('Driving the HiAce. Use the arrows. Approach the signed road exit to travel.');
 }
 function stopDriving(){vanDrive.active=false;foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;panel.style.display='none';say('Van parked. Explore on foot.')}
-function setScene(v){cancelTouchMovement();const pending=readTravelRecord77();if(v!==scene&&pending&&!pending.arrived)writeTravelRecord77(null);if(isAwayCamp77(v)){scene=v;panel.style.display='none';cafeSave();document.getElementById('explore').textContent='Explore campsite';say('Arrived at '+destinationName77(v)+'.'+(showCompanion77()?' Aggie is with you.':''));hud();return}if(v==='foreshore'&&scene!=='foreshore'){companion.foreshore.k={x:foreshore.x-80,y:foreshore.y+20};companion.foreshore.a={x:foreshore.x+45,y:foreshore.y+22}}scene=v;panel.style.display='none';cafeSave();const b=document.getElementById('explore');if(shops[v]){say('Explore '+shops[v].title+'.');b.textContent='Interact / Exit'}else if(v==='cafe'){say('Walk to Maddie or the EXIT. Both players can explore independently.');b.textContent='Interact / Exit'}else if(v==='foreshore'){say('Explore Cuntown foreshore and the very long jetty. Aggie is with you.');b.textContent='Interact / Fish'}else{say('Explore the bush block. Walk near something and tap Explore.');b.textContent='Explore / Collect'}hud()}
-function travel(){open('Map and travel',`<p>Cuntown is one town: Goose Café, the jetty, the op shop, Bunnings and salvage yard are all within the town.</p><button data-dest="cafe">Goose Café (in town)</button><button data-dest="foreshore">Cuntown foreshore (in town)</button><button data-shopwalk="opshop">Walk to op shop</button><button data-shopwalk="bunnings">Walk to Bunnings</button><button data-shopwalk="salvage">Walk to salvage yard</button><button id="roads">Road signs · Drive to another destination</button>`);panel.querySelectorAll('[data-dest]').forEach(b=>b.onclick=()=>setScene(b.dataset.dest));panel.querySelectorAll('[data-shopwalk]').forEach(b=>b.onclick=()=>{setScene('foreshore');foreshore.x=shops[b.dataset.shopwalk].door.x;foreshore.y=shops[b.dataset.shopwalk].door.y+55;say('You are outside '+shops[b.dataset.shopwalk].title+'. Tap Interact to enter.')});document.getElementById('roads').onclick=showRoadExit}
+function setScene(v){cancelTouchMovement();if(v!==scene)townWalk77=null;const pending=readTravelRecord77();if(v!==scene&&pending&&!pending.arrived)writeTravelRecord77(null);if(isAwayCamp77(v)){scene=v;panel.style.display='none';cafeSave();document.getElementById('explore').textContent='Explore campsite';say('Arrived at '+destinationName77(v)+'.'+(showCompanion77()?' Aggie is with you.':''));hud();return}if(v==='foreshore'&&scene!=='foreshore'){companion.foreshore.k={x:foreshore.x-80,y:foreshore.y+20};companion.foreshore.a={x:foreshore.x+45,y:foreshore.y+22}}scene=v;panel.style.display='none';cafeSave();const b=document.getElementById('explore');if(shops[v]){say('Explore '+shops[v].title+'.');b.textContent='Interact / Exit'}else if(v==='cafe'){say('Walk to Maddie or the EXIT. Both players can explore independently.');b.textContent='Interact / Exit'}else if(v==='foreshore'){say('Explore Cuntown foreshore and the very long jetty. Aggie is with you.');b.textContent='Interact / Fish'}else{say('Explore the bush block. Walk near something and tap Explore.');b.textContent='Explore / Collect'}hud()}
+let townWalk77=null;
+const TOWN_WALK_POINTS77={
+ cafe:{x:225,y:320,mx:50,my:22,label:'Goose Café'},
+ opshop:{x:110,y:380,mx:19,my:47,label:'Op Shop'},
+ bunnings:{x:345,y:380,mx:52,my:51,label:'Bunnings'},
+ salvage:{x:580,y:380,mx:19,my:76,label:'Tip Shop'},
+ jetty:{x:720,y:450,mx:81,my:76,label:'Jetty train'}
+};
+function townWalkingMap77(){
+ if(scene!=='foreshore'){say('Walk out to Cuntown main street first.');return}
+ if(vanDrive.active){say('Park and get out of the HiAce before choosing a walk.');return}
+ const pins=Object.entries(TOWN_WALK_POINTS77).map(([id,p])=>'<button type="button" data-town-walk="'+id+'" style="--map-x:'+p.mx+'%;--map-y:'+p.my+'%">'+p.label+'</button>').join('');
+ const art='<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="#a7bec1" d="M79 55H100V100H73Z"/><path fill="none" stroke="#b69a72" stroke-width="5" d="M50 20V49H17V77H84M51 48V78"/><path fill="none" stroke="#dcb983" stroke-width="6" d="M68 76H100"/></svg>';
+ open('Cuntown walking map','<p>Choose a stop. Follow the gold marker on foot; it won’t move you.</p><div class="world-map77" role="group" aria-label="Walking destinations">'+art+pins+'</div>'+(townWalk77?'<button id="town-clear-walk">Clear walking marker</button>':'')+'<button id="town-road-map">World map</button>');
+ panel.querySelectorAll('[data-town-walk]').forEach(b=>b.onclick=()=>{
+  const p=TOWN_WALK_POINTS77[b.dataset.townWalk];if(!p)return;
+  townWalk77=p;panel.style.display='none';say('Walk to '+p.label+'. Follow the gold marker.');
+ });
+ const clear=document.getElementById('town-clear-walk');
+ if(clear)clear.onclick=()=>{townWalk77=null;panel.style.display='none';say('Walking marker cleared.')};
+ document.getElementById('town-road-map').onclick=showRoadExit;
+}
+function travel(){
+ if(scene==='foreshore'&&!vanDrive.active){townWalkingMap77();return}
+ open('Map and travel',`<p>${scene==='cafe'||shops[scene]?'Walk out to Cuntown main street to choose your next stop.':'Choose a stop on the world map to drive there.'}</p><button id="roads">World map · Drive to another destination</button>`);
+ document.getElementById('roads').onclick=showRoadExit;
+}
+function checkTownWalk77(){
+ if(!townWalk77||scene!=='foreshore'||vanDrive.active)return;
+ if(Math.hypot(foreshore.x-townWalk77.x,foreshore.y-townWalk77.y)>23)return;
+ const label=townWalk77.label;townWalk77=null;cafeSave();say('Arrived on foot at '+label+'. Tap Interact to explore.');
+}
+function drawTownWalk77(cx,cy){
+ if(!townWalk77||vanDrive.active)return;
+ const p=townWalk77, dx=p.x-foreshore.x,dy=p.y-foreshore.y;
+ const aim=Math.round(Math.atan2(dy,dx)/(Math.PI/4));
+ const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(aim+8)%8];
+ const x=Math.max(24,Math.min(canvas.width-24,p.x-cx)),y=Math.max(66,Math.min(canvas.height-24,p.y-cy));
+ ctx.save();ctx.font='bold 15px system-ui';ctx.fillStyle='#3e3927';ctx.fillRect(12,35,ctx.measureText(arrow+'  Walk to '+p.label).width+19,24);
+ ctx.fillStyle='#f9da82';ctx.fillText(arrow+'  Walk to '+p.label,20,52);
+ ctx.fillStyle='#523a22';ctx.beginPath();ctx.arc(x,y,12,0,2*Math.PI);ctx.fill();
+ ctx.fillStyle='#ffe18c';ctx.beginPath();ctx.arc(x,y,8,0,2*Math.PI);ctx.fill();ctx.restore();
+}
 // Independent companions. Tegan is the only controllable character in this offline build.
 let vanDrive={x:450,y:790,active:false},roadTrip=null,tripFrom=null;let companion={cafe:{k:{x:445,y:340},a:{x:405,y:370}},foreshore:{k:{x:300,y:460},a:{x:330,y:490}}};
 function followCompanions(dt){const group=companion[scene];if(!group)return;const lead=scene==='cafe'?cafePos:foreshore;const k=group.k,a=group.a;const gap=scene==='cafe'?78:105;const distK=Math.hypot(lead.x-k.x,lead.y-k.y);if(distK>gap){const factor=Math.min(1,dt*.0045);k.x+=(lead.x-k.x)*factor;k.y+=(lead.y-k.y)*factor;}const target=(Math.sin(performance.now()/2600)>-.35)?lead:k;const distA=Math.hypot(target.x-a.x,target.y-a.y);if(distA>42){const factor=Math.min(1,dt*.007);a.x+=(target.x-a.x)*factor;a.y+=(target.y-a.y)*factor;}if(scene==='foreshore'){for(const c of [k,a]){if(c.x>JETTY_START&&c.x<JETTY_END-100)c.y=Math.max(436,Math.min(465,c.y));}}}
@@ -347,7 +389,7 @@ salvage:{title:'Salvage Yard',door:{x:580,y:340},people:[['Renee',330,210]],them
 };
 let shopPos={x:320,y:370},shopVisits={};
 function enterShop(name){cancelTouchMovement();if(vanDrive.active){say('Park the van before going inside.');return}scene=name;shopPos={x:320,y:370};shopVisits[name]=(shopVisits[name]||0)+1;panel.style.display='none';say('Inside '+shops[name].title+'. Walk up to a person and tap Interact, or use the EXIT.');document.getElementById('explore').textContent='Interact / Exit';hud();cafeSave()}
-function leaveShop(){cancelTouchMovement();const d=shops[scene].door;scene='foreshore';foreshore.x=d.x;foreshore.y=d.y+65;panel.style.display='none';say('Back on Cuntown main street.');document.getElementById('explore').textContent='Interact / Fish';hud();cafeSave()}
+function leaveShop(){cancelTouchMovement();const d=shops[scene].door;scene='foreshore';foreshore.x=d.x;foreshore.y=d.y+65;panel.style.display='none';say('Back on Cuntown main street.');document.getElementById('explore').textContent='Interact / Fish';hud();cafeSave();townWalkingMap77()}
 function shopInteract(){
 if(shopPos.y>390&&shopPos.x<175){leaveShop();return}
 const shop=shops[scene];let near=shop.people.map(p=>({p,d:Math.hypot(shopPos.x-p[1],shopPos.y-p[2])})).sort((a,b)=>a.d-b.d)[0];
@@ -1561,7 +1603,7 @@ if(!vanDrive.active)drawPerson(foreshore.x,foreshore.y,netRole==='guest'?'#3d666
 if(!vanDrive.active&&showCompanion77())drawAggie(companion.foreshore.a.x,companion.foreshore.a.y);
 ctx.fillStyle='#fff6de';ctx.font='bold 13px system-ui';ctx.fillText(netRole==='guest'?'Kieran':'Tegan',foreshore.x-19,foreshore.y-46);
 ctx.restore();
-ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · Walk the 1,841 m jetty',14,24);
+ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · Walk the 1,841 m jetty',14,24);drawTownWalk77(cx,cy);
 }
 function roadFootprint77(w,h,lane,bridge){const top=h*.58+(bridge?8:0),bottom=h-(bridge?9:0),height=Math.max(0,bottom-top),scale=Math.min(1,w/200,height/120),min=top+30*scale,max=bottom-70*scale;return {scale,y:(min+max)/2+Math.max(-1,Math.min(1,Number.isFinite(lane)?lane:0))*(max-min)/2};}
 function steerRoad77(lane,steer,dt){return Math.max(-1,Math.min(1,(Number.isFinite(lane)?lane:0)+steer*Math.max(0,Math.min(80,dt))/450));}
@@ -1860,6 +1902,6 @@ function movementVector(dt){
 }
 document.addEventListener('visibilitychange',()=>{worldFrameAt77=null;if(document.hidden)saveWorldClock77();else netCheckPartner()});
 addEventListener('pagehide',()=>{leaveWorldClock77();saveWorldClock77()});
-function frame(t){tickWorldClock77(t);if(sharedTrip&&Date.now()>sharedTrip.expires){sendShared({type:'travel-cancel',id:sharedTrip.id});if(readTravelRecord77()?.id===sharedTrip.id)writeTravelRecord77(null);sharedTrip=null;say('Road trip invitation expired. Send a new invitation.')}const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&isAwayCamp77(scene)&&panel.style.display==='none')moveAway77(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
+function frame(t){tickWorldClock77(t);checkTownWalk77();if(sharedTrip&&Date.now()>sharedTrip.expires){sendShared({type:'travel-cancel',id:sharedTrip.id});if(readTravelRecord77()?.id===sharedTrip.id)writeTravelRecord77(null);sharedTrip=null;say('Road trip invitation expired. Send a new invitation.')}const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&isAwayCamp77(scene)&&panel.style.display==='none')moveAway77(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
 if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){discoverCoast('Jetty end',foreshore.x>JETTY_END-110)}if(foreshore.x>700&&foreshore.x<800)discoverCoast('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);drawSeasonalWeather(t);drawDaylight();netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}hud();setScene(scene);setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);updateGameCalendar();setInterval(updateGameCalendar,1000);setInterval(netCheckPartner,1000);requestAnimationFrame(frame)})();
 </script></body></html>
