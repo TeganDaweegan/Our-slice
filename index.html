@@ -650,7 +650,7 @@ function exportAllProgress78(){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='our-slice-complete-safety-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 function restoreSave(data){
- if(netConn&&netConn.open)throw Error('Disconnect multiplayer before restoring a chapter.');
+ if(netRole||netConn?.open)throw Error('Disconnect multiplayer before restoring a chapter.');
  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  if(!record(data)||data.format!=='our-slice-backup'||data.version!==1||!record(data.bush)||!record(data.cafe)||!record(data.foreshore))throw Error('Invalid save');
  if(data.build!==undefined&&(!Array.isArray(data.build)||data.build.some(o=>!validBuild(o))))throw Error('Invalid building data');
