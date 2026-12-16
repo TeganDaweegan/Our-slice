@@ -28,6 +28,7 @@ jobs:
       - name: Observe independent FIFO boarding and return in a local two-player room
         env:
           OUR_SLICE_LIVE_SPLIT_FLIGHT: '1'
+          OUR_SLICE_SPLIT_FLIGHT_HOST: '1'
         run: |
           node > /tmp/our-slice-mixed-http.log 2>&1 <<'NODE' &
           const http = require('node:http');

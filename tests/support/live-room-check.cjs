@@ -33,6 +33,7 @@ async function withThrottle(page, operation) {
 }
 
 const splitFlightProbe = process.env.OUR_SLICE_LIVE_SPLIT_FLIGHT === '1';
+const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'guest';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
 const webKitHost = process.env.OUR_SLICE_LIVE_WEBKIT_HOST === '1';
@@ -84,7 +85,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
         localStorage.setItem(key, JSON.stringify(startAtAirport ? { scene: 'airport', parked77: true } : { scene: 'bush' }));
         localStorage.setItem('our-slice-bush-v2', JSON.stringify({ player: { x: 690, y: 640 } }));
         sessionStorage.setItem('live-room-fixture', '1');
-      }, { key: saveKey, startAtAirport: splitFlightProbe && role === 'guest' });
+      }, { key: saveKey, startAtAirport: splitFlightProbe && role === flyingRole });
       if (splitFlightProbe) await context.addInitScript(() => {
         const ellipse = CanvasRenderingContext2D.prototype.ellipse;
         CanvasRenderingContext2D.prototype.ellipse = function (...args) {
@@ -167,22 +168,12 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await paired();
     }
     if (splitFlightProbe) {
+      const flyer = flyingRole === 'host' ? host : guest;
+      const staying = flyingRole === 'host' ? guest : host;
       const savedScene = page => page.evaluate(() =>
         JSON.parse(localStorage.getItem('our-slice-cafe-v1') || '{}').scene);
       const waitForSavedScene = (page, destination) => page.waitForFunction(to =>
         JSON.parse(localStorage.getItem('our-slice-cafe-v1') || '{}').scene === to, destination);
-      stage = 'both players begin in their own saved scenes';
-      await waitForSavedScene(host, 'bush');
-      await waitForSavedScene(guest, 'airport');
-      stage = 'guest opens airport travel menu';
-      await guest.locator('#explore').tap();
-      await guest.locator('#fifoFly77').tap();
-      stage = 'guest boards flight to mining camp';
-      await guest.locator('#boardFlight77').tap();
-      await waitForSavedScene(guest, 'mining');
-      assert.equal(await savedScene(host), 'bush');
-      await paired();
-      stage = 'observe current animal render at both destinations';
       async function isRendered(page, marker) {
         return page.evaluate(async key => {
           const before = globalThis.qaAggieDraws?.[key] ?? 0;
@@ -190,27 +181,40 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
           return (globalThis.qaAggieDraws?.[key] ?? 0) > before;
         }, marker);
       }
-      const [hostAggie, guestAggie] = await Promise.all([isRendered(host, 'bush'), isRendered(guest, 'away')]);
-      t.diagnostic('Before reload, Aggie rendered at the mine: ' + guestAggie + '; at the bush: ' + hostAggie + '.');
+      stage = 'both players begin in their own saved scenes';
+      await waitForSavedScene(staying, 'bush');
+      await waitForSavedScene(flyer, 'airport');
+      assert.ok(await isRendered(staying, 'bush'), 'Aggie missing at the bush before any flight');
+      stage = 'flyer opens airport travel menu';
+      await flyer.locator('#explore').tap();
+      await flyer.locator('#fifoFly77').tap();
+      stage = 'flyer boards flight to mining camp';
+      await flyer.locator('#boardFlight77').tap();
+      await waitForSavedScene(flyer, 'mining');
+      assert.equal(await savedScene(staying), 'bush');
+      await paired();
+      stage = 'observe current animal render at both destinations';
+      const [bushAggie, mineAggie] = await Promise.all([isRendered(staying, 'bush'), isRendered(flyer, 'away')]);
+      t.diagnostic('Flyer role: ' + flyingRole + '. Before reload, Aggie rendered at the mine: ' + mineAggie + '; at the bush: ' + bushAggie + '.');
 
-      stage = 'guest reloads at mining camp and rejoins the same room';
+      stage = 'guest reloads their own location and rejoins the same room';
       await guest.reload();
-      await waitForSavedScene(guest, 'mining');
-      assert.equal(await savedScene(host), 'bush');
+      await waitForSavedScene(guest, flyingRole === 'guest' ? 'mining' : 'bush');
+      assert.equal(await savedScene(host), flyingRole === 'host' ? 'mining' : 'bush');
       await join(code);
       await paired();
-      const [hostAfter, guestAfter] = await Promise.all([isRendered(host, 'bush'), isRendered(guest, 'away')]);
-      t.diagnostic('After reload and rejoin, Aggie rendered at the mine: ' + guestAfter + '; at the bush: ' + hostAfter + '.');
+      const [bushAfter, mineAfter] = await Promise.all([isRendered(staying, 'bush'), isRendered(flyer, 'away')]);
+      t.diagnostic('After reload and rejoin, Aggie rendered at the mine: ' + mineAfter + '; at the bush: ' + bushAfter + '.');
 
-      stage = 'guest returns to airport independently';
-      await guest.locator('#explore').tap();
-      await guest.locator('#fifoReturn77').tap();
-      await waitForSavedScene(guest, 'airport');
-      assert.equal(await savedScene(host), 'bush');
+      stage = 'flyer returns to airport independently';
+      await flyer.locator('#explore').tap();
+      await flyer.locator('#fifoReturn77').tap();
+      await waitForSavedScene(flyer, 'airport');
+      assert.equal(await savedScene(staying), 'bush');
       await paired();
-      t.diagnostic('Guest boarded, rejoined and returned without changing the host scene.');
+      t.diagnostic('The flyer boarded and returned without changing the other player’s scene.');
       stage = 'Aggie renders only with the boarding player before and after reconnect';
-      assert.ok(guestAggie && !hostAggie && guestAfter && !hostAfter);
+      assert.ok(mineAggie && !bushAggie && mineAfter && !bushAfter);
       return;
     }
     stage = 'shared departure and throttle';
