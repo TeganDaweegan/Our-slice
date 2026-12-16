@@ -1,3 +1,4 @@
+const {openTestMenu} = require('./support/visible-menu.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
@@ -36,10 +37,13 @@ test('portable backup transfers current progress to a fresh browser profile when
     };
   });
 
-  await page.locator('#travel').tap();
-  await page.locator('[data-dest="foreshore"]').tap();
-  await page.locator('#inventory').filter({ hasText: 'Cuntown' }).waitFor();
-  await page.locator('#backup').tap();
+  await openTestMenu(page,'Actions','travel');
+  await page.locator('#roads').tap();
+  await page.locator('[data-road="foreshore"]').tap();
+  await page.keyboard.down('ArrowUp');
+  try { await page.locator('#inventory').filter({ hasText: 'Cuntown' }).waitFor(); }
+  finally { await page.keyboard.up('ArrowUp'); }
+  await openTestMenu(page,'Save');
   await page.getByText('Backup files and transfer', { exact: true }).tap();
   const download = page.waitForEvent('download');
   await page.locator('#export-backup').tap();
@@ -63,7 +67,7 @@ test('portable backup transfers current progress to a fresh browser profile when
   const recipient = await browser.newPage(device);
   await recipient.route('https://unpkg.com/**', route => route.abort());
   await recipient.goto(gameUrl);
-  await recipient.locator('#backup').tap();
+  await openTestMenu(recipient,'Save');
   await recipient.getByText('Backup files and transfer', { exact: true }).tap();
   await recipient.locator('#import-backup').setInputFiles({
     name: 'test-backup.json',
@@ -96,6 +100,9 @@ test('creating and updating a chapter capture the current scene after a partial 
   t.after(() => browser.close());
   const page = await browser.newPage(device);
   await page.route('https://unpkg.com/**', route => route.abort());
+  await page.addInitScript(() => {
+    if(!localStorage.getItem('our-slice-cafe-v1'))localStorage.setItem('our-slice-cafe-v1', JSON.stringify({scene:'cafe',introArrived:true}));
+  });
   await page.goto(gameUrl);
 
   const createChapter = async name => {
@@ -104,7 +111,7 @@ test('creating and updating a chapter capture the current scene after a partial 
     await page.locator('#msg').filter({ hasText: 'Chapter saved' }).waitFor();
   };
 
-  await page.locator('#backup').tap();
+  await openTestMenu(page,'Save');
   await createChapter('Before travel');
   await page.locator('#close').tap();
   await page.evaluate(() => {
@@ -115,10 +122,12 @@ test('creating and updating a chapter capture the current scene after a partial 
     };
   });
 
-  await page.locator('#travel').tap();
-  await page.locator('[data-dest="foreshore"]').tap();
+  const stage=page.locator('#view');
+  const frame=await stage.boundingBox();
+  await stage.tap({position:{x:frame.width * 95 / 640,y:frame.height * 382 / 450}});
   await page.locator('#inventory').filter({ hasText: 'Cuntown' }).waitFor();
-  await page.locator('#backup').tap();
+  await page.getByRole('heading',{name:'Cuntown walking map'}).waitFor();
+  await openTestMenu(page,'Save');
   await createChapter('At the foreshore');
   page.once('dialog', dialog => dialog.accept());
   await page.locator('[data-update="1"]').tap();

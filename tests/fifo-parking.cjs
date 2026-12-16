@@ -1,3 +1,4 @@
+const {openTestMenu} = require('./support/visible-menu.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium, devices } = require('playwright');
@@ -13,7 +14,7 @@ test('a parked HiAce stays parked after reloading at the FIFO terminal', { timeo
     }
   });
   await page.goto('http://127.0.0.1:8765/index.html');
-  await page.locator('#camp').tap();
+  await openTestMenu(page,'Actions','camp');
   await page.evaluate(() => {
     const random = Math.random;
     const freeBays = [0.5, 0.6];
@@ -36,10 +37,10 @@ test('a parked HiAce stays parked after reloading at the FIFO terminal', { timeo
   await page.locator('#fifoFly77').waitFor();
 
   await page.reload();
-  await page.locator('#camp').tap();
+  await openTestMenu(page,'Actions','camp');
   assert.ok(await page.locator('#fifoFly77').isVisible(), 'A reload should preserve access to the terminal');
   await page.locator('#fifoRoad77').tap();
   await page.reload();
-  await page.locator('#camp').tap();
+  await openTestMenu(page,'Actions','camp');
   assert.ok(await page.locator('#parkStart77').isVisible(), 'Returning to the road should clear the parking state');
 });
