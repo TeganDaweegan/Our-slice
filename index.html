@@ -1871,6 +1871,8 @@ const footprint=roadFootprint77(w,h,roadTrip.lane,crossing),x=w*.48,y=footprint.
 ctx.save();ctx.translate(x,y);ctx.scale(footprint.scale,footprint.scale);ctx.translate(-x,-y);
 drawHiAceRoad77(x,y);
 ctx.restore();
+// Keep the driving cues readable over pale scenery and bridge approaches.
+ctx.fillStyle='#253b37';ctx.fillRect(7,7,w-14,97);
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
 ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Up/down drive · left/right steer · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
 ctx.fillStyle='#f8edcf';ctx.font='13px system-ui';ctx.fillText(destinationName77(leg.from)+' → '+destinationName77(leg.to)+(crossing?' · Bridge crossing':''),15,96);
