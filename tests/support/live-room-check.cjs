@@ -201,6 +201,13 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await guest.reload();
       await waitForSavedScene(guest, flyingRole === 'guest' ? 'mining' : 'bush');
       assert.equal(await savedScene(host), flyingRole === 'host' ? 'mining' : 'bush');
+      await host.locator('div:has(+ #stage)').filter({ hasText: 'other player disconnected' }).waitFor();
+      stage = 'remaining player preserves companion state while the guest is away';
+      if (flyingRole === 'guest') {
+        assert.equal(await isRendered(host, 'bush'), false, 'Aggie duplicated while the flying guest reloaded');
+      } else {
+        assert.equal(await isRendered(host, 'away'), true, 'Aggie vanished from the room host during guest reload');
+      }
       await join(code);
       await paired();
       const [bushAfter, mineAfter] = await Promise.all([isRendered(staying, 'bush'), isRendered(flyer, 'away')]);
@@ -213,6 +220,9 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       assert.equal(await savedScene(staying), 'bush');
       await paired();
       t.diagnostic('The flyer boarded and returned without changing the other player’s scene.');
+      stage = 'return clears the previous flight-only suppression';
+      await staying.waitForFunction(() => (globalThis.qaAggieDraws?.bush ?? 0) > 0);
+      assert.ok(await isRendered(staying, 'bush'), 'Aggie remained suppressed at the bush after the flight ended');
       stage = 'Aggie renders only with the boarding player before and after reconnect';
       assert.ok(mineAggie && !bushAggie && mineAfter && !bushAfter);
       return;
