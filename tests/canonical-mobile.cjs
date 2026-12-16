@@ -75,6 +75,10 @@ async function pageFor(t, device, data = {}) {
           }
           observe(connection) {
             window.qaConnection = connection;
+            const on = connection.on.bind(connection);
+            connection.on = (event, listener) => event === 'data' ? on(event, data => {
+              if (data?.type !== 'position' || !window.qaIgnoreIncomingPositions) listener(data);
+            }) : on(event, listener);
             const send = connection.send.bind(connection);
             connection.send = data => {
               if (data.type === 'position') window.qaPosition = data;
@@ -363,6 +367,22 @@ test('host can resume the same room after reload and the guest keeps their playe
   await host.reload();
   await host.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
   assert.equal(await host.locator('#resume-host-room').count(), 0);
+});
+
+test('a silent host shows waiting on the guest without changing player or room', { timeout: 22000 }, async t => {
+  const { host, guest, code } = await pair(t);
+  await guest.evaluate(() => {
+    window.qaIgnoreIncomingPositions = true;
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 13000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await status(guest, 'Waiting for Tegan to return');
+  assert.ok(await guest.evaluate(() => window.qaConnection.open), 'Silence is not proof of a closed connection');
+  await guest.evaluate(() => { window.qaIgnoreIncomingPositions = false; });
+  await Promise.all([status(guest, 'CONNECTED · Kieran'), status(host, 'CONNECTED · Tegan')]);
+  await guest.waitForFunction(() => window.qaPosition?.role === 'guest');
+  assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
 });
 
 test('paired first café exit brings both players home once, with the intro saved across reload', { timeout: 30000 }, async t => {

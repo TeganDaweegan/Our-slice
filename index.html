@@ -42,6 +42,8 @@ function savedHostRoom78(){
 function rememberHostRoom78(code){
  try{if(code)sessionStorage.setItem(NET_HOST_RESUME_KEY,JSON.stringify({code,at:Date.now()}));else sessionStorage.removeItem(NET_HOST_RESUME_KEY)}catch{}
 }
+const NET_QUIET_AFTER_MS=12000;
+let netPositionSeenAt=0,netPartnerQuiet=false;
 let netHostStartTimer=null, netJoinStartTimer=null;
 let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend=0;
 let companionAwayRoom77='',companionFlightSent77=null;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
@@ -49,6 +51,14 @@ const netButton=document.createElement('button');netButton.textContent='Multipla
 document.getElementById('travel').insertAdjacentElement('afterend',netButton);
 const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t;const feedback=document.getElementById('room-feedback');if(feedback)feedback.textContent=t}
+function netConnectedStatus(){netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel')}
+function netCheckPartner(){
+ if(!netConn?.open||netPartnerQuiet||Date.now()-netPositionSeenAt<NET_QUIET_AFTER_MS)return;
+ netPartnerQuiet=true;
+ netSay('Waiting for '+(netRole==='guest'?'Tegan':'Kieran')+' to return · room '+netRoom);
+}
+setInterval(netCheckPartner,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)netCheckPartner()});
 function netCancelHostStart(){if(netHostStartTimer!==null){clearTimeout(netHostStartTimer);netHostStartTimer=null}}
 function netCancelJoinStart(){if(netJoinStartTimer!==null){clearTimeout(netJoinStartTimer);netJoinStartTimer=null}}
 function netClean(){netCancelHostStart();netCancelJoinStart();if(roadTrip?.id!==null&&roadTrip){roadTrip=null;vanDrive.active=false;applyUiSettings();}travelArrival=null;introArrivalRoom77='';leaveWorldClock77();if(netConn){try{netConn.close()}catch{}}if(netPeer){try{netPeer.destroy()}catch{}}netPeer=null;netConn=null;netRemote=null;netRole=null;netRoom='';flyPartner77=null;sharedGame=null;sharedTrip=null;netSay('offline')}
@@ -73,8 +83,8 @@ addEventListener('pagehide',e=>{
  if(netRole==='host'&&netPeer)try{netPeer.destroy()}catch{}
 });
 function netAttach(c){companionFlightSent77=null;householdRevision78=0;householdBaseline78=null;netConn=c;netSay('connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;if(netRole==='host')rememberHostRoom78(netRoom);netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel');panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
-c.on('data',d=>{if(netConn!==c)return;if(handleCompanionFlight77(d))return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:netRole==='guest'?'host':'guest',at:Date.now()}});
+c.on('open',()=>{if(netConn!==c)return;if(netRole==='host')rememberHostRoom78(netRoom);netPositionSeenAt=Date.now();netPartnerQuiet=false;netConnectedStatus();panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('data',d=>{if(netConn!==c)return;if(handleCompanionFlight77(d))return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:netRole==='guest'?'host':'guest',at:Date.now()};netPositionSeenAt=netRemote.at;if(netPartnerQuiet){netPartnerQuiet=false;netConnectedStatus()}});
 c.on('close',()=>{if(netConn!==c)return;leaveWorldClock77();netConn=null;netRemote=null;flyPartner77=null;if(scene==='dwellingup')hud();if(!sharedTrip?.initiator&&!sharedTrip?.accepted)sharedTrip=null;netSay('other player disconnected · room '+netRoom);if(netRole==='guest'){const peer=netPeer,room=netRoom;setTimeout(()=>{if(netPeer===peer&&netRoom===room&&!netConn&&peer&&!peer.destroyed&&!peer.disconnected)netAttach(peer.connect(NET_PREFIX+room.toLowerCase(),{reliable:true}))},2000)}});
 c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||'unknown'))});
 }
@@ -89,13 +99,13 @@ function netCreate(resumeCode=''){
  netSay(resume?'Resuming room…':'creating room…');
  try{netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase())}catch{netClean();netSay('Could not start multiplayer. '+retry);return}
 const peer=netPeer;
-netHostStartTimer=setTimeout(()=>{if(netPeer!==peer)return;netClean();netSay('No reply from the room service. '+retry)},NET_HOST_START_MS);
+netHostStartTimer=setTimeout(()=>{if(netPeer!==peer)return;netClean();netSay('no reply from the room service. '+retry)},NET_HOST_START_MS);
 netPeer.on('open',()=>{if(netPeer!==peer)return;netCancelHostStart();netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b style="user-select:all">${netRoom}</b></p><button type="button" id="copy-room-code">Copy room code</button><p id="copy-room-status" role="status"></p><p>On the other phone, open the game and tap Join room · Kieran. Enter this code. Keep this game open while they join.</p><button id="room-close-panel">Continue playing</button>`);
 const roomCode=netRoom,copy=document.getElementById('copy-room-code'),copyStatus=document.getElementById('copy-room-status');
 copy.onclick=async()=>{let message='Could not copy. Select the code above or type it on the other phone.';try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(roomCode);message='Room code copied.'}}catch{}if(copyStatus.isConnected)copyStatus.textContent=message};
 document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
 netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}netAttach(c)});
-netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('Room error: '+detail+'. '+retry)});
+netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('room error: '+detail+'. '+retry)});
 }
 function netJoin(raw){
  const code=String(raw||'').trim().toUpperCase();
