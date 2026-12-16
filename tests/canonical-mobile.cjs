@@ -148,6 +148,27 @@ test('touch guest retries a stalled join in place with the same room code', { ti
   assert.equal(await guest.locator('#join-code').isVisible(), false);
 });
 
+test('touch guest can correct a mistyped room code without asking the host to start over', { timeout: 30000 }, async t => {
+  const host = await pageFor(t, 'Pixel 7');
+  const guest = await pageFor(t, 'iPhone 13');
+  for (const page of [host, guest]) await page.getByRole('button', { name: 'Multiplayer', exact: true }).tap();
+  await tap(host, '#create-room');
+  await host.locator('#room-close-panel').waitFor();
+  const code = await host.locator('#panel b').innerText();
+  const wrongCode = code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A');
+  await tap(guest, '#join-room');
+  const input = guest.locator('#join-code');
+  await input.fill(wrongCode);
+  await tap(guest, '#connect-room');
+  await contains(guest, '#room-feedback', 'Room not found');
+  assert.ok(await input.inputValue() === wrongCode, 'The incorrect code should remain editable');
+  assert.equal(await host.locator('#panel b').innerText(), code, 'The host should keep the same room');
+  await input.fill(code.toLowerCase());
+  await tap(guest, '#connect-room');
+  await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
+  assert.equal(await input.isVisible(), false);
+});
+
 test('shared van transfer retries after a dropped receipt without moving timber twice', { timeout: 35000 }, async t => {
   const { host, guest } = await pair(t,
     { [bush]: { player, stored: { Timber: 5 } } },
