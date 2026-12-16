@@ -137,6 +137,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await multiplayer(host);
       await host.locator('#create-room').tap();
       await host.locator('#room-close-panel').waitFor();
+      await host.locator('#panel').filter({ hasText: 'On the other phone' }).waitFor();
       const code = await host.locator('#panel b').innerText();
       if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('Invalid room code shape');
       await host.locator('#room-close-panel').tap();
@@ -160,7 +161,12 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await guest.waitForFunction(() => globalThis.qaStalledFirstOffer === true);
       await guest.locator('#connect-room').tap();
       stage = 'first join timeout and retained input';
-      await guest.locator('#room-feedback').filter({ hasText: 'Could not connect' }).waitFor({ timeout: 26000 });
+      const recovery = guest.locator('#room-feedback');
+      await recovery.filter({ hasText: 'Could not connect' }).waitFor({ timeout: 26000 });
+      const hint = await recovery.innerText();
+      assert.match(hint, /Keep Tegan’s game open/);
+      assert.match(hint, /Your code is still entered/);
+      assert.match(hint, /try Wi-Fi or mobile data if available/);
       assert.ok(await guest.evaluate(() => globalThis.qaStalledFirstOffer === true));
       assert.ok(await guest.locator('#join-code').inputValue() === code);
       stage = 'retry after the stalled first join';

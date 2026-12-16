@@ -65,7 +65,7 @@ c.on('error',e=>{if(netConn===c)netSay('connection error: '+(e.type||e.message||
 function netCreate(){if(!window.Peer){netSay('PeerJS did not load. Check internet connection.');return}netClean();netRole='host';netRoom=Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'0');netSay('creating room…');try{netPeer=new Peer(NET_PREFIX+netRoom.toLowerCase())}catch{netClean();netSay('could not start a room. Try Create room again.');return}
 const peer=netPeer;
 netHostStartTimer=setTimeout(()=>{if(netPeer!==peer)return;netClean();netSay('no reply from the room service. Try Create room again.')},NET_HOST_START_MS);
-netPeer.on('open',()=>{if(netPeer!==peer)return;netCancelHostStart();netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b>${netRoom}</b></p><p>Open a second tab and join as Kieran using this code. Keep this tab open.</p><button id="room-close-panel">Continue playing</button>`);document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
+netPeer.on('open',()=>{if(netPeer!==peer)return;netCancelHostStart();netSay('WAITING · code '+netRoom);open('Your private room',`<p style="font-size:32px;letter-spacing:5px"><b>${netRoom}</b></p><p>On the other phone, open the game and tap Join room · Kieran. Enter this code. Keep this game open while they join.</p><button id="room-close-panel">Continue playing</button>`);document.getElementById('room-close-panel').onclick=()=>panel.style.display='none'});
 netPeer.on('connection',c=>{if(netPeer!==peer){c.close();return}if(netConn&&netConn.open){c.close();return}netAttach(c)});
 netPeer.on('error',e=>{if(netPeer!==peer)return;const detail=e.type||e.message||'unknown';if(netHostStartTimer!==null)netClean();netSay('room error: '+detail+'. Try Create room again.')});
 }
@@ -82,7 +82,7 @@ function netJoin(raw){
   if(netPeer!==peer||netJoinStartTimer===null)return;
   netClean();netSay(message);
  };
- netJoinStartTimer=setTimeout(()=>failInitial('Could not connect. Check that Tegan’s room is still open, then tap Join as Kieran to retry.'),NET_JOIN_START_MS);
+ netJoinStartTimer=setTimeout(()=>failInitial('Could not connect. Keep Tegan’s game open and tap Join as Kieran again. Your code is still entered. If it keeps failing, try Wi-Fi or mobile data if available.'),NET_JOIN_START_MS);
  const reconnect=()=>{
   if(netPeer!==peer||netConn)return;
   try{
