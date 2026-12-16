@@ -159,15 +159,20 @@ test('touch guest can correct a mistyped room code without asking the host to st
   await tap(guest, '#join-room');
   const input = guest.getByRole('textbox', { name: 'Room code' });
   assert.equal(await input.getAttribute('enterkeyhint'), 'go');
+  let navigations = 0;
+  guest.on('framenavigated', frame => { if (frame === guest.mainFrame()) navigations++; });
   await input.fill(wrongCode);
   await tap(guest, '#connect-room');
-  await contains(guest, '#room-feedback', 'Room not found');
+  // A nonexistent destination is reported after the room service expires
+  // the offer. Keep the exact error assertion; allow headroom for CI timing.
+  await guest.locator('#room-feedback').filter({ hasText: 'Room not found' }).waitFor({ timeout: 12000 });
   assert.ok(await input.inputValue() === wrongCode, 'The incorrect code should remain editable');
   assert.equal(await host.locator('#panel b').innerText(), code, 'The host should keep the same room');
   await input.fill(code.toLowerCase());
   await input.press('Enter');
   await Promise.all([status(host, 'CONNECTED · Tegan'), status(guest, 'CONNECTED · Kieran')]);
   assert.equal(await input.isVisible(), false);
+  assert.equal(navigations, 0, 'Neither touch nor keyboard submission should navigate away');
 });
 
 test('shared van transfer retries after a dropped receipt without moving timber twice', { timeout: 35000 }, async t => {
