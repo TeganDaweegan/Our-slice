@@ -412,13 +412,36 @@ test('untouched guest reconnects after a long host absence and keeps their arriv
   await status(guest,'Waiting for Tegan to return');
   // Leave the guest alone beyond a one-shot retry, while the host is offline.
   await new Promise(resolve=>setTimeout(resolve,15000));
-  await host.getByRole('button',{name:'Multiplayer',exact:true}).tap();
+  await playTogether79(host);
   await tap(host,'#resume-host-room');
   await Promise.all([host.locator('div:has(+ #stage)').filter({hasText:'CONNECTED · Tegan'}).waitFor({timeout:14000}),
     guest.locator('div:has(+ #stage)').filter({hasText:'CONNECTED · Kieran'}).waitFor({timeout:14000})]);
   await Promise.all([[host,'Tegan'],[guest,'Kieran']].map(([page,name])=>page.waitForFunction(n=>window.qaVisibleRole==='Playing as '+n,name)));
   assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
   assert.deepEqual(await Promise.all([read(host,shore),read(guest,shore)]),arrivals);
+});
+
+test('guest waits while the Chromium host tab is frozen and both recover when it returns', { timeout: 40000 }, async t => {
+  const { host, guest, code } = await pair(t);
+  const instrument = async page => page.evaluate(() => {
+    const fillText=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(label,...args){
+      if(typeof label==='string'&&label.startsWith('Playing as '))window.qaRenderedRole=label;
+      return fillText.call(this,label,...args);
+    };
+  });
+  await Promise.all([instrument(host),instrument(guest)]);
+  const cdp=await host.context().newCDPSession(host);
+  try {
+    await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
+    await guest.locator('div:has(+ #stage)').filter({hasText:'Waiting for Tegan to return'}).waitFor({timeout:18000});
+    await guest.waitForFunction(()=>window.qaRenderedRole==='Playing as Kieran');
+    assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
+  } finally { await cdp.send('Page.setWebLifecycleState',{state:'active'});await cdp.detach(); }
+  await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  await host.waitForFunction(()=>window.qaRenderedRole==='Playing as Tegan');
+  assert.equal((await read(host,cafe)).scene,'bush');
+  assert.equal((await read(guest,cafe)).scene,'bush');
 });
 
 test('a silent host shows waiting on the guest without changing player or room', { timeout: 22000 }, async t => {

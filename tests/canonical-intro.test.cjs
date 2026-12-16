@@ -9,18 +9,19 @@ const start = html.indexOf('function arriveAtIntroHome77(');
 const end = html.indexOf('function cafeSaveData(', start);
 assert.ok(start > 0 && end > start);
 function tab(overrides = {}) {
- const transitions = [], packets = [], messages = [];
+ const transitions = [], packets = [], messages = [], maps = [];
  let saves = 0;
  const game = vm.createContext({
   scene: 'cafe', introArrived: false, roadTrip: null, restoringChapter: false,
   introArrivalRoom77: '', netRoom: 'ABCD12', netConn: {open: true},
   player: {}, dog: {}, foreshore: {},
   setScene(to) { game.scene = to; transitions.push(to); },
+  townWalkingMap77(){ maps.push(game.scene); },
   save() { saves++; }, say(text) { messages.push(text); }, sendShared(packet) { packets.push(packet); },
   ...overrides,
  });
  vm.runInContext(html.slice(start, end), game);
- return { game, transitions, packets, messages, saves: () => saves };
+ return { game, transitions, packets, messages, maps, saves: () => saves };
 }
 
 test('paired first departure moves both players, saves once each, and does not echo', () => {
@@ -52,6 +53,8 @@ test('solo first arrival is unchanged and a later café exit still goes to the f
  t.game.scene = 'cafe';
  t.game.exitCafe();
  assert.deepEqual(t.transitions, ['bush', 'foreshore']);
+ assert.deepEqual(t.maps, ['foreshore']);
+ assert.deepEqual(t.game.foreshore, {x:225,y:320});
  assert.equal(t.packets.length, 0);
  assert.equal(t.saves(), 1);
 });

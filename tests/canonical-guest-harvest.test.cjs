@@ -32,7 +32,7 @@ function startGuest(disk, blockedKey) {
     disk.set(key, value);
    },
   },
-  say() {}, hud() {},
+  savedMarks:0, say() {}, hud() {}, markSaved79(){ context.savedMarks++; },
  });
  vm.runInContext([
   sourceBetween('let lastHarvestClaim78=null;', 'let progressSentAt=0;'),
@@ -52,6 +52,7 @@ for (const [blockedKey, expectedCount] of [[pocketsKey, 3], [transactionsKey, 4]
   const firstGuest = startGuest(disk, blockedKey);
   firstGuest.handleHousehold78(receipt);
   assert.equal(firstGuest.inventory.Carrot, expectedCount);
+  assert.equal(firstGuest.savedMarks,blockedKey===pocketsKey?0:1);
   assert.equal(firstGuest.pendingHarvest78.id, pending.id);
   assert.equal(JSON.parse(disk.get(transactionsKey)).harvest.id, pending.id);
 
