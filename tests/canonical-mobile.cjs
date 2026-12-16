@@ -872,7 +872,7 @@ test('the play screen shows pockets while menus and co-op have their own places'
 });
 
 
-test('a new named game can pair at the café without altering its original game', { timeout: 30000 }, async t => {
+test('a named game resumes the same co-op room without altering the original game', { timeout: 40000 }, async t => {
   const initial = { [cafe]: { scene:'cafe',introArrived:false } };
   const host=await pageFor(t,'Pixel 7',{...initial,[bush]:{player,inventory:{Timber:9}}});
   const guest=await pageFor(t,'iPhone 13',initial);
@@ -889,6 +889,19 @@ test('a new named game can pair at the café without altering its original game'
   const stage=host.locator('#view');const size=await stage.boundingBox();
   await stage.tap({position:{x:size.width*90/640,y:size.height*382/450}});
   await Promise.all([contains(host,'#msg','Aggie: About fucking time.'),contains(guest,'#msg','Aggie: About fucking time.')]);
+  assert.equal((await read(host,'slice-world79:'+world+':'+cafe)).scene,'bush');
+  assert.equal((await read(host,cafe)).scene,'cafe');
+  assert.equal((await read(host,bush)).inventory.Timber,9);
+  assert.equal((await read(guest,cafe)).scene,'bush');
+
+  // The actual phone rehearsal uses disposable named games. Reopening the room
+  // must also keep the host in that world's storage, not the original save.
+  await Promise.all([host.reload(),status(guest,'Waiting for Tegan to return')]);
+  assert.equal(new URL(host.url()).searchParams.get('world'),world);
+  await playTogether79(host);
+  await tap(host,'#resume-host-room');
+  await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code),'Guest must recover the original room');
   assert.equal((await read(host,'slice-world79:'+world+':'+cafe)).scene,'bush');
   assert.equal((await read(host,cafe)).scene,'cafe');
   assert.equal((await read(host,bush)).inventory.Timber,9);
