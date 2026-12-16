@@ -1824,6 +1824,32 @@ ctx.fillStyle='#f9f1d7';ctx.font='bold 14px system-ui';ctx.fillText('Cuntown · 
 }
 function roadFootprint77(w,h,lane,bridge){const top=h*.58+(bridge?8:0),bottom=h-(bridge?9:0),height=Math.max(0,bottom-top),scale=Math.min(1,w/200,height/120),min=top+30*scale,max=bottom-70*scale;return {scale,y:(min+max)/2+Math.max(-1,Math.min(1,Number.isFinite(lane)?lane:0))*(max-min)/2};}
 function steerRoad77(lane,steer,dt){return Math.max(-1,Math.min(1,(Number.isFinite(lane)?lane:0)+steer*Math.max(0,Math.min(80,dt))/450));}
+function drawHiAceRoad77(x,y){
+ const box=(left,top,w,h,colour)=>{ctx.fillStyle=colour;ctx.fillRect(x+left,y+top,w,h)};
+ const shape=(points,colour)=>{
+  ctx.fillStyle=colour;ctx.beginPath();
+  points.forEach(([dx,dy],i)=>{if(i)ctx.lineTo(x+dx,y+dy);else ctx.moveTo(x+dx,y+dy)});
+  ctx.closePath();ctx.fill();
+ };
+ // Folded pop-top, all-over silver grey and a darker lower body.
+ shape([[-92,-12],[-86,-24],[46,-24],[61,-19],[82,7],[91,12],[92,44],[87,51],[-87,51],[-92,45]],'#394047');
+ shape([[-88,-11],[-82,-21],[46,-21],[59,-15],[79,9],[88,15],[88,33],[-88,33]],'#b6b9b7');
+ box(-88,28,176,13,'#777e80');box(-86,27,173,2,'#d8d9d1');box(-90,42,180,6,'#535c60');
+ box(-78,-30,120,4,'#555f62');box(-82,-26,128,5,'#c9cbc5');box(-78,-21,121,2,'#848d8e');
+ // Straight cab-over nose, side glass and sliding-door track.
+ shape([[40,-14],[55,-14],[71,8],[40,8]],'#435761');
+ box(-68,-13,43,20,'#435761');box(-21,-13,48,20,'#435761');
+ box(-66,-11,39,2,'#8b9d9e');box(-19,-11,42,2,'#8b9d9e');
+ shape([[58,-13],[63,-11],[78,7],[75,8]],'#8b9d9e');
+ box(-23,9,55,2,'#777f81');box(33,7,2,20,'#7a8384');box(-72,10,2,16,'#7a8384');
+ box(47,12,8,3,'#626b70');box(70,9,7,4,'#454e53');
+ box(81,20,7,5,'#f0dfac');box(-88,17,4,8,'#a5584c');
+ for(const axle of [-59,63]){
+  ellipse(x+axle,y+52,18,18,'#292e30');
+  ellipse(x+axle,y+52,9,9,'#747e81');
+  ellipse(x+axle,y+52,3,3,'#c2c5bd');
+ }
+}
 function drawRoadTrip(t){
 const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
 const throttle=panel.style.display==='none'&&!document.hidden?Math.sign(Number(!!keys.up)-Number(!!keys.down)):0;
@@ -1843,10 +1869,7 @@ ctx.fillStyle=crossing?'#8b8171':'#686b63';ctx.fillRect(0,h*.58,w,h*.42);if(cros
 ctx.fillStyle='#e6d9ae';for(let i=0;i<8;i++){let x=((i*130-p*950)%(w+130)+(w+130))%(w+130);ctx.fillRect(x,h*.8,65,5)}
 const footprint=roadFootprint77(w,h,roadTrip.lane,crossing),x=w*.48,y=footprint.y;
 ctx.save();ctx.translate(x,y);ctx.scale(footprint.scale,footprint.scale);ctx.translate(-x,-y);
-ctx.fillStyle='#2e3336';ctx.fillRect(x-90,y+16,180,38);
-ctx.fillStyle='#b9bebc';ctx.fillRect(x-92,y-30,184,55);
-ctx.fillStyle='#626b71';ctx.fillRect(x-70,y-23,56,32);ctx.fillRect(x+5,y-23,54,32);
-ellipse(x-59,y+52,18,18,'#292e30');ellipse(x+63,y+52,18,18,'#292e30');
+drawHiAceRoad77(x,y);
 ctx.restore();
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
 ctx.font='14px system-ui';ctx.fillText((roadTrip.passenger?'Passenger · partner driving · ':'Up/down drive · left/right steer · ')+Math.round(p*100)+'% travelled',15,55);ctx.fillStyle='#ded8c2';ctx.fillRect(15,68,w-30,8);ctx.fillStyle='#648d62';ctx.fillRect(15,68,(w-30)*p,8);
