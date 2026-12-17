@@ -388,11 +388,20 @@ test('host can resume the same room after reload and the guest keeps their playe
 test('an intentional host disconnect stays offline after reload and preserves the local game', { timeout: 30000 }, async t => {
   const {host,guest}=await pair(t);
   const before=await read(host,cafe);
+  const checkpointKey='slice-drive-hint80:original';
+  await tap(host,'#travel');
+  await tap(host,'#roads');
+  await tap(host,'[data-road="foreshore"]');
+  await tap(guest,'#accept-shared-trip');
+  await contains(guest,'#msg','Passenger');
+  assert.ok(await read(host,checkpointKey),'shared driving has created a checkpoint');
   await playTogether79(host);
   await Promise.all([tap(host,'#leave-room'),status(guest,'Waiting for Tegan to return')]);
   await status(host,'offline');
+  assert.equal(await read(host,checkpointKey),null,'Disconnect clears the checkpoint from the active drive');
   await host.reload();
   await status(host,'offline');
+  assert.equal(await read(host,checkpointKey),null,'reopening does not recreate the discarded checkpoint');
   await playTogether79(host);
   await host.locator('#create-room').waitFor({state:'visible'});
   assert.equal(await host.locator('#resume-host-room').count(),0,'Disconnect must not offer to reopen the old room');
@@ -1401,4 +1410,34 @@ test('a replacement host tab resumes an interrupted drive and both arrivals stay
     assert.equal((await read(page,cafe)).scene,'foreshore');
     assert.equal((await read(page,bush)).inventory[item],count);
   }
+});
+
+
+test('a fresh room receipt cannot resume an expired drive checkpoint', {timeout:44000}, async t=>{
+  const {host,guest}=await pair(t,{[bush]:{player,inventory:{Timber:9}}});
+  const checkpointKey='slice-drive-hint80:original';
+  await tap(host,'#travel');
+  await tap(host,'#roads');
+  await tap(host,'[data-road="foreshore"]');
+  await tap(guest,'#accept-shared-trip');
+  await contains(guest,'#msg','Passenger');
+  const checkpoint=await read(host,checkpointKey);
+  assert.ok(checkpoint,'control drive wrote a checkpoint');
+  const context=host.context(),url=host.url();
+  await Promise.all([host.close(),status(guest,'Waiting for Tegan to return')]);
+  const replacement=await context.newPage();
+  replacement.setDefaultTimeout(9000);
+  await replacement.goto(url);
+  await replacement.evaluate(key=>{
+    const live=JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key,JSON.stringify({...live,at:Date.now()-31*60*1000}));
+  },checkpointKey);
+  await replacement.getByRole('button',{name:'Resume room',exact:true}).tap();
+  await Promise.all([status(replacement,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  assert.equal(await read(replacement,checkpointKey),null,'the old drive checkpoint is removed');
+  assert.equal(await replacement.locator('#stage').evaluate(el=>el.classList.contains('road-hud79')),false,'the host reopens at the origin, not on the road');
+  assert.equal(await replacement.evaluate(id=>window.qaMessages.some(m=>m.type==='travel-progress'&&m.id===id),checkpoint.id),false);
+  assert.equal((await read(replacement,cafe)).scene,'bush');
+  assert.equal((await read(guest,cafe)).scene,'bush');
+  assert.equal((await read(replacement,bush)).inventory.Timber,9);
 });

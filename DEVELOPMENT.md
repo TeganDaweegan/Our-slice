@@ -376,3 +376,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - [Run 50064522513](https://github.com/TeganDaweegan/Our-slice/actions/runs/50064522513) on game commit `363f7dc0c0e3d732420847ab407b3a181989daa5`: 77 browser checks and three household checks passed. The previously failing case now resumes from a replacement tab in the same browser with the passenger still waiting; both saved arrivals and each player's inventory survive reload.
 - This test-only follow-up checks the host checkpoint's game/room/route scope, that the passenger has no host checkpoint, and that arrival clears it. Game files, private playtest and public game are unchanged.
 - Next: confirm follow-up CI; test expiry and deliberate disconnect with an active checkpoint before selecting a two-phone candidate. This is not physical Android/iOS or separate-network evidence.
+
+## 17 December, 10:30 pm AWST — drive checkpoint cleanup and expiry
+- [Run 50071241180](https://github.com/TeganDaweegan/Our-slice/actions/runs/50071241180) on `1382b9e0781ae565d94803a5123a0117c55e0fd2`: all 77 browser and 3 household checks passed. The recovered drive kept its accepted trip ID and scoped host checkpoint; the passenger had no host checkpoint and arrival removed it.
+- This test-only follow-up checks deliberately disconnecting during an accepted drive and a stale drive checkpoint behind a still-valid room receipt. It must stay possible to rejoin the room without silently reviving the old drive or advancing either saved scene.
+- Next: verify follow-up CI, then run separate-browser/real-signalling coverage for the exact candidate before physical two-phone acceptance. No game HTML, playtest, public game or audience change.
