@@ -1315,3 +1315,30 @@ test('parked HiAce at Fiddlepeen starts a shared drive only after the other play
     assert.equal((await read(page,cafe)).scene,'bush','the arrival survives reopening on either device');
   }
 });
+
+test('the Resume room shortcut does not appear at the title, in another save, or for an expired room', {timeout:25000}, async t=>{
+  const id='a'.repeat(32), other='b'.repeat(32);
+  const library=[id,other].map((id,i)=>({id,name:'Rehearsal '+i,role:'host',date:'2026-12-17T10:00:00Z'}));
+  const page=await pageFor(t,'Pixel 7',{'our-slice-game-library79':library},browser,true);
+  const shortcut=page.locator('#resume-inline79');
+  const write=async (id,receipt)=>page.evaluate(({id,receipt})=>{
+    const key=(id?'slice-world79:'+id+':':'')+'our-slice-host-resume78';
+    sessionStorage.setItem(key,JSON.stringify({...receipt,at:Date.now()-(receipt.age||0)}));
+  },{id,receipt});
+  await write(null,{code:'QA1234',world:null});
+  await page.reload();
+  await page.getByRole('button',{name:'New Game',exact:true}).waitFor();
+  await shortcut.waitFor({state:'hidden'});
+  await write(id,{code:'QA1234',world:id});
+  await page.goto(origin+'/index.html?world='+other);
+  await page.locator('#view').waitFor();
+  await shortcut.waitFor({state:'hidden'});
+  await write(other,{code:'QA1234',world:id});
+  await page.reload();
+  await shortcut.waitFor({state:'hidden'});
+  await page.goto(origin+'/index.html?world='+id);
+  await shortcut.waitFor({state:'visible'});
+  await write(id,{code:'QA1234',world:id,age:31*60*1000});
+  await page.reload();
+  await shortcut.waitFor({state:'hidden'});
+});
