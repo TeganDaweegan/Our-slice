@@ -14,22 +14,31 @@ function roadFrame({ width = 640, height = 450, bridge = true, lane = 0, passeng
  const labels = [];
  const footprint = [];
  let transform = { x: 0, y: 0, scale: 1 };
+ let insideVan = false, outline = [];
  const ctx = {
-  fillRect(x, y, w, h) {
-   if (this.fillStyle === '#b9bebc') record(x, y, w, h);
-  },
+  fillRect(x, y, w, h) { if (insideVan) record(x, y, w, h, 'body'); },
   fillText(text) { labels.push(text); },
-  save() {},
-  restore() { transform = { x: 0, y: 0, scale: 1 }; },
+  beginPath() { outline = []; },
+  moveTo(x, y) { outline.push([x,y]); },
+  lineTo(x, y) { outline.push([x,y]); },
+  closePath() {},
+  fill() {
+   if (!insideVan || !outline.length) return;
+   const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]);
+   const left = Math.min(...xs), top = Math.min(...ys);
+   record(left, top, Math.max(...xs) - left, Math.max(...ys) - top, 'body');
+  },
+  save() { insideVan = true; },
+  restore() { insideVan = false; transform = { x: 0, y: 0, scale: 1 }; },
   translate(x, y) {
    transform.x += transform.scale * x;
    transform.y += transform.scale * y;
   },
   scale(x) { transform.scale *= x; },
  };
- function record(x, y, w, h) {
+ function record(x, y, w, h, kind) {
   const { x: tx, y: ty, scale } = transform;
-  footprint.push({ left: tx + x * scale, right: tx + (x + w) * scale,
+  footprint.push({ kind, left: tx + x * scale, right: tx + (x + w) * scale,
    top: ty + y * scale, bottom: ty + (y + h) * scale });
  }
  const roadTrip = { from: 'bush', to: 'dwellingup', route: [{ from: 'bush', to: 'dwellingup', length: 3, bridge }],
@@ -37,7 +46,7 @@ function roadFrame({ width = 640, height = 450, bridge = true, lane = 0, passeng
  const packets = [];
  const game = vm.createContext({ canvas: { width, height }, ctx, roadTrip, keys, panel: { style: { display: 'none' } },
   document: { hidden: false }, netConn: { open: connected }, sendShared: packet => packets.push(packet),
-  destinationName77: id => id, tree() {}, ellipse(x, y, rx, ry) { record(x - rx, y - ry, rx * 2, ry * 2); },
+  destinationName77: id => id, tree() {}, ellipse(x, y, rx, ry) { if (insideVan) record(x - rx, y - ry, rx * 2, ry * 2, rx === 18 && ry === 18 ? 'tyre' : 'hub'); },
   finishRoadTrip() { assert.fail('Trip ended in mid-route'); },
  });
  vm.runInContext(snapshot + html.slice(start, end), game);
@@ -52,7 +61,8 @@ test('rendered van body and wheels stay within road and bridge deck at both lane
     frame.draw(16);
     const top = height * 0.58 + (bridge ? 8 : 0);
     const bottom = height - (bridge ? 9 : 0);
-    assert.equal(frame.footprint.length, 3);
+    assert.ok(frame.footprint.some(part => part.kind === 'body'));
+    assert.equal(frame.footprint.filter(part => part.kind === 'tyre').length, 2);
     assert.equal(frame.labels.some(text => text.includes('Bridge crossing')), bridge);
     for (const part of frame.footprint) {
      assert.ok(part.top >= top - 1e-8 && part.bottom <= bottom + 1e-8);
