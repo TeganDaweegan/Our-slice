@@ -362,6 +362,41 @@ test('shared mobile passenger can reload the tab and rejoin the same trip in the
   await guest.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
 });
 
+test('passenger can open a replacement tab and rejoin the existing drive', { timeout: 43000 }, async t => {
+  const { host, guest, code } = await pair(t,{[bush]:{player,inventory:{Timber:9}}},{[bush]:{player,inventory:{Stone:4}}});
+  await tap(host, '#travel');
+  await tap(host, '#roads');
+  await tap(host, '[data-road="foreshore"]');
+  await tap(guest, '#accept-shared-trip');
+  await contains(guest, '#msg', 'Passenger');
+  const drive = await holdDirection(host, 'up');
+  try {
+    await host.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-progress' && m.progress > 0.15));
+  } finally { await drive(); }
+  const context=guest.context(),url=guest.url();
+  await Promise.all([guest.close(),status(host,'other player disconnected')]);
+  const replacement=await context.newPage();
+  replacement.setDefaultTimeout(8000);
+  await replacement.goto(url);
+  assert.equal(await replacement.evaluate(()=>sessionStorage.getItem('our-slice-host-resume78')),null);
+  assert.equal((await read(replacement, cafe)).scene, 'bush');
+  await playTogether79(replacement);
+  await tap(replacement, '#join-room');
+  await replacement.locator('#join-code').fill(code);
+  await tap(replacement, '#connect-room');
+  await status(replacement, 'CONNECTED · Kieran');
+  await contains(replacement, '#msg', 'Passenger');
+  const resume = await holdDirection(host, 'up');
+  try {
+    await Promise.all([host, replacement].map(page => page.waitForFunction(key =>
+      JSON.parse(localStorage.getItem(key)).scene === 'foreshore', cafe)));
+  } finally { await resume(); }
+  await replacement.waitForFunction(() => window.qaMessages.some(m => m.type === 'travel-arrived'));
+  assert.equal((await read(replacement,bush)).inventory.Stone,4);
+  assert.equal((await read(host,bush)).inventory.Timber,9);
+  assert.ok((await replacement.locator('div:has(+ #stage)').innerText()).includes(code));
+});
+
 test('host can resume the same room after reload and the guest keeps their player', { timeout: 35000 }, async t => {
   const { host, guest, code } = await pair(t);
   // The same saved location is shown when the host reopens. Recovery never imports a save.
