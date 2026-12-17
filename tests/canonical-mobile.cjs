@@ -1538,3 +1538,28 @@ test('portable and complete safety backups do not include active room or drive c
   }
   assert.equal((await read(host,checkpointKey))?.room,code,'export leaves existing recovery available');
 });
+
+
+test('bush road-exit cue and the season clock do not overlap on a narrow phone', {timeout:22000}, async t=>{
+  const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:9}}});
+  const cue=page.locator('#road-exit-hint79'),clock=page.locator('#game-calendar');
+  for(const width of [320,360,393]){
+    await page.setViewportSize({width,height:560});
+    await cue.waitFor({state:'visible'});
+    await clock.waitFor({state:'visible'});
+    const [label,calendar,stage]=await Promise.all([cue.boundingBox(),clock.boundingBox(),page.locator('#stage').boundingBox()]);
+    assert.ok(label&&calendar&&stage);
+    assert.ok(label.x>=stage.x&&label.x+label.width<=calendar.x,'exit and clock remain distinct');
+    assert.ok(calendar.x+calendar.width<=stage.x+stage.width+.5,'clock remains inside the play scene');
+  }
+  await tap(page,'#travel');
+  await tap(page,'#roads');
+  await tap(page,'[data-road="foreshore"]');
+  await cue.waitFor({state:'hidden'});
+  const drive=await holdDirection(page,'up');
+  try{await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.scene==='foreshore',cafe,{timeout:13000});}
+  finally{await drive();}
+  await cue.waitFor({state:'hidden'});
+  await clock.waitFor({state:'visible'});
+  assert.equal((await read(page,bush)).inventory.Timber,9);
+});
