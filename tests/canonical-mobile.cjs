@@ -134,6 +134,9 @@ const status = (page, text) => contains(page, 'div:has(+ #stage)', text);
 async function pair(t, hostData, guestData, guestBrowser) {
   const host = await pageFor(t, 'Pixel 7', hostData);
   const guest = await pageFor(t, 'iPhone 13', guestData, guestBrowser);
+  return connectPair(host, guest);
+}
+async function connectPair(host,guest) {
   for (const page of [host, guest]) await playTogether79(page);
   await tap(host, '#create-room');
   await host.locator('#room-close-panel').waitFor();
@@ -1440,4 +1443,65 @@ test('a fresh room receipt cannot resume an expired drive checkpoint', {timeout:
   assert.equal((await read(replacement,cafe)).scene,'bush');
   assert.equal((await read(guest,cafe)).scene,'bush');
   assert.equal((await read(replacement,bush)).inventory.Timber,9);
+});
+
+
+test('named rehearsal saves recover the drive without changing an alternate game or the original', {timeout:60000}, async t=>{
+  const hostWorld='c'.repeat(32), guestWorld='d'.repeat(32), other='e'.repeat(32);
+  const scoped=(id,key)=>'slice-world79:'+id+':'+key;
+  const original={scene:'cafe',worldClockMs77:1234};
+  const alternate={scene:'northcliffe',worldClockMs77:5678};
+  const library=(id,role)=>({id,name:'Two-phone rehearsal',role,date:'2026-12-18T02:00:00Z'});
+  const host=await pageFor(t,'Pixel 7',{
+    [cafe]:original,
+    'our-slice-game-library79':[library(hostWorld,'host'),{...library(other,'host'),name:'Other game'}],
+    [scoped(hostWorld,cafe)]:{scene:'bush'}, [scoped(hostWorld,bush)]:{player,inventory:{Timber:9}},
+    [scoped(other,cafe)]:alternate, [scoped(other,bush)]:{player,inventory:{Metal:12}}
+  },browser,true);
+  const guest=await pageFor(t,'iPhone 13',{
+    [cafe]:original,
+    'our-slice-game-library79':[library(guestWorld,'guest')],
+    [scoped(guestWorld,cafe)]:{scene:'bush'}, [scoped(guestWorld,bush)]:{player,inventory:{Stone:4}}
+  },browser,true);
+  await Promise.all([host.goto(origin+'/index.html?world='+hostWorld),guest.goto(origin+'/index.html?world='+guestWorld)]);
+  await connectPair(host,guest);
+  await tap(host,'#travel');
+  await tap(host,'#roads');
+  await tap(host,'[data-road="foreshore"]');
+  await tap(guest,'#accept-shared-trip');
+  await contains(guest,'#msg','Passenger');
+  const drive=await holdDirection(host,'up');
+  try{await host.waitForFunction(()=>window.qaMessages.some(m=>m.type==='travel-progress'&&m.progress>=.3&&m.progress<.8));}
+  finally{await drive();}
+  const checkpointKey='slice-drive-hint80:'+hostWorld;
+  const checkpoint=await read(host,checkpointKey);
+  assert.equal(checkpoint?.world,hostWorld);
+  assert.equal(await read(host,'slice-drive-hint80:original'),null);
+  const context=host.context();
+  await Promise.all([host.close(),status(guest,'Waiting for Tegan to return')]);
+  const replacement=await context.newPage();
+  replacement.setDefaultTimeout(9000);
+  await replacement.goto(origin+'/index.html?world='+other);
+  await replacement.locator('#view').waitFor();
+  assert.equal(await replacement.locator('#resume-inline79').isVisible(),false,'the alternate game cannot resume the rehearsal room');
+  assert.equal((await read(replacement,scoped(other,cafe))).scene,alternate.scene);
+  assert.equal((await read(replacement,scoped(other,bush))).inventory.Metal,12);
+  await replacement.goto(origin+'/index.html?world='+hostWorld);
+  await replacement.getByRole('button',{name:'Resume room',exact:true}).tap();
+  await Promise.all([status(replacement,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  await replacement.waitForFunction(id=>window.qaMessages.some(m=>m.type==='travel-progress'&&m.id===id&&m.progress>=.25&&m.progress<1),checkpoint.id);
+  const finish=await holdDirection(replacement,'up');
+  try{
+    await Promise.all([[replacement,hostWorld],[guest,guestWorld]].map(([page,id])=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.scene==='foreshore',scoped(id,cafe),{timeout:13000})));
+  }finally{await finish();}
+  for(const [page,id,item,count] of [[replacement,hostWorld,'Timber',9],[guest,guestWorld,'Stone',4]]){
+    await page.reload();
+    await page.locator('#view').waitFor();
+    assert.equal((await read(page,scoped(id,cafe))).scene,'foreshore');
+    assert.equal((await read(page,scoped(id,bush))).inventory[item],count);
+    assert.deepEqual(await read(page,cafe),original);
+  }
+  assert.equal((await read(replacement,scoped(other,cafe))).scene,alternate.scene);
+  assert.equal((await read(replacement,scoped(other,bush))).inventory.Metal,12);
+  assert.equal(await read(replacement,checkpointKey),null);
 });
