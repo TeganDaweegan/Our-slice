@@ -1342,3 +1342,17 @@ test('the Resume room shortcut does not appear at the title, in another save, or
   await page.reload();
   await shortcut.waitFor({state:'hidden'});
 });
+
+test('a replacement tab in the same browser can resume a closed host tab without restoring a backup', {timeout:42000}, async t=>{
+  const {host,guest,code}=await pair(t,{[bush]:{player,inventory:{Timber:9}}});
+  const context=host.context(),url=host.url();
+  await Promise.all([host.close(),status(guest,'Waiting for Tegan to return')]);
+  const replacement=await context.newPage();
+  replacement.setDefaultTimeout(8000);
+  await replacement.goto(url);
+  assert.equal(await replacement.evaluate(()=>sessionStorage.getItem('our-slice-host-resume78')),null,'a replacement tab starts with no room receipt in session storage');
+  await replacement.getByRole('button',{name:'Resume room',exact:true}).tap();
+  await Promise.all([status(replacement,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code),'guest remains in the original room');
+  assert.equal((await read(replacement,bush)).inventory.Timber,9);
+});

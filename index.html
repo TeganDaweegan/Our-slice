@@ -149,14 +149,26 @@ const canvas=document.getElementById('view'),ctx=canvas.getContext('2d'),msg=doc
 // Experimental peer-to-peer multiplayer. PeerJS public signalling is an external dependency.
 const NET_PREFIX='ourslice-xmas70-', NET_HOST_START_MS=15000, NET_JOIN_START_MS=18000, NET_FIRST_LINK_MS=7000;
 const NET_HOST_RESUME_KEY='our-slice-host-resume78', NET_HOST_RESUME_AGE=30*60*1000;
-function savedHostRoom78(){
- try{
-  const v=JSON.parse(sessionStorage.getItem(NET_HOST_RESUME_KEY)),age=Date.now()-v?.at;
-  return /^[A-Z0-9]{6}$/.test(v?.code||'')&&Number.isFinite(age)&&age>=0&&age<NET_HOST_RESUME_AGE?v.code:'';
- }catch{return ''}
+// Device-only recovery hint, intentionally outside game saves and their exports.
+const NET_HOST_DEVICE_KEY='slice-room-hint79:'+(worldEntry79?.id??'original');
+function hostRoomReceipt78(){
+ const world=worldEntry79?.id??null;
+ const read=(store,key)=>{
+  try{
+   const v=JSON.parse(store.getItem(key)),age=Date.now()-v?.at;
+   return /^[A-Z0-9]{6}$/.test(v?.code||'')&&Number.isFinite(age)&&age>=0&&age<NET_HOST_RESUME_AGE?v:null;
+  }catch{return null}
+ };
+ const tab=read(sessionStorage,NET_HOST_RESUME_KEY),device=read(window.localStorage,NET_HOST_DEVICE_KEY);
+ if(device?.world===world&&(!tab||device.at>tab.at))return device;
+ return tab?.world===undefined||tab.world===world?tab:null;
 }
+function savedHostRoom78(){return hostRoomReceipt78()?.code??''}
 function rememberHostRoom78(code){
- try{if(code)sessionStorage.setItem(NET_HOST_RESUME_KEY,JSON.stringify({code,at:Date.now(),world:worldEntry79?.id??null}));else sessionStorage.removeItem(NET_HOST_RESUME_KEY)}catch{}
+ const value=code?JSON.stringify({code,at:Date.now(),world:worldEntry79?.id??null}):null;
+ for(const [store,key] of [[sessionStorage,NET_HOST_RESUME_KEY],[window.localStorage,NET_HOST_DEVICE_KEY]]){
+  try{if(value)store.setItem(key,value);else store.removeItem(key)}catch{}
+ }
 }
 const NET_QUIET_AFTER_MS=12000;
 let netPositionSeenAt=0,netPartnerQuiet=false;
@@ -175,8 +187,8 @@ netStatus.append(netStatusText79,resumeInline79);
 function inlineRoomCode79(){
  if(!gameEntered79||netRole)return '';
  try{
-  const receipt=JSON.parse(sessionStorage.getItem(NET_HOST_RESUME_KEY));
-  return receipt?.world===(worldEntry79?.id??null)?savedHostRoom78():'';
+  const receipt=hostRoomReceipt78();
+  return receipt?.world===(worldEntry79?.id??null)?receipt.code:'';
  }catch{return ''}
 }
 function refreshResumeInline79(){resumeInline79.hidden=!inlineRoomCode79()}
