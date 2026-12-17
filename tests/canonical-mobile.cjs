@@ -802,6 +802,19 @@ test('a town map pin guides a real walk without moving the player on selection',
 });
 
 
+test('Camp points a town player to the real home pin without moving them', { timeout: 20000 }, async t => {
+  const page = await pageFor(t, 'Pixel 7', { [cafe]: { scene: 'foreshore' } });
+  await tap(page, '#camp');
+  await contains(page, '#msg', 'Our Slice on the world map (Menu, then Actions, then Map).');
+  await page.getByRole('button', { name: 'Map', exact: true }).tap();
+  await page.getByRole('heading', { name: 'Cuntown walking map', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'World map', exact: true }).tap();
+  const world = page.getByRole('group', { name: 'Road destinations' });
+  assert.equal(await world.getByRole('button', { name: 'Our Slice', exact: true }).isEnabled(), true);
+  assert.equal((await read(page, cafe)).scene, 'foreshore');
+});
+
+
 test('both maps fit a narrow phone without overlapping or clipping their buttons', { timeout: 20000 }, async t => {
   const assertMapFits = async page => {
     const fit = await page.locator('.world-map77').evaluate(map => {
