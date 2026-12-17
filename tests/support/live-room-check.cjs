@@ -108,7 +108,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
     const saveKey = 'our-slice-cafe-v1';
     for (const [role, useWebKit] of [['host', webKitHost], ['guest', webKitGuest]]) {
       const engine = useWebKit ? webKitBrowser : browser;
-      const device = useWebKit || (!webKitHost && role === 'guest') ? 'iPhone 13' : 'Pixel 7';
+      const device = useWebKit || (!replaceHostMidDrive && !webKitHost && role === 'guest') ? 'iPhone 13' : 'Pixel 7';
       const context = await engine.newContext(devices[device]);
       await context.addInitScript({ path: path.resolve(__dirname, 'rtc-stage-probe.js') });
       await context.addInitScript(() => {

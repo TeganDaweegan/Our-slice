@@ -1,25 +1,20 @@
-name: QA WebKit driver recovery with isolated relay
+name: QA Android profiles recover a shared drive over public signalling
 on:
   push:
-    branches: [qa/webkit-driver-loopback-dec18]
+    branches: [qa/android-pair-driver-recovery-dec18]
 permissions:
   contents: read
 jobs:
-  mixed-browser-room:
+  chromium-room:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container: mcr.microsoft.com/playwright:v1.62.1-noble
     env:
       OUR_SLICE_LIVE_HOST_REPLACEMENT: '1'
-      OUR_SLICE_LIVE_WEBKIT_HOST: '1'
-      OUR_SLICE_QA_LOCAL_RELAY: '1'
-      OUR_SLICE_QA_TURN_TCP: '1'
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save playwright@1.62.1 peer@1.0.2
-      - name: Install relay for the loopback fixture
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends coturn
-      - name: Run one mixed-browser drive on the isolated relay
+      - run: npm install --no-save playwright@1.62.1
+      - name: Run one two-profile drive with public signalling
         run: |
           node -e "const http=require('node:http'),fs=require('node:fs'); http.createServer((q,s)=>{const p=q.url.split('?')[0];if(!['/index.html','/vendor/peerjs-1.5.5.min.js'].includes(p)){s.writeHead(404).end();return;}s.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':'text/html');fs.createReadStream('.'+p).on('error',()=>s.destroy()).pipe(s);}).listen(8765,'127.0.0.1')" &
           server=$!
