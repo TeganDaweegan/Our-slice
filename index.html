@@ -39,9 +39,24 @@
 .actions #storage,.actions #camp,.actions #build,.actions #journal,.actions #backup,.actions #travel{display:none}
 .quick-pockets79{display:flex;gap:6px;overflow-x:auto;max-width:680px;margin:0 auto;padding:3px 12px 7px;list-style:none;white-space:nowrap}
 .quick-pockets79 li{flex:none;border:1px solid #a88f6a;border-radius:9px;background:#f1e4c4;color:#453b2b;padding:5px 8px;font:600 12px system-ui}
-.pause-tabs79{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 13px}
-#panel .pause-tabs79 button{margin:0;min-height:44px;padding:6px 9px;background:#5b705a;color:#fff7e8}
-#panel .pause-tabs79 button[aria-current="page"]{background:#805744}
+#panel.file-folder79{background:#fcf2d9;color:#453629;border:2px solid #a38356;border-radius:16px;padding:0;max-height:84dvh;scroll-padding-top:96px;overscroll-behavior:contain}
+.folder-cover79{position:sticky;top:0;z-index:1;background:#c5a677;padding:5px 6px 0}
+.folder-top79{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 4px;color:#352518}
+.folder-top79 span{font:600 17px Georgia,serif}
+#panel.file-folder79 .folder-top79 .close{min-height:44px;margin:0;padding:7px 12px;background:#6c5339;color:#fff7e6;border:1px solid #5a442b;border-radius:8px}
+.pause-tabs79{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;gap:2px;isolation:isolate}
+#panel.file-folder79 .pause-tabs79 button{width:100%;min-height:44px;margin:0;padding:7px 2px;background:#d5bf91;color:#3f3226;border:1px solid #9f8051;border-radius:9px 9px 0 0;box-shadow:none;font-size:clamp(11px,3.5vw,15px);font-weight:650;line-height:1;white-space:nowrap}
+#panel.file-folder79 .pause-tabs79 button:nth-child(2){background:#c8c799}
+#panel.file-folder79 .pause-tabs79 button:nth-child(3){background:#dec3a8}
+#panel.file-folder79 .pause-tabs79 button:nth-child(4){background:#ccc8b0}
+#panel.file-folder79 .pause-tabs79 button:nth-child(5){background:#c5cba9}
+#panel.file-folder79 .pause-tabs79 button[aria-selected="true"]{position:relative;z-index:1;background:#fcf2d9;border-bottom-color:#fcf2d9;color:#382719;font-weight:800;transform:translateY(1px)}
+#panel.file-folder79 .pause-tabs79 button:focus-visible,.folder-page79:focus-visible{outline:2px solid #524327;outline-offset:-3px}
+.folder-page79{border-top:1px solid #9f8051;padding:16px 14px 14px;background:#fcf2d9;min-height:180px}
+#panel.file-folder79 .folder-page79 h3{margin:0 0 10px;font:700 26px Georgia,serif;color:#493825}
+.folder-foot79{margin-top:18px;padding-top:9px;border-top:1px solid #cbb58a}
+#panel.file-folder79 .folder-foot79 button{margin:0;min-height:44px;background:transparent;color:#51402e;border:1px solid #a58e69;box-shadow:none}
+#panel.file-folder79 .folder-page79 #settings-back{display:none}
 .pocket-row79{display:flex;align-items:center;gap:6px}
 #panel .pocket-row79 button{min-height:44px;margin:0}
 
@@ -766,7 +781,7 @@ function localRecovery78(){
  const entries={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('our-slice-'))entries[k]=localStorage.getItem(k)}
  try{chooseRecovery78(entries)}catch(e){say(e.message)}
 }
-function backupPanel(){
+function backupPanel(renderAgain=backupPanel){
  const slots=getSlots();
  const cards=slots.length?slots.map((a,i)=>`<div class="story-save"><div class="story-copy"><strong>${escapeHtml(a.name||'Our Adventure')}</strong><small>Last saved ${escapeHtml(a.date||'')}</small><div class="story-actions"><button class="story-primary" data-update="${i}">Save our progress</button><button class="story-secondary" data-load="${i}">Continue chapter</button><button class="story-delete" data-delete="${i}">Delete</button></div></div></div>`).join(''):'<div class="story-empty">No saved chapters yet. Start a new chapter below.</div>';
  open('Save Game',`<button id="save-now79">Save now</button><p id="save-now-status79" role="status"></p>${cards}<button class="story-create" id="slot-create">+ Start a new chapter</button><details><summary>Backup files and transfer</summary><p class="story-note">Export backup with you if you change phones. You can bring it back here later.</p><button id="export-backup">Export backup</button><button id="export-raw78">Export complete safety backup</button><button id="local-recovery78">Find older progress on this phone</button><input id="import-backup" type="file" accept=".json,application/json"><button id="restore-backup">Import backup</button></details><p class="story-note">Progress also autosaves on this phone. Saved chapters are stored in this browser; export a backup before clearing browser data.</p>`);
@@ -793,18 +808,18 @@ function backupPanel(){
   try{
    chapters.unshift({name:(name.trim()||'Our Adventure').slice(0,60),date:new Date().toLocaleString(),data:captureSave()});
    localStorage.setItem(SLOT_KEY,JSON.stringify(chapters));
-   backupPanel();say('Chapter saved.');
+   renderAgain();say('Chapter saved.');
   }catch{say('Could not save this chapter. Browser storage may be full.');}
  };
  panel.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{const a=getSlots()[+b.dataset.load];if(a&&confirm('Return to "'+a.name+'"? This will replace your current automatic progress.')){try{restoreSave(a.data)}catch(e){alert('Could not open this chapter: '+e.message)}}});
- panel.querySelectorAll('[data-update]').forEach(b=>b.onclick=()=>{const a=getSlots(),i=+b.dataset.update;if(!a[i])return;if(!confirm('Save your latest adventures in "'+a[i].name+'"?'))return;try{a[i]={...a[i],date:new Date().toLocaleString(),data:captureSave()};localStorage.setItem(SLOT_KEY,JSON.stringify(a));backupPanel();say('Progress saved: '+a[i].name)}catch(e){say('Could not save this chapter. Browser storage may be full.')}});
- panel.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const a=getSlots(),i=+b.dataset.delete;if(a[i]&&confirm('Permanently delete "'+a[i].name+'"?')){a.splice(i,1);localStorage.setItem(SLOT_KEY,JSON.stringify(a));backupPanel()}});
+ panel.querySelectorAll('[data-update]').forEach(b=>b.onclick=()=>{const a=getSlots(),i=+b.dataset.update;if(!a[i])return;if(!confirm('Save your latest adventures in "'+a[i].name+'"?'))return;try{a[i]={...a[i],date:new Date().toLocaleString(),data:captureSave()};localStorage.setItem(SLOT_KEY,JSON.stringify(a));renderAgain();say('Progress saved: '+a[i].name)}catch(e){say('Could not save this chapter. Browser storage may be full.')}});
+ panel.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const a=getSlots(),i=+b.dataset.delete;if(a[i]&&confirm('Permanently delete "'+a[i].name+'"?')){a.splice(i,1);localStorage.setItem(SLOT_KEY,JSON.stringify(a));renderAgain()}});
  document.getElementById('export-raw78').onclick=exportAllProgress78;
  document.getElementById('local-recovery78').onclick=localRecovery78;
  document.getElementById('export-backup').onclick=makeBackup;
  document.getElementById('restore-backup').onclick=async()=>{const f=document.getElementById('import-backup').files[0];if(!f){say('Choose a backup first.');return}if(f.size>10000000){say('That backup is too large.');return}try{const data=JSON.parse(await f.text());if(data.format==='our-slice-raw-recovery'){chooseRecovery78(data.entries);return}if(!confirm('Bring back this backup? It will replace your current automatic progress.'))return;restoreSave(data)}catch(e){say('Could not bring back backup: '+e.message)}};
 }
-document.getElementById('backup').onclick=backupPanel;
+document.getElementById('backup').onclick=()=>backupPanel();
 function startMenu79(){
  open('Start Menu',`<p class="story-lead">Our Slice</p><div class="menu-tiles"><button id="start-new79">New Game</button><button id="start-saved79">Saved Games</button><button id="start-settings79">Settings</button></div>${gameEntered79?'<div class="menu-section"><button id="start-together79">Play together</button></div>':''}`);
  panel.classList.add('game-menu');
@@ -870,28 +885,45 @@ function renderPocketStrip79(){
  const markup=items.length?'<li>'+rows+'</li>':'<li>Pockets empty</li>';
  if(strip.innerHTML!==markup)strip.innerHTML=markup;
 }
-function addPauseTabs79(active){
- const tabs=[['pockets','Pockets'],['journal','Journal'],['settings','Settings'],['save','Save'],['actions','Actions']];
- const nav=document.createElement('nav');nav.className='pause-tabs79';nav.setAttribute('aria-label','In-game menu');
- for(const [id,label] of tabs){
-  const b=document.createElement('button');b.type='button';b.textContent=label;
-  if(active===id)b.setAttribute('aria-current','page');
-  b.onclick=()=>gameMenu(id);nav.append(b);
- }
- panel.querySelector('h3').after(nav);
- const foot=document.createElement('button');foot.id='menu-start79';foot.type='button';foot.textContent='Start Menu';foot.onclick=startMenu79;panel.append(foot);
+const FOLDER_TABS79=[['pockets','Pockets'],['journal','Journal'],['settings','Settings'],['save','Save'],['actions','Actions']];
+function addPauseTabs79(active,focusTab=false){
+ const close=panel.querySelector('#close'),cover=document.createElement('div'),top=document.createElement('div');
+ cover.className='folder-cover79';top.className='folder-top79';
+ const label=document.createElement('span');label.textContent='Adventure folder';
+ top.append(label,close);cover.append(top);
+ const nav=document.createElement('div');nav.className='pause-tabs79';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','In-game menu');
+ const page=document.createElement('section');page.id='folder-page79';page.className='folder-page79';
+ page.setAttribute('role','tabpanel');page.setAttribute('aria-labelledby','folder-tab79-'+active);page.tabIndex=0;
+ page.append(...Array.from(panel.childNodes));
+ FOLDER_TABS79.forEach(([id,label],i)=>{
+  const b=document.createElement('button');b.type='button';b.id='folder-tab79-'+id;b.textContent=label;
+  b.setAttribute('role','tab');b.setAttribute('aria-selected',String(id===active));b.setAttribute('aria-controls',page.id);b.tabIndex=id===active?0:-1;
+  b.onclick=()=>gameMenu(id,true);
+  b.onkeydown=e=>{
+   const count=FOLDER_TABS79.length;
+   const next={ArrowRight:(i+1)%count,ArrowLeft:(i+count-1)%count,Home:0,End:count-1}[e.key];
+   if(next===undefined)return;
+   e.preventDefault();gameMenu(FOLDER_TABS79[next][0],true);
+  };
+  nav.append(b);
+ });
+ cover.append(nav);
+ const foot=document.createElement('div');foot.className='folder-foot79';
+ const start=document.createElement('button');start.id='menu-start79';start.type='button';start.textContent='Start Menu';start.onclick=startMenu79;foot.append(start);page.append(foot);
+ panel.classList.add('file-folder79');panel.append(cover,page);
+ if(focusTab)document.getElementById('folder-tab79-'+active).focus({preventScroll:true});
 }
-function gameMenu(section='pockets'){
+function gameMenu(section='pockets',focusTab=false){
  if(section==='journal')document.getElementById('journal').click();
  else if(section==='settings')settingsMenu(()=>gameMenu());
- else if(section==='save')document.getElementById('backup').click();
+ else if(section==='save')backupPanel(()=>gameMenu('save'));
  else if(section==='actions'){
   const actions=[['travel','Map'],['storage','Van storage'],['camp','Camp'],['build','Build / Decorate']];
   open('Actions',actions.map(([id,label])=>'<button data-menu-action79="'+id+'">'+label+'</button>').join(''));
   panel.classList.add('game-menu');
   panel.querySelectorAll('[data-menu-action79]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.menuAction79).click());
  }else{section='pockets';pocketsMenu()}
- if(panel.style.display!=='none')addPauseTabs79(section);
+ if(panel.style.display!=='none')addPauseTabs79(section,focusTab);
 }
 function pocketsMenu(){
  const order=orderedPockets79();
@@ -1637,7 +1669,7 @@ function drawDecorations(){
  }
 }
 document.getElementById('build').onclick=()=>{buildMode=null;buildMenu()};
-function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAwayCamp77(scene)){document.getElementById('inventory').textContent=destinationName77(scene)+' · Campsite';document.getElementById('found').textContent=scene==='dwellingup'&&flyGame77.active?flyScoreText77():'Road trip · Aggie';return}if(shops[scene]){document.getElementById('inventory').textContent=shops[scene].title;document.getElementById('found').textContent='Explore · Talk · Exit';return}if(scene==='foreshore'){document.getElementById('inventory').textContent='Cuntown · Jetty 1,841 m';document.getElementById('found').textContent=`Fish: ${Object.values(fishCaught).reduce((a,b)=>a+b,0)} · Train rides: ${trainRides}`;return}if(scene==='cafe'){document.getElementById('inventory').textContent='Goose Café · First date';document.getElementById('found').textContent=`Maddie games: ${cafeGames}`;return}document.getElementById('inventory').textContent='Backpack: '+(Object.entries(inventory).filter(([k,v])=>v>0).map(([k,v])=>`${k} ×${v}`).join(', ')||'empty');document.getElementById('found').textContent=`Discoveries: ${discovered.size} / 6`}function open(title,body){cancelTouchMovement();panel.classList.remove('storybook','game-menu');panel.style.display='block';panel.innerHTML=`<button class="close" id="close">Close</button><h3>${title}</h3>${body}`;document.getElementById('close').onclick=()=>panel.style.display='none'}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function explore(){if(isAwayCamp77(scene)){if(scene==='airport'&&parkingRace77&&!parked77){parkingInteract77();return}if(scene==='northcliffe'&&northActive77)northInteract77();else if(scene==='dwellingup'&&flyGame77.active)interactFlies77();else openAwayCamp77();return}if(toggleNearbyGate()||tendNearbyCrop78())return;if(shops[scene]){shopInteract();return}if(scene==='bush'&&Math.hypot(player.x-660,player.y-590)<105&&!finds.some((f,i)=>!taken.has(i)&&dist(f,player)<80)){hiAce77();return}if(scene==='bush'&&player.x<125){showRoadExit();return}if(scene==='cafe'){if(cafePos.x<250&&cafePos.y>370){exitCafe();return}if(Math.hypot(cafePos.x-160,cafePos.y-296)<110){talkMaddie();return}say('Walk over to Maddie near the counter, or head to the exit at the bottom left.');return}if(scene==='foreshore'){foreshoreInteract();return}const nearbyFinds=finds.map((o,i)=>({...o,kind:'find',i})).filter(o=>!taken.has(o.i)&&dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const nearbySpots=spots.map((o,i)=>({...o,kind:'spot',i})).filter(o=>dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const o=nearbyFinds[0]||nearbySpots[0];if(!o||dist(o,player)>95){say('Walk closer to a landmark or something on the ground.');return}if(o.kind==='spot'){discovered.add(o.i);say(o.desc)}else{taken.add(o.i);const n=Math.min(o.qty,pocketSpace77(o.item));if(n){inventory[o.item]=(inventory[o.item]||0)+n;say('Collected '+o.item+' ×'+n)}else{taken.delete(o.i);say('Pockets full. Unload at the HiAce.')}}hud();save()}function journal(){
+function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAwayCamp77(scene)){document.getElementById('inventory').textContent=destinationName77(scene)+' · Campsite';document.getElementById('found').textContent=scene==='dwellingup'&&flyGame77.active?flyScoreText77():'Road trip · Aggie';return}if(shops[scene]){document.getElementById('inventory').textContent=shops[scene].title;document.getElementById('found').textContent='Explore · Talk · Exit';return}if(scene==='foreshore'){document.getElementById('inventory').textContent='Cuntown · Jetty 1,841 m';document.getElementById('found').textContent=`Fish: ${Object.values(fishCaught).reduce((a,b)=>a+b,0)} · Train rides: ${trainRides}`;return}if(scene==='cafe'){document.getElementById('inventory').textContent='Goose Café · First date';document.getElementById('found').textContent=`Maddie games: ${cafeGames}`;return}document.getElementById('inventory').textContent='Backpack: '+(Object.entries(inventory).filter(([k,v])=>v>0).map(([k,v])=>`${k} ×${v}`).join(', ')||'empty');document.getElementById('found').textContent=`Discoveries: ${discovered.size} / 6`}function open(title,body){cancelTouchMovement();panel.classList.remove('storybook','game-menu','file-folder79');panel.style.display='block';panel.scrollTop=0;panel.innerHTML=`<button class="close" id="close">Close</button><h3>${title}</h3>${body}`;document.getElementById('close').onclick=()=>panel.style.display='none'}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function explore(){if(isAwayCamp77(scene)){if(scene==='airport'&&parkingRace77&&!parked77){parkingInteract77();return}if(scene==='northcliffe'&&northActive77)northInteract77();else if(scene==='dwellingup'&&flyGame77.active)interactFlies77();else openAwayCamp77();return}if(toggleNearbyGate()||tendNearbyCrop78())return;if(shops[scene]){shopInteract();return}if(scene==='bush'&&Math.hypot(player.x-660,player.y-590)<105&&!finds.some((f,i)=>!taken.has(i)&&dist(f,player)<80)){hiAce77();return}if(scene==='bush'&&player.x<125){showRoadExit();return}if(scene==='cafe'){if(cafePos.x<250&&cafePos.y>370){exitCafe();return}if(Math.hypot(cafePos.x-160,cafePos.y-296)<110){talkMaddie();return}say('Walk over to Maddie near the counter, or head to the exit at the bottom left.');return}if(scene==='foreshore'){foreshoreInteract();return}const nearbyFinds=finds.map((o,i)=>({...o,kind:'find',i})).filter(o=>!taken.has(o.i)&&dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const nearbySpots=spots.map((o,i)=>({...o,kind:'spot',i})).filter(o=>dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const o=nearbyFinds[0]||nearbySpots[0];if(!o||dist(o,player)>95){say('Walk closer to a landmark or something on the ground.');return}if(o.kind==='spot'){discovered.add(o.i);say(o.desc)}else{taken.add(o.i);const n=Math.min(o.qty,pocketSpace77(o.item));if(n){inventory[o.item]=(inventory[o.item]||0)+n;say('Collected '+o.item+' ×'+n)}else{taken.delete(o.i);say('Pockets full. Unload at the HiAce.')}}hud();save()}function journal(){
  const bushRows=spots.map((o,i)=>`<p>${discovered.has(i)?'✓':'○'} ${discovered.has(i)?escapeHtml(o.n):'Undiscovered location'}${discovered.has(i)?` <button data-journal-visit="${i}">Visit</button>`:''}</p>`).join('');
  const coastRows=[...foreshoreFound].map(escapeHtml).join(', ')||'none yet';
  const landmarkCount=spots.filter((o,i)=>discovered.has(i)).length;
@@ -1708,6 +1740,7 @@ function storage(){
 }
 function setupCamp(){if(isAwayCamp77(scene)){openAwayCamp77();return}if(scene!=='bush'){say('To camp at home, take the HiAce to Our Slice on the world map (Menu, then Actions, then Map).');return}if(!nearVan()){say('Walk near your van to set up camp.');return}open('Choose a campsite preset','<p>One tap places the setup beside your van.</p><button data-camp="van">Campervan + awning</button><button data-camp="swag">Swag</button><button data-camp="tent">Tent</button><button data-camp="none">Pack up</button>'+(camp!=='none'?'<button id="sleep-world77">Sleep until morning</button>':''));panel.querySelector('#sleep-world77')?.addEventListener('click',sleepWorldClock77);panel.querySelectorAll('[data-camp]').forEach(b=>b.onclick=()=>{camp=b.dataset.camp;panel.style.display='none';say(camp==='none'?'Campsite packed away.':`Set up ${camp} campsite.`);save()})}document.getElementById('journal').onclick=journal;document.getElementById('explore').onclick=explore;document.getElementById('storage').onclick=storage;document.getElementById('camp').onclick=setupCamp;for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;b.classList.add('pressed')});const release=e=>{e.preventDefault();keys[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',()=>{keys[k]=false;b.classList.remove('pressed')})}document.getElementById('controls').addEventListener('contextmenu',e=>e.preventDefault());document.getElementById('controls').addEventListener('selectstart',e=>e.preventDefault());window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;cancelTouchMovement();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}});document.addEventListener('keydown',e=>{
  if(!gameEntered79)return;
+ if(e.defaultPrevented)return;
  const target=e.target;
  if(target instanceof HTMLElement&&(target.isContentEditable||target.matches('input, textarea, select')))return;
  const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'}[e.key];

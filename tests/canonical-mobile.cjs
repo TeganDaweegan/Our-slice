@@ -120,7 +120,7 @@ const tap = async (page, selector) => {
 };
 async function openPause79(page,tab){
   await page.locator('#menu').tap();
-  await page.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:tab,exact:true}).tap();
+  await page.getByRole('tablist',{name:'In-game menu'}).getByRole('tab',{name:tab,exact:true}).tap();
 }
 async function playTogether79(page){
   await page.locator('#menu').tap();
@@ -917,6 +917,37 @@ test('start menu opens separate saved games and keeps the original progress', { 
   await page.getByText('Coast holiday',{exact:true}).waitFor();
   await Promise.all([page.waitForURL(url=>!url.searchParams.has('world')),tap(page,'[data-open-world79=""]')]);
   assert.equal((await read(page,bush)).inventory.Timber,7);
+});
+
+
+test('the in-game folder keeps all five tabs in one row at 320 px', { timeout: 25000 }, async t => {
+  const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7}}});
+  await page.setViewportSize({width:320,height:568});
+  await tap(page,'#menu');
+  const tabs=page.getByRole('tablist',{name:'In-game menu'});
+  const entries=tabs.getByRole('tab');
+  assert.deepEqual(await entries.allTextContents(),['Pockets','Journal','Settings','Save','Actions']);
+  const fits=await tabs.evaluate(bar=>{
+    const boxes=[...bar.children].map(el=>({x:el.getBoundingClientRect(),fits:el.scrollWidth<=el.clientWidth+1}));
+    const frame=bar.getBoundingClientRect();
+    return boxes.every(({x,fits},i)=>fits&&x.height>=44&&x.left>=frame.left&&x.right<=frame.right&&Math.abs(x.top-boxes[0].x.top)<=1&&(!i||x.left>=boxes[i-1].x.right));
+  });
+  assert.equal(fits,true,'the five tabs must be full-size and must not overlap or wrap');
+  for(const [label,heading] of [['Journal','Our Slice · Adventure Journal'],['Settings','Settings'],['Save','Save Game'],['Actions','Actions'],['Pockets','Pockets']]){
+    await tabs.getByRole('tab',{name:label,exact:true}).tap();
+    assert.equal(await tabs.getByRole('tab',{selected:true}).innerText(),label);
+    await page.getByRole('tabpanel',{name:label,exact:true}).getByRole('heading',{name:heading,exact:true}).waitFor();
+    assert.equal(await page.getByRole('tabpanel').count(),1);
+  }
+  await tabs.getByRole('tab',{name:'Settings'}).tap();
+  await tabs.getByRole('tab',{name:'Settings'}).press('ArrowRight');
+  assert.equal(await tabs.getByRole('tab',{selected:true}).innerText(),'Save');
+  await tap(page,'#save-now79');await contains(page,'#save-now-status79','Saved on this device');
+  await page.evaluate(()=>document.querySelector('#panel').scrollTop=500);
+  const top = await tabs.boundingBox(), frame = await page.locator('#panel').boundingBox();
+  assert.ok(top&&frame&&top.y>=frame.y&&top.y+top.height<frame.y+110,'folder tabs stay at the top');
+  await tap(page,'#close');
+  assert.equal(await tabs.isVisible(),false);
 });
 
 
