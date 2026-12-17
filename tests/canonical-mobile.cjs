@@ -922,3 +922,56 @@ test('a named game resumes the same co-op room without altering the original gam
   assert.equal((await read(host,bush)).inventory.Timber,9);
   assert.equal((await read(guest,cafe)).scene,'bush');
 });
+
+
+test('a waiting co-op host cannot restore a chapter until explicitly disconnected', { timeout: 30000 }, async t => {
+  const snapshot = 'our-slice-pre-restore-v1';
+  const page = await pageFor(t, 'Pixel 7', { [economy]: { money: 90 }, [slots]: [chapter] });
+  const savedGames = async () => {
+    await tap(page, '#menu');
+    await tap(page, '#menu-start79');
+    await tap(page, '#start-saved79');
+  };
+  await playTogether79(page);
+  await tap(page, '#create-room');
+  await tap(page, '#room-close-panel');
+  await savedGames();
+  page.once('dialog', dialog => dialog.accept());
+  await tap(page, '[data-start-chapter79="0"]');
+  await contains(page, '#msg', 'Disconnect multiplayer before restoring a chapter.');
+  assert.equal((await read(page, economy)).money, 90);
+  assert.equal(await read(page, snapshot), null);
+  await tap(page, '#close');
+  await playTogether79(page);
+  await tap(page, '#leave-room');
+  await savedGames();
+  page.once('dialog', dialog => dialog.accept());
+  await Promise.all([page.waitForEvent('load'), tap(page, '[data-start-chapter79="0"]')]);
+  assert.equal((await read(page, economy)).money, 23);
+  assert.equal(JSON.parse((await read(page, snapshot)).entries[economy]).money, 90);
+});
+
+
+test('a guest with an unfinished join cannot replace their current progress with a chapter', { timeout: 22000 }, async t => {
+  const snapshot = 'our-slice-pre-restore-v1';
+  const guest = await pageFor(t, 'iPhone 13', { [economy]: { money: 90 }, [slots]: [chapter] });
+  await playTogether79(guest);
+  await tap(guest, '#join-room');
+  await guest.locator('#join-code').fill('ABC123');
+  await guest.evaluate(() => { window.qaStallJoinCount = 2; });
+  await tap(guest, '#connect-room');
+  await contains(guest, '#room-feedback', 'connecting to Tegan');
+  await tap(guest, '#close');
+  await tap(guest, '#menu');
+  await tap(guest, '#menu-start79');
+  await tap(guest, '#start-saved79');
+  guest.once('dialog', dialog => dialog.accept());
+  await tap(guest, '[data-start-chapter79="0"]');
+  await contains(guest, '#msg', 'Disconnect multiplayer before restoring a chapter.');
+  assert.equal((await read(guest, economy)).money, 90);
+  assert.equal(await read(guest, snapshot), null);
+  await tap(guest, '#close');
+  await playTogether79(guest);
+  await tap(guest, '#leave-room');
+  assert.ok(await guest.evaluate(() => window.qaStalledJoin?.closed));
+});
