@@ -216,11 +216,12 @@ document.getElementById('pending-transactions78').onclick=pendingTransactionsPan
 document.getElementById('create-room').onclick=()=>netCreate();
 const resumeButton=document.getElementById('resume-host-room');if(resumeButton)resumeButton.onclick=()=>netCreate(resume);
 document.getElementById('join-room').onclick=()=>{open('Join Tegan',`<p id="join-code-guide">Enter the six-character code shown on Tegan’s screen.</p><form id="join-room-form"><label for="join-code">Room code</label><input id="join-code" aria-describedby="join-code-guide" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" style="font-size:22px;width:100%;padding:10px;color:#222;background:#fff"><button id="connect-room" type="submit">Join as Kieran</button></form><p id="room-feedback" role="status"></p>`);if(netRole==='guest')document.getElementById('join-code').value=netRoom;document.getElementById('join-room-form').onsubmit=e=>{e.preventDefault();netJoin(document.getElementById('join-code').value)}};
-document.getElementById('leave-room').onclick=()=>{rememberHostRoom78('');writeTravelRecord77(null);netClean();panel.style.display='none'};
+document.getElementById('leave-room').onclick=()=>{rememberHostRoom78('');clearHostDrive80();writeTravelRecord77(null);netClean();panel.style.display='none'};
 }
 
 // On reload, allow the other tab to accept a new connection without clearing the ride receipt.
 addEventListener('pagehide',e=>{
+ rememberHostDrive80(true);
  if(e.persisted)return;
  if(netRole==='host'&&netRoom&&savedHostRoom78()===netRoom)rememberHostRoom78(netRoom);
  if(netConn?.open)try{netConn.close()}catch{}
@@ -253,7 +254,7 @@ function queueGuestRecovery78(){
  },2500);
 }
 function netAttach(c){let opened=false;companionFlightSent77=null;householdRevision78=0;householdBaseline78=null;netConn=c;netSay(guestRecovery78?'Waiting for Tegan to return · room '+netRoom:'connecting to '+(netRole==='host'?'Kieran':'Tegan')+'…');
-c.on('open',()=>{if(netConn!==c)return;opened=true;cancelGuestRecovery78();if(netRole==='host')rememberHostRoom78(netRoom);netPositionSeenAt=Date.now();netPartnerQuiet=false;netConnectedStatus();panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
+c.on('open',()=>{if(netConn!==c)return;opened=true;cancelGuestRecovery78();if(netRole==='host'){rememberHostRoom78(netRoom);restoreHostDrive80()}netPositionSeenAt=Date.now();netPartnerQuiet=false;netConnectedStatus();panel.style.display='none';netSend(true);sendWorldClock77();if(introArrivalRoom77===netRoom)sendShared({type:'intro-home77'});resyncTravel();sendFlyScore77();sendProgress();sendBuildSync();if(netRole==='host'){sendHousehold78();sendVanStorage78()}else {retryTransactions78();if(pendingVan78?.room===netRoom)netConn.send({type:'van-request78',...pendingVan78})}if(netRole==='host'&&sharedGame)sendSharedState()});
 c.on('data',d=>{if(netConn!==c)return;if(handleCompanionFlight77(d))return;if(handleIntroHome77(d))return;if(handleWorldClock77(d))return;if(handleFlyScore77(d))return;if(handleVanStorage78(d))return;if(handleHousehold78(d))return;if(handleBuildMessage(d))return;if(handleProgressMessage(d))return;if(handleTravelMessage(d))return;if(handleSharedMessage(d))return;if(!d||d.type!=='position'||!['cafe','foreshore','bush','opshop','bunnings','salvage','dwellingup','northcliffe','airport','mining'].includes(d.scene)||!Number.isFinite(d.x)||!Number.isFinite(d.y))return;netRemote={scene:d.scene,x:d.x,y:d.y,role:netRole==='guest'?'host':'guest',at:Date.now()};netPositionSeenAt=netRemote.at;if(netPartnerQuiet){netPartnerQuiet=false;netConnectedStatus()}});
 c.on('close',()=>{
  if(netConn!==c)return;
@@ -273,7 +274,7 @@ function netCreate(resumeCode=''){
  const resume=!!resumeCode&&savedHostRoom78()===resumeCode;
  if(resumeCode&&!resume){netSay('That room has expired. Create a new room.');return}
  if(resume&&netHostStartTimer!==null)return;
- if(!resume)rememberHostRoom78('');
+ if(!resume){rememberHostRoom78('');clearHostDrive80()}
  const retry=resume?'Tap Resume room · Tegan to retry.':'Try Create room again.';
  netClean();netRole='host';netRoom=resume?resumeCode:Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'0');
  netSay(resume?'Resuming room…':'creating room…');
@@ -293,7 +294,7 @@ function netJoin(raw){
  if(!window.Peer){netSay('Could not load multiplayer. Reload the game and try again.');return;}
  // A second tap on the same code must not restart a pending attempt.
  if(netJoinStartTimer!==null&&netRole==='guest'&&netRoom===code)return;
- rememberHostRoom78('');netClean();netRole='guest';netRoom=code;netSay('Joining room…');
+ rememberHostRoom78('');clearHostDrive80();netClean();netRole='guest';netRoom=code;netSay('Joining room…');
  try{netPeer=new Peer();}catch{netClean();netSay('Could not start multiplayer. Tap Join as Kieran to retry.');return;}
  const peer=netPeer;
  const failInitial=message=>{
@@ -437,6 +438,39 @@ function writeTravelRecord77(record){
 function travelSnapshot77(trip,progress=trip.progress){
  return {type:'travel-progress',id:trip.id,from:trip.from,to:trip.to,progress,lane:trip.lane};
 }
+// Device-local checkpoint for the host's accepted shared drive, not a game save.
+function hostDriveKey80(){return 'slice-drive-hint80:'+(worldEntry79?.id??'original')}
+function clearHostDrive80(){try{window.localStorage.removeItem(hostDriveKey80())}catch{}}
+function rememberHostDrive80(force=false){
+ const t=roadTrip;
+ if(netRole!=='host'||!netRoom||!t||t.passenger||t.id==null||t.progress>=1)return;
+ const now=Date.now();
+ if(!force&&(t.checkedAt80!=null&&now-t.checkedAt80<1000||
+   t.savedProgress80===t.progress&&t.savedLane80===t.lane))return;
+ t.checkedAt80=now;
+ try{
+  window.localStorage.setItem(hostDriveKey80(),JSON.stringify({
+   room:netRoom,world:worldEntry79?.id??null,at:now,id:t.id,from:t.from,to:t.to,progress:t.progress,lane:t.lane
+  }));
+  t.savedProgress80=t.progress;t.savedLane80=t.lane;
+ }catch{}
+}
+function restoreHostDrive80(){
+ if(netRole!=='host'||!netConn?.open||!gameEntered79||restoringChapter||roadTrip||!netRoom)return;
+ let r;
+ try{r=JSON.parse(window.localStorage.getItem(hostDriveKey80()))}catch{return}
+ if(!r)return;
+ const age=Date.now()-r.at;
+ if(r.room!==netRoom||r.world!==(worldEntry79?.id??null)||r.from!==scene||
+    !Number.isFinite(age)||age<0||age>=NET_HOST_RESUME_AGE||
+    !Number.isSafeInteger(r.id)||r.id<=0||
+    !Number.isFinite(r.progress)||r.progress<0||r.progress>=1||
+    !Number.isFinite(r.lane)||Math.abs(r.lane)>1||
+    typeof r.to!=='string'||!roadRoute77(r.from,r.to)?.length){
+  clearHostDrive80();return;
+ }
+ startRoadTrip(r.to,r.id,false,r.from,r);
+}
 function resyncTravel(){
  if(roadTrip?.id!=null&&!roadTrip.passenger)sendShared(travelSnapshot77(roadTrip));
  if(travelArrival)sendShared(travelSnapshot77(travelArrival,1));
@@ -495,11 +529,12 @@ function handleTravelMessage(d){
 }
 const ROAD_LINKS77=[['bush','foreshore',2,false],['bush','dwellingup',3,true],['bush','northcliffe',4,true],['foreshore','airport',2,false],['dwellingup','airport',3,false],['northcliffe','foreshore',4,true]];
 function roadRoute77(from,to){const queue=[{node:from,legs:[],cost:0}],best=new Map();while(queue.length){queue.sort((a,b)=>a.cost-b.cost);const q=queue.shift();if(best.has(q.node))continue;best.set(q.node,q.cost);if(q.node===to)return q.legs;for(const [a,b,length,bridge] of ROAD_LINKS77){const next=a===q.node?b:b===q.node?a:null;if(next&&!best.has(next))queue.push({node:next,cost:q.cost+length,legs:[...q.legs,{from:q.node,to:next,length,bridge}]});}}return null;}
-function startRoadTrip(destination,id=null,passenger=false,origin=scene){cancelTouchMovement();
+function startRoadTrip(destination,id=null,passenger=false,origin=scene,checkpoint=null){cancelTouchMovement();
 if(roadTrip)return;
 const route=roadRoute77(origin,destination);if(!route||!route.length){say('No connected road to this destination.');return;}
 tripFrom=scene;
-roadTrip={from:origin,to:destination,route,start:performance.now(),duration:route.reduce((n,l)=>n+l.length,0)*2200,progress:0,lastFrame:performance.now(),lane:0,id,passenger,lastSync:0};
+roadTrip={from:origin,to:destination,route,start:performance.now(),duration:route.reduce((n,l)=>n+l.length,0)*2200,progress:checkpoint?.progress??0,lastFrame:performance.now(),lane:checkpoint?.lane??0,id,passenger,lastSync:0};
+ if(netRole==='host'&&!passenger){if(id==null)clearHostDrive80();else rememberHostDrive80(true)}
 panel.style.display='none';
 applyUiSettings();
  say(passenger?'Passenger: your partner is driving.':'Hold up to drive or down to reverse. Use left and right to steer. Release to stop.');
@@ -508,7 +543,7 @@ function finishRoadTrip(){
 // A held driving control must not move the player on foot after arrival.
 for(const key in keys)keys[key]=false;
 document.querySelectorAll('.dpad .pressed').forEach(b=>b.classList.remove('pressed'));
-const dest=roadTrip.to;if(roadTrip.id!==null&&!roadTrip.passenger)travelArrival=travelSnapshot77(roadTrip,1);roadTrip=null;vanDrive.active=false;applyUiSettings();
+const dest=roadTrip.to;if(roadTrip.id!==null&&!roadTrip.passenger){travelArrival=travelSnapshot77(roadTrip,1);if(netRole==='host')clearHostDrive80()}roadTrip=null;vanDrive.active=false;applyUiSettings();
 if(dest==='foreshore'){foreshore.x=350;foreshore.y=720}
 if(dest==='bush'){player.x=830;player.y=750}
 setScene(dest);
@@ -2191,7 +2226,7 @@ if(!roadTrip.passenger&&(roadTrip.id===null||(netConn&&netConn.open))){
  const steer=panel.style.display==='none'&&!document.hidden?Number(!!keys.right)-Number(!!keys.left):0;
  roadTrip.lane=steerRoad77(roadTrip.lane,steer,dt);
  roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
- if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared(travelSnapshot77(roadTrip));roadTrip.lastSync=t;}
+ if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){rememberHostDrive80();sendShared(travelSnapshot77(roadTrip));roadTrip.lastSync=t;}
 }
 const p=roadTrip.progress;let distance=p*roadTrip.route.reduce((n,l)=>n+l.length,0),leg=roadTrip.route[0];for(const l of roadTrip.route){leg=l;if(distance<=l.length)break;distance-=l.length;}const crossing=leg.bridge&&distance/leg.length>.35&&distance/leg.length<.65;
 if(roadTrip.passenger)drawRoadSide77(w,h,p,crossing);
@@ -2605,7 +2640,7 @@ function movementVector(dt){
  if(v>1){touchMove.velocity.x/=v;touchMove.velocity.y/=v}
  return touchMove.velocity;
 }
-document.addEventListener('visibilitychange',()=>{worldFrameAt77=null;if(!gameEntered79)return;if(document.hidden)saveWorldClock77();else netCheckPartner()});
+document.addEventListener('visibilitychange',()=>{worldFrameAt77=null;if(!gameEntered79)return;if(document.hidden){rememberHostDrive80(true);saveWorldClock77()}else netCheckPartner()});
 addEventListener('pagehide',()=>{if(gameEntered79){leaveWorldClock77();saveWorldClock77()}});
 function frame(t){tickWorldClock77(t);checkTownWalk77();if(sharedTrip&&Date.now()>sharedTrip.expires){sendShared({type:'travel-cancel',id:sharedTrip.id});if(readTravelRecord77()?.id===sharedTrip.id)writeTravelRecord77(null);sharedTrip=null;say('Road trip invitation expired. Send a new invitation.')}const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&isAwayCamp77(scene)&&panel.style.display==='none')moveAway77(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
 if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){discoverCoast('Jetty end',foreshore.x>JETTY_END-110)}if(foreshore.x>700&&foreshore.x<800)discoverCoast('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);drawSeasonalWeather(t);drawDaylight();netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}if(!gameEntered79){startMenu79();return}hud();setScene(scene);setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);updateGameCalendar();setInterval(updateGameCalendar,1000);setInterval(netCheckPartner,1000);requestAnimationFrame(frame)})();

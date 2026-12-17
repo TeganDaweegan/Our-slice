@@ -366,3 +366,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - [ ] While the passenger remains in the game, switch away briefly on the driver’s phone and return to the same browser tab. If necessary, resume the existing room, not a new room. Check that the passenger waits, both still control their own character, and both complete the drive.
 - [ ] Open the test saves again. Check both arrivals and confirm each player’s own filled pockets are still inside the play scene on a phone. Keep existing real saves intact.
 - [ ] Keep the clearing artwork and incomplete full geographic road/water collision separate from this tested build. No public rollout or sharing change is implied by a hosted pass.
+
+## 17 December, 9:30 pm AWST — restoring the driver's place after a closed tab
+- [Browser run 50058650400](https://github.com/TeganDaweegan/Our-slice/actions/runs/50058650400): 76 browser checks and three household checks passed. The new mid-drive replacement-tab regression failed specifically because the reconnected driver did not send the saved road progress. Same-room recovery while stopped is not the same as recovering a drive.
+- This QA candidate checkpoints an accepted shared drive on the host device, scoped to the same game and room, outside save exports. It attempts recovery only after a connection to the resumed room, validates origin and route, and resumes at the saved position without proceeding on its own. No private or public deployment.
+- Next: verify this exact candidate against the reproduced mid-drive failure, check cleanup/isolation, then verify the intended candidate on two physical phones on separate networks before release.
