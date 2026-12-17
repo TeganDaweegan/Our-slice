@@ -1259,3 +1259,34 @@ test('a guest with an unfinished join cannot replace their current progress with
   await tap(guest, '#leave-room');
   assert.ok(await guest.evaluate(() => window.qaStalledJoin?.closed));
 });
+
+test('two narrow screens retain their own in-scene pockets after resuming the same room', { timeout: 45000 }, async t => {
+  const {host,guest,code}=await pair(t,
+    {[bush]:{player,inventory:{Timber:3}}},
+    {[bush]:{player,inventory:{Stone:2}}});
+  await host.setViewportSize({width:320,height:380});
+  await guest.setViewportSize({width:375,height:420});
+  async function expectHud(page, title) {
+    const closeRoom=page.locator('#room-close-panel');
+    if (await closeRoom.isVisible()) await closeRoom.tap();
+    await page.locator('#panel').waitFor({state:'hidden'});
+    const dock=page.getByRole('list',{name:'Pockets'});
+    await dock.locator('.slot-filled79:visible').waitFor();
+    assert.deepEqual(await dock.locator('.slot-filled79:visible').evaluateAll(nodes=>nodes.map(n=>n.title)),[title]);
+    const inside=await page.evaluate(()=>{
+      const field=document.querySelector('#view').getBoundingClientRect();
+      return ['#quick-pockets79 .slot-filled79','#game-calendar'].map(sel=>{
+        const r=document.querySelector(sel).getBoundingClientRect();
+        return r.width>0&&r.height>0&&r.left>=field.left-1&&r.right<=field.right+1&&r.top>=field.top-1&&r.bottom<=field.bottom+1;
+      });
+    });
+    assert.deepEqual(inside,[true,true],'filled pocket and calendar must be within the playing picture');
+  }
+  await Promise.all([expectHud(host,'Timber ×3'),expectHud(guest,'Stone ×2')]);
+  await Promise.all([host.reload(),status(guest,'Waiting for Tegan to return')]);
+  await playTogether79(host);
+  await tap(host,'#resume-host-room');
+  await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
+  assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code),'guest returns to the same room');
+  await Promise.all([expectHud(host,'Timber ×3'),expectHud(guest,'Stone ×2')]);
+});
