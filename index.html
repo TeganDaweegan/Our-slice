@@ -39,6 +39,9 @@
 .actions #storage,.actions #camp,.actions #build,.actions #journal,.actions #backup,.actions #travel{display:none}
 #inventory:empty{display:none}
 #hud-corner79{position:absolute;inset:5px 5px auto;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:end;gap:3px;pointer-events:none}
+@media (orientation:landscape) and (max-height:480px){
+ #stage{width:min(calc(100% - 20px),calc(142.22vh - 82px));width:min(calc(100% - 20px),calc(142.22svh - 82px));margin-inline:auto}
+}
 #stage.road-hud79 #hud-corner79{top:25%;right:7px}
 #road-exit-hint79{grid-column:1;grid-row:2;justify-self:start;align-self:start;max-width:100%;box-sizing:border-box;padding:4px 6px;border:1px solid #819082;border-radius:6px;background:#233a31f5;color:#fff2d8;font:650 clamp(10px,2.8vw,12px)/1.15 system-ui;pointer-events:none}
 #stage.road-hud79 #road-exit-hint79{display:none}
