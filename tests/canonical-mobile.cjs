@@ -951,6 +951,36 @@ test('the in-game folder keeps all five tabs in one row at 320 px', { timeout: 2
 });
 
 
+test('all six seasons show a distinct symbol with in-game time and date', { timeout: 35000 }, async t => {
+  const seasons=[
+    ['Birak','Warm and drying'],['Bunuru','Hot coast and fishing'],['Djeran','Cool dewy mornings'],
+    ['Makuru','Cold and wet'],['Djilba','New growth and blooms'],['Kambarang','Wildflowers and longer dry spells']
+  ];
+  const shapes=[];
+  for(const [i,[name,cue]] of seasons.entries()){
+    const elapsed=(i*15+2)*3600000+8*150000;
+    const page=await pageFor(t,'Pixel 7',{[cafe]:{scene:'bush',worldClockMs77:elapsed}});
+    await page.setViewportSize({width:320,height:500});
+    const clock=page.locator('#game-calendar');
+    await clock.getByText(name,{exact:true}).waitFor();
+    assert.match(await clock.innerText(),/Day 3\/15 · Year 1/);
+    assert.match(await clock.locator('time').innerText(),/^08:\d{2}$/);
+    const symbol=clock.getByRole('img',{name:cue,exact:true});
+    await symbol.waitFor();
+    shapes.push(await symbol.innerHTML());
+    if(i===0){
+      await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+      const box=await clock.boundingBox();
+      assert.ok(box&&box.y>=0&&box.y+box.height<=500,'the header clock stays on the short screen');
+      await openPause79(page,'Journal');
+      await page.getByText('Season symbols',{exact:true}).tap();
+      await page.getByRole('link',{name:'Read the Nyoongar calendar'}).waitFor();
+    }
+  }
+  assert.equal(new Set(shapes).size,6);
+});
+
+
 test('ten round pocket slots curve along the bottom of a small phone', { timeout: 22000 }, async t => {
   const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7,Stone:2,Metal:14,Gumnuts:1}}});
   await page.setViewportSize({width:320,height:568});
@@ -964,6 +994,12 @@ test('ten round pocket slots curve along the bottom of a small phone', { timeout
     return {within,curve:y[0]<y[1]&&y[1]<y[4]&&y[4]===y[5]&&y[5]>y[8]&&y[8]>y[9],count:slots.length,row:x.every((v,i)=>!i||v>x[i-1]),bottom:frame.bottom===innerHeight&&frame.right<=document.getElementById('axe-tool79').getBoundingClientRect().left};
   });
   assert.deepEqual(geometry,{within:true,curve:true,count:10,row:true,bottom:true});
+  assert.equal(await dock.locator('.slot-empty79').count(),6);
+  assert.equal(await dock.locator('.slot-empty79:visible').count(),0);
+  assert.equal(await dock.locator('.slot-filled79:visible').count(),4);
+  await tap(page,'#menu');
+  assert.equal(await page.locator('[data-pocket-slot79="5"]').isVisible(),true);
+  await tap(page,'#close');
   assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>[n.title,n.querySelector('.slot-count79').textContent])),[['Timber ×7','7'],['Stone ×2','2'],['Metal ×14','14'],['Gumnuts ×1','1']]);
   await tap(page,'#menu');
   await page.getByRole('button',{name:'Move Metal up'}).tap();

@@ -38,6 +38,14 @@
 
 .actions #storage,.actions #camp,.actions #build,.actions #journal,.actions #backup,.actions #travel{display:none}
 #inventory:empty{display:none}
+#game-calendar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 10px 5px;padding:5px 9px;border:1px solid #607963;border-radius:11px;background:#233a31;color:#f4e9d3;font-size:12px;min-height:42px}
+#game-calendar svg{width:25px;height:25px;flex:none}
+.calendar-details79{min-width:0;line-height:1.2}
+.calendar-details79 small{color:#e4d8bd;font-size:11px}
+.calendar-time79{margin-left:auto;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calendar-time79 time{display:block;font-weight:750;font-size:16px;line-height:1.03}
+.season-notes79 li{margin:6px 0;line-height:1.3}
+#panel .season-notes79 a{color:#305f50}
 body:not(.entry79){padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 #pocket-dock79{position:fixed;z-index:2;inset:auto 0 0;max-width:684px;margin:0 auto;height:calc(62px + env(safe-area-inset-bottom,0px));padding-inline:7px;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px;background:linear-gradient(0deg,#192d24 66%,#192d2400 100%)}
 .quick-pockets79{position:relative;margin:0;height:100%;min-width:0;padding:0 2px calc(5px + env(safe-area-inset-bottom,0px));list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(22px,1fr);gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}
@@ -48,7 +56,7 @@ body:not(.entry79){padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 .quick-pockets79::-webkit-scrollbar{display:none}
 body:has(#panel[style*="display: block"]) #pocket-dock79{visibility:hidden}
 .quick-pockets79 li{position:relative;align-self:end;justify-self:center;display:grid;place-items:center;width:min(100%,43px);aspect-ratio:1;border:1px solid #bda579;border-radius:50%;margin-bottom:var(--slot-rise);background:#ecdbb6;color:#2c2119;box-shadow:0 2px 3px #15231c}
-.quick-pockets79 li.slot-empty79{background:#2b493b;border-color:#849880;box-shadow:inset 0 1px 3px #202d26}
+.quick-pockets79 li.slot-empty79{visibility:hidden}
 .quick-pockets79 svg{width:69%;height:69%;image-rendering:pixelated}
 .slot-count79{position:absolute;right:-1px;bottom:-1px;line-height:1;border:1px solid #997d53;border-radius:8px;background:#fff3d6;padding:2px 2px 1px;font:800 9px/1 system-ui}
 .pocket-sr79{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -82,12 +90,12 @@ body:has(#panel[style*="display: block"]) #pocket-dock79{visibility:hidden}
 .empty-pocket79{color:#69583e;font-size:13px}
 .pocket-space79+section{margin-top:12px}
 
-body.entry79 #stage,body.entry79 #msg,body.entry79 #hud,body.entry79 #pocket-dock79,
+body.entry79 #game-calendar,body.entry79 #stage,body.entry79 #msg,body.entry79 #hud,body.entry79 #pocket-dock79,
 body.entry79 #controls,body.entry79 .netstatus{display:none!important}
 body.entry79 #panel{position:relative;inset:auto;width:min(94%,520px);margin:clamp(24px,10vh,84px) auto 20px;box-shadow:none}
 body.entry79 #panel .close{display:none}
 #panel [data-world-feedback79]{min-height:1em}
-</style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body class="entry79"><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory"></span><span id="found">Discoveries: 0 / 6</span></div><div id="pocket-dock79"><ul id="quick-pockets79" aria-label="Pockets" class="quick-pockets79"></ul><button id="axe-tool79" type="button" aria-label="Axe" aria-pressed="false" title="Axe"><svg aria-hidden="true" viewBox="0 0 24 24"><path stroke="#796044" stroke-width="3.5" stroke-linecap="round" d="m5 20 12-14"/><path fill="#4d6964" stroke="#2e423d" d="m12 5 6-3 5 4-6 7-5-2z"/><path fill="#bccac0" d="m19 3 3 3-5 6-2-1z"/></svg></button></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
+</style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body class="entry79"><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="game-calendar" aria-label="In-game date and time"></div><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="inventory"></span><span id="found">Discoveries: 0 / 6</span></div><div id="pocket-dock79"><ul id="quick-pockets79" aria-label="Pockets" class="quick-pockets79"></ul><button id="axe-tool79" type="button" aria-label="Axe" aria-pressed="false" title="Axe"><svg aria-hidden="true" viewBox="0 0 24 24"><path stroke="#796044" stroke-width="3.5" stroke-linecap="round" d="m5 20 12-14"/><path fill="#4d6964" stroke="#2e423d" d="m12 5 6-3 5 4-6 7-5-2z"/><path fill="#bccac0" d="m19 3 3 3-5 6-2-1z"/></svg></button></div><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';
 const GAME_LIBRARY79='our-slice-game-library79', CHARACTER_NAMES79='our-slice-character-names79', ORIGINAL_LAST_SAVE79='our-slice-original-last-save79';
 function gameLibrary79(){
@@ -1810,7 +1818,7 @@ function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAway
  const nextFind=finds.reduce((best,o,i)=>{if(taken.has(i))return best;const d=Math.hypot(o.x-player.x,o.y-player.y);return d<best.distance?{index:i,distance:d}:best},{index:-1,distance:Infinity}).index;
  const hintSpot=nextFind<0?null:spots.reduce((best,spot)=>{const d=Math.hypot(spot.x-finds[nextFind].x,spot.y-finds[nextFind].y);return d<best.distance?{spot,distance:d}:best},{spot:null,distance:Infinity}).spot;
  const nextFindHint=nextFind<0?'You have collected everything currently hidden on the bush block.':hintSpot?'Try searching around '+escapeHtml(hintSpot.n)+'.':'Explore the bush to find more treasures.';
- open('Our Slice · Adventure Journal',`<p class="story-lead">Your discoveries across Our Slice.</p><details open><summary>Bush property · ${landmarkCount} of ${spots.length} landmarks</summary>${bushRows}<p>${remaining===0?'All bush landmarks discovered.':remaining+' bush landmarks still to discover.'}</p><p>Placed building objects: ${activeBuildings}</p><details><summary>Bush finds · ${collectedCount} of ${finds.length} collected</summary>${collectedRows}<p><strong>Next scavenger clue:</strong> ${nextFindHint}</p><p>${remainingFinds===0?'All bush finds collected.':remainingFinds+' finds still to collect.'}</p></details></details><details><summary>Goose Café · First date</summary><p>Games with Maddie: ${cafeGames}</p><p>Best guessing score: ${cafeBest}/3</p></details><details><summary>Busselton coast</summary><p>Places discovered: ${coastRows}</p><p>Jetty walked: ${jettyWalked?'Yes':'Not yet'}</p><p>Train rides: ${trainRides}</p><p>Fishing collection: ${fishSpeciesCaught} of ${fishingSpecies.length} species</p>${fishRows}<p>${fishSpeciesCaught===fishingSpecies.length?'Fishing collection complete!':'Try fishing along the jetty to find the remaining species.'}</p></details><p>Aggie’s journal: the beach smells wonderful; seabirds remain suspicious.</p>`);
+ open('Our Slice · Adventure Journal',`<p class="story-lead">Your discoveries across Our Slice.</p><details open><summary>Bush property · ${landmarkCount} of ${spots.length} landmarks</summary>${bushRows}<p>${remaining===0?'All bush landmarks discovered.':remaining+' bush landmarks still to discover.'}</p><p>Placed building objects: ${activeBuildings}</p><details><summary>Bush finds · ${collectedCount} of ${finds.length} collected</summary>${collectedRows}<p><strong>Next scavenger clue:</strong> ${nextFindHint}</p><p>${remainingFinds===0?'All bush finds collected.':remainingFinds+' finds still to collect.'}</p></details></details><details><summary>Goose Café · First date</summary><p>Games with Maddie: ${cafeGames}</p><p>Best guessing score: ${cafeBest}/3</p></details><details><summary>Busselton coast</summary><p>Places discovered: ${coastRows}</p><p>Jetty walked: ${jettyWalked?'Yes':'Not yet'}</p><p>Train rides: ${trainRides}</p><p>Fishing collection: ${fishSpeciesCaught} of ${fishingSpecies.length} species</p>${fishRows}<p>${fishSpeciesCaught===fishingSpecies.length?'Fishing collection complete!':'Try fishing along the jetty to find the remaining species.'}</p></details><p>Aggie’s journal: the beach smells wonderful; seabirds remain suspicious.</p>`+seasonNotes79());
  panel.querySelectorAll('[data-journal-visit]').forEach(button=>button.onclick=()=>{const i=Number(button.dataset.journalVisit),spot=spots[i];if(!Number.isInteger(i)||!spot||!Number.isFinite(spot.x)||!Number.isFinite(spot.y)||!discovered.has(i))return;setScene('bush');player.x=Math.max(35,spot.x-45);player.y=Math.max(35,spot.y-45);dog.x=player.x+24;dog.y=player.y+15;save();hud();say('Visiting '+spot.n+'.')});
 }
 function nearVan(){return dist(player,spots[0])<135}function sendVanStorage78(){if(netRole==='host'&&netConn?.open)netConn.send({type:'van-storage78',items:{...stored}})}
@@ -2301,10 +2309,25 @@ function drawDaylight(){
  if(opacity<=0)return;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(20,32,65,'+opacity+')';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
 }
+// Original game icons based on environmental cues, not traditional cultural symbols.
+const SEASON_CUES79=Object.freeze({
+ Birak:{cue:'Warm and drying',color:'#f9c76f',shape:'<circle cx="12" cy="11" r="4"/><path d="M12 2v3m0 12v3M3 11h3m12 0h3M5.6 4.6l2 2m8.8 8.8 2 2m0-12.8-2 2m-8.8 8.8-2 2"/>'},
+ Bunuru:{cue:'Hot coast and fishing',color:'#9fdbd7',shape:'<path d="M3 7c3 2 5 2 8 0s5-2 8 0M3 12c3 2 5 2 8 0s5-2 8 0m-17 6c3 2 5 2 8 0s5-2 8 0"/><circle fill="currentColor" cx="20" cy="5" r="1.3"/>'},
+ Djeran:{cue:'Cool dewy mornings',color:'#f4a695',shape:'<path d="M12 2C10 7 6 10 6 14a6 6 0 0 0 12 0c0-4-4-7-6-12Z"/><path d="M9 15c0 2 1 3 3 3"/>'},
+ Makuru:{cue:'Cold and wet',color:'#a7cbf0',shape:'<path d="M5 13a3.5 3.5 0 0 1 0-7h2a5 5 0 0 1 9 1h2a3 3 0 1 1 0 6H5zm2 3-1.5 4m6-4-1.5 4m6-4-1.5 4"/>'},
+ Djilba:{cue:'New growth and blooms',color:'#c5d59a',shape:'<path d="M12 21V12m0 2C5 14 4 11 4 7c5 0 8 2 8 7Zm0 2c0-6 2-9 8-10 0 6-3 10-8 10Z"/>'},
+ Kambarang:{cue:'Wildflowers and longer dry spells',color:'#f2d28e',shape:'<path d="M12 8c-3-6 4-6 2 0 5-4 8 2 2 3 6 2 2 7-2 3 1 6-5 6-4 0-4 4-8-1-2-3-6-1-3-7 2-3Z"/><circle cx="12" cy="11" r="1.5"/>'}
+});
+function seasonNotes79(){
+ return '<details class="season-notes79"><summary>Season symbols</summary><ul>'+Object.entries(SEASON_CUES79).map(([name,entry])=>'<li><strong>'+name+'</strong>: '+entry.cue+'</li>').join('')+'</ul><p>These are game icons inspired by signs of the seasons. The game counts 15 days per season; in Noongar Country, the seasons follow changes in nature, not fixed dates. <a href="https://www.bom.gov.au/resources/indigenous-weather-knowledge/indigenous-seasonal-calendars/nyoongar-calendar" target="_blank" rel="noopener noreferrer">Read the Nyoongar calendar</a>.</p></details>';
+}
 function updateGameCalendar(){
  const el=document.getElementById('game-calendar');if(!el)return;
  const g=gameCalendar(),pad=n=>String(n).padStart(2,'0');
- el.textContent=g.season+' '+g.seasonDay+'/15 · Year '+g.year+' · '+pad(g.hour)+':'+pad(g.minute)+' · '+seasonalWeather(g);
+ const season=SEASON_CUES79[g.season],time=pad(g.hour)+':'+pad(g.minute),weather=seasonalWeather(g);
+ const shortCue=g.season==='Kambarang'?'Wildflower season':season.cue;
+ const markup='<svg role="img" aria-label="'+season.cue+'" viewBox="0 0 24 24" style="color:'+season.color+'" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">'+season.shape+'</svg><span class="calendar-details79"><strong>'+g.season+'</strong> · Day '+g.seasonDay+'/15 · Year '+g.year+'<br><small>'+shortCue+'</small></span><span class="calendar-time79"><time>'+time+'</time><small>'+weather+'</small></span>';
+ if(el.innerHTML!==markup)el.innerHTML=markup;
 }
 
 const awayPosition77={airport:{x:.5,y:.65},mining:{x:.5,y:.65},dwellingup:{x:.5,y:.65},northcliffe:{x:.5,y:.65}};
