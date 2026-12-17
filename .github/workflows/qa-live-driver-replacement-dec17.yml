@@ -1,7 +1,7 @@
 name: QA mid-drive replacement over public signalling
 on:
   push:
-    branches: [qa/live-driver-replacement-dec17]
+    branches: [qa/live-driver-replacement-fixture-dec17]
 permissions:
   contents: read
 jobs:

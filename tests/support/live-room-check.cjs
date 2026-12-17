@@ -47,6 +47,7 @@ const browserLabel = webKitHost && webKitGuest ? 'two WebKit profiles'
 
 test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : replaceHostMidDrive ? 'live PeerJS smoke: replace host tab mid-drive and retain both arrivals' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay ' + relayTransport : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
+  const fixtureUrl = origin + '/index.html?play=1';
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const webKitBrowser = (webKitHost || webKitGuest) ? await webkit.launch() : null;
@@ -151,11 +152,14 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
           })();
         ` });
       });
+      stage = role + ' synthetic save opens';
       const page = await context.newPage();
       pages.push(page);
       page.setDefaultTimeout(20000);
-      await page.goto(origin + '/index.html');
+      const response = await page.goto(fixtureUrl);
+      assert.ok(response?.ok(), 'QA fixture HTTP response failed');
       await page.locator('#view').waitFor();
+      assert.ok(await page.evaluate(key => !!localStorage.getItem(key), saveKey), 'QA fixture save missing');
     }
     let [host, guest] = pages;
     const multiplayer = async page => { await page.locator('#menu').tap(); await page.locator('#menu-start79').tap(); await page.locator('#start-together79').tap(); };
@@ -299,7 +303,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       host = await context.newPage();
       pages[0] = host;
       host.setDefaultTimeout(20000);
-      await host.goto(origin + '/index.html');
+      await host.goto(fixtureUrl);
       await host.getByRole('button', { name: 'Resume room', exact: true }).tap();
       await paired();
       stage = 'verify driving progress was restored before touching the throttle';
