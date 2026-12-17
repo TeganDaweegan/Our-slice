@@ -1074,10 +1074,12 @@ test('Kieran keeps his own avatar after driving to Fiddlepeen Glen and reopening
     const text=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
       if(this.fillStyle==='#3d6665'&&x===-9&&y===-35&&w===18&&h===24)window.qaAwayKieran=true;
+      if(this.fillStyle==='#8baa9a'&&y>400&&w>60&&h>10)window.qaCabDashboard=true;
       return rect.call(this,x,y,w,h);
     };
     CanvasRenderingContext2D.prototype.fillText=function(label,...args){
       if(typeof label==='string'&&label.startsWith('Playing as '))window.qaLocalIdentity=label;
+      if(typeof label==='string'&&label.includes('Bridge crossing'))window.qaCabBridge=true;
       return text.call(this,label,...args);
     };
   });
@@ -1095,6 +1097,7 @@ test('Kieran keeps his own avatar after driving to Fiddlepeen Glen and reopening
   try{await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='northcliffe',key,{timeout:24000});}
   finally{await drive();}
   await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
+  assert.deepEqual(await page.evaluate(()=>[window.qaCabDashboard,window.qaCabBridge]),[true,true]);
   await page.reload();
   await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
   assert.equal((await read(page,key)).scene,'northcliffe');

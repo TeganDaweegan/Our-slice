@@ -1908,29 +1908,68 @@ line([[x+137,y+20],[x+137,y+90]],'#71543c',3);
 function shrub(x,y,s=1){ellipse(x,y,13*s,9*s,'#55784e');ellipse(x-6*s,y-4*s,7*s,6*s,'#78935f');ellipse(x+6*s,y+3*s,7*s,6*s,'#456f4e')}
 function fallenLog(x,y){line([[x-25,y+5],[x+27,y-4]],'#705b43',9);line([[x-24,y+4],[x+26,y-5]],'#9c805a',3)}
 function grass(x,y){line([[x-4,y+5],[x,y-5],[x+4,y+4]],'#738d58',2)}
+let cafeBackdrop79=null;
+function drawCafeBackdrop79(){
+ if(!cafeBackdrop79){
+  cafeBackdrop79=document.createElement('canvas');cafeBackdrop79.width=640;cafeBackdrop79.height=450;
+  const g=cafeBackdrop79.getContext('2d');
+  const rect=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+  const shape=(color,pts)=>{g.fillStyle=color;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()};
+  const text=(str,x,y,size,ink='#f9efd8',align='left')=>{g.fillStyle=ink;g.font='bold '+size+'px system-ui';g.textAlign=align;g.fillText(str,x,y);g.textAlign='left'};
+  const wall=g.createLinearGradient(0,0,0,230);wall.addColorStop(0,'#f4e5c8');wall.addColorStop(1,'#c9a982');
+  rect(wall,0,0,640,450);
+  rect('#e0c49e',0,0,640,6);rect('#637469',0,159,640,74);rect('#424e46',0,157,640,4);rect('#809083',0,164,640,3);
+  for(let x=8;x<640;x+=35){rect('#53695d',x,169,2,51);rect('#6e8476',x+2,169,1,51)}
+  rect('#735541',0,222,640,12);
+  const boards=['#a57857','#ac805e','#b38a65','#a77b58'];
+  for(let y=234,i=0;y<450;y+=24,i++){rect(boards[i%4],0,y,640,24);rect('#78543f',0,y,640,2);rect('#c29b74',0,y+2,640,2);for(let x=(i%2)*66;x<640;x+=132)rect('#8c6248',x,y,2,24)}
+  // Bay and timber jetty through the café’s front window.
+  rect('#72604b',30,35,264,130);rect('#e5d5ad',33,31,258,130);rect('#61756a',40,38,244,111);
+  rect('#b1d5d0',46,43,232,99);rect('#69a5a5',46,83,232,54);
+  shape('#899883',[[46,79],[73,67],[113,73],[141,80],[181,78],[207,84],[46,84]]);
+  shape('#e2cda4',[[46,130],[100,132],[164,125],[204,122],[240,115],[278,108],[278,142],[46,142]]);
+  for(let i=0;i<17;i++){const x=52+(i*71)%208,y=86+(i*13)%34;rect(i%2?'#89b9b3':'#9ac5bf',x,y,9+(i%5)*3,2)}
+  shape('#705b48',[[81,116],[145,93],[168,93],[105,119]]);
+  shape('#c5a278',[[82,113],[146,91],[167,91],[105,116]]);
+  for(let i=0;i<5;i++)rect('#6d6251',90+i*14,115-i*5,3,8);
+  rect('#efe4c6',121,42,4,101);rect('#efe4c6',205,42,4,101);rect('#ede0bd',42,145,241,8);
+  rect('#a58b64',32,152,260,8);rect('#efe4c5',30,151,264,4);
+  rect('#3d5c50',63,9,198,25);rect('#739287',63,9,198,2);text('GOOSE CAFÉ',162,27,16,'#faefd1','center');
+  // A quiet coffee bar, menu board and mugs, kept above the walking floor.
+  rect('#634a38',370,47,226,87);rect('#3a5046',375,51,216,76);rect('#556b5d',375,51,216,2);
+  text('COFFEE  ·  TEA  ·  CAKE',483,76,15,'#f5e9ca','center');
+  for(let i=0;i<3;i++){rect('#91a391',405,87+i*9,54+i*9,2);rect('#b4bd9f',534,87+i*9,22,2)}
+  rect('#594336',352,181,266,42);rect('#7f5d45',355,187,260,30);
+  for(let x=369;x<614;x+=23)rect('#634a3b',x,190,2,26);
+  rect('#533d31',345,175,278,11);rect('#d1aa7f',345,173,278,6);
+  rect('#676f6c',508,146,68,26);rect('#aab5ad',511,144,62,5);rect('#bfc2ae',515,152,54,4);rect('#4c5751',520,156,43,13);rect('#e0d3b2',530,162,9,8);rect('#e0d3b2',544,162,9,8);
+  for(let i=0;i<4;i++){rect('#eddcc2',381+i*15,164-i%2*3,11,10);rect('#9b8870',381+i*15,171,11,2)}
+  const cup=(x,y,color)=>{rect('#684e3e',x-3,y+5,29,4);rect('#f0ddbb',x,y+3,24,5);rect(color,x+5,y-4,14,9);rect('#735343',x+7,y-4,10,3);rect(color,x+18,y-1,4,4)};
+  const chair=(x,y,color)=>{rect('#694938',x+8,y+8,7,30);rect('#694938',x+43,y+8,7,30);rect('#513a2e',x,y+3,58,9);rect(color,x+2,y,54,8);rect('#ceb08c',x+3,y,52,2)};
+  shape('#997454',[[314,258],[498,258],[530,303],[495,323],[319,323],[289,303]]);
+  rect('#634637',333,226,11,78);rect('#634637',480,226,11,78);rect('#4a352b',318,213,199,15);
+  shape('#bd9067',[[318,213],[336,195],[501,195],[518,213]]);
+  rect('#dfb389',327,209,181,4);rect('#754f3d',320,221,195,4);
+  cup(384,211,'#fbefd1');cup(437,210,'#b4c8b4');
+  rect('#b7a477',412,197,15,6);rect('#718b61',416,186,8,11);rect('#96a76c',417,184,4,4);
+  chair(305,281,'#9e6151');chair(493,281,'#5b8582');
+  // The floor marker matches the existing exit region, not a new hitbox.
+  rect('#765745',40,373,112,43);rect('#526c5b',43,375,106,39);rect('#7f9880',47,379,98,3);
+  text('EXIT',99,403,17,'#f7e8cc','center');
+  shape('#eee0c0',[[52,397],[63,389],[63,394],[73,394],[73,400],[63,400],[63,405]]);
+ }
+ ctx.drawImage(cafeBackdrop79,0,0);
+}
 function drawCafe(t){
-ctx.fillStyle='#8ac6c7';ctx.fillRect(0,0,640,450);
-ctx.fillStyle='#5babbc';ctx.fillRect(0,0,640,145);
-ctx.fillStyle='#e9d4a1';ctx.fillRect(0,145,640,80);
-ctx.fillStyle='#9e8260';ctx.fillRect(0,225,640,225);
-ctx.fillStyle='#b7a07b';for(let y=240;y<450;y+=36){ctx.fillRect(0,y,640,3)}
-ctx.fillStyle='#f4e6cb';ctx.fillRect(35,20,245,178);ctx.fillStyle='#668778';ctx.fillRect(35,20,245,14);
-ctx.fillStyle='#684d3a';ctx.fillRect(40,35,234,7);
-ctx.fillStyle='#caa37c';ctx.fillRect(58,62,190,120);
-ctx.fillStyle='#82b8b8';ctx.fillRect(71,72,165,89);
-ctx.fillStyle='#e7e4c7';ctx.font='bold 20px system-ui';ctx.fillText('GOOSE CAFÉ',76,57);
-ctx.fillStyle='#8c5d40';ctx.fillRect(315,215,210,16);ctx.fillRect(335,231,14,86);ctx.fillRect(490,231,14,86);
-ctx.fillStyle='#d2b189';ctx.fillRect(340,200,160,28);
-ctx.fillStyle='#eee8da';ctx.fillRect(389,204,18,14);ctx.fillRect(435,204,18,14);
-ctx.fillStyle='#7c4d41';ctx.fillRect(300,278,58,13);ctx.fillRect(310,291,9,55);ctx.fillRect(339,291,9,55);
-ctx.fillStyle='#58777c';ctx.fillRect(493,278,58,13);ctx.fillRect(500,291,9,55);ctx.fillRect(535,291,9,55);
+drawCafeBackdrop79();
 function person(x,y,shirt,hair,skin='#d6a47e'){ellipse(x,y-26,13,14,skin);ellipse(x,y-36,14,7,hair);ctx.fillStyle=shirt;ctx.fillRect(x-14,y-10,28,33);ctx.fillStyle='#383f3d';ctx.fillRect(x-10,y+23,8,17);ctx.fillRect(x+3,y+23,8,17)}
 if(!netConn||!netConn.open)drawOfflineCompanion79(companion.cafe.k.x,companion.cafe.k.y);drawLocalAvatar79(cafePos.x,cafePos.y,'#5c433a','#a75464');
 person(160,296,'#e9dbb8','#503d30');
 ctx.fillStyle='#466e60';ctx.fillRect(148,291,25,19);
 ctx.fillStyle='#f3e8ce';ctx.font='bold 15px system-ui';ctx.fillText('Maddie',128,340);
 if(showCompanion77())drawAggie(companion.cafe.a.x,companion.cafe.a.y);
-ctx.fillStyle='#fff6dc';ctx.font='bold 14px system-ui';ctx.fillText('Move with arrows · Talk to Maddie · Exit to beach',25,438);
+ctx.fillStyle='#384a3e';ctx.fillRect(181,414,409,25);
+ctx.fillStyle='#fff4de';ctx.font='bold 15px system-ui';ctx.fillText('Talk to Maddie  ·  Exit at the green mat',191,432);
 }
 function drawForeshore(t){
 const w=canvas.width,h=canvas.height;
@@ -2018,16 +2057,7 @@ function drawHiAceRoad77(x,y){
   ellipse(x+axle,y+52,3,3,'#c2c5bd');
  }
 }
-function drawRoadTrip(t){
-const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
-const throttle=panel.style.display==='none'&&!document.hidden?Math.sign(Number(!!keys.up)-Number(!!keys.down)):0;
-if(!roadTrip.passenger&&(roadTrip.id===null||(netConn&&netConn.open))){
- const steer=panel.style.display==='none'&&!document.hidden?Number(!!keys.right)-Number(!!keys.left):0;
- roadTrip.lane=steerRoad77(roadTrip.lane,steer,dt);
- roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
- if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared(travelSnapshot77(roadTrip));roadTrip.lastSync=t;}
-}
-const p=roadTrip.progress;let distance=p*roadTrip.route.reduce((n,l)=>n+l.length,0),leg=roadTrip.route[0];for(const l of roadTrip.route){leg=l;if(distance<=l.length)break;distance-=l.length;}const crossing=leg.bridge&&distance/leg.length>.35&&distance/leg.length<.65;
+function drawRoadSide77(w,h,p,crossing){
 ctx.fillStyle='#8fb6a6';ctx.fillRect(0,0,w,h);
 ctx.fillStyle=roadTrip.to==='bush'?'#718c63':'#b6c9a3';
 ctx.fillRect(0,0,w,h*.55);
@@ -2039,6 +2069,83 @@ const footprint=roadFootprint77(w,h,roadTrip.lane,crossing),x=w*.48,y=footprint.
 ctx.save();ctx.translate(x,y);ctx.scale(footprint.scale,footprint.scale);ctx.translate(-x,-y);
 drawHiAceRoad77(x,y);
 ctx.restore();
+}
+function windscreenProject77(w,h,lane,depth,lateral){
+ const near=1.6, far=48, horizon=h*.31, base=h*.96;
+ const scale=(near/depth-near/far)/(1-near/far);
+ return {x:w*.5+(lateral-lane*.31)*w*.39*scale,y:horizon+(base-horizon)*scale,scale};
+}
+function drawWindscreen77(w,h,progress,totalLength,lane,crossing){
+ const near=1.6,far=48,horizon=h*.31,base=h*.96;
+ const point=(depth,lateral)=>windscreenProject77(w,h,lane,depth,lateral);
+ const box=(color,x,y,width,height)=>{ctx.fillStyle=color;ctx.fillRect(x,y,width,height)};
+ const shape=(color,points)=>{
+  ctx.fillStyle=color;ctx.beginPath();
+  points.forEach((p,i)=>{if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1]);});
+  ctx.closePath();ctx.fill();
+ };
+ const vertices=(a,b,left,right)=>[point(a,left),point(b,left),point(b,right),point(a,right)].map(p=>[p.x,p.y]);
+ box('#98c3be',0,0,w,horizon);
+ shape('#688879',[[0,horizon],[0,h*.28],[w*.15,h*.23],[w*.31,h*.28],[w*.45,h*.22],[w*.59,h*.27],[w*.75,h*.24],[w,h*.29],[w,horizon]]);
+ box(crossing?'#6298ad':'#849865',0,horizon,w,h-horizon);
+ shape(crossing?'#979184':'#c1aa79',vertices(far,near,-1.12,1.12));
+ shape(crossing?'#777a74':'#646a64',vertices(far,near,-1,1));
+ const travelled=progress*totalLength*12;
+ for(let i=0;i<2;i++){
+  const side=i?-1:1;
+  shape('#ede2b8',vertices(far,near,side*.95,side*.974));
+  if(crossing){
+   const a=point(far,side*1.11),b=point(near,side*1.11);
+   shape('#dbd0ad',[[a.x,a.y-1],[a.x,a.y+1],[b.x,b.y-24],[b.x,b.y-32]]);
+  }
+ }
+ // Oldest/farthest first; projection and spacing follow real route progress, never frame time.
+ for(let i=Math.ceil((travelled+far)/4);i>=Math.floor(travelled/4);i--){
+  const d=i*4-travelled;
+  const a=Math.max(d,near),b=Math.min(d+1.55,far);
+  if(b>a)shape('#e9d8ab',vertices(b,a,-.024,.024));
+ }
+ for(let i=Math.floor((travelled+far)/3.3);i>=Math.ceil((travelled+near)/3.3);i--){
+  const d=i*3.3-travelled;
+  for(const side of [-1,1]){
+   const p=point(d,side*(crossing?1.11:1.32+((i*19)%5)*.12));
+   const size=p.scale;
+   if(crossing){
+    box('#d2c4a8',p.x-2*size,p.y-31*size,4*size,31*size);
+   }else{
+    if(i%3===0){
+     box('#e4d6b4',p.x-2*size,p.y-25*size,4*size,25*size);
+     box('#ad6651',p.x-2*size,p.y-24*size,4*size,6*size);
+    }
+    tree(p.x+side*13*size,p.y,Math.max(.08,size*(.76+((i*7)%4)*.18)));
+   }
+  }
+ }
+ // The dash and wheel stay in the cab; only the outside scene moves.
+ shape('#444e50',[[0,0],[w*.033,0],[w*.076,base],[0,h]]);
+ shape('#444e50',[[w,0],[w*.967,0],[w*.924,base],[w,h]]);
+ shape('#394447',[[0,h*.84],[w*.14,h*.88],[w*.86,h*.88],[w,h*.84],[w,h],[0,h]]);
+ box('#a6aaa0',w*.12,h*.877,w*.76,h*.011);
+ const x=w*.5,y=h*.965,r=Math.min(w,h)*.103;
+ ellipse(x,y,r,r*.92,'#222f33');
+ ellipse(x,y,r*.77,r*.69,'#465053');
+ const tilt=lane*r*.31;
+ shape('#263337',[[x-r*.7,y-r*.04-tilt],[x+r*.7,y-r*.04+tilt],[x+r*.55,y+r*.15+tilt],[x-r*.55,y+r*.15-tilt]]);
+ ellipse(x,y,r*.27,r*.21,'#b3b5a8');
+ box('#8baa9a',w*.7,h*.925,w*.105,h*.032);
+}
+function drawRoadTrip(t){
+const w=canvas.width,h=canvas.height,dt=Math.max(0,Math.min(80,t-roadTrip.lastFrame));roadTrip.lastFrame=t;
+const throttle=panel.style.display==='none'&&!document.hidden?Math.sign(Number(!!keys.up)-Number(!!keys.down)):0;
+if(!roadTrip.passenger&&(roadTrip.id===null||(netConn&&netConn.open))){
+ const steer=panel.style.display==='none'&&!document.hidden?Number(!!keys.right)-Number(!!keys.left):0;
+ roadTrip.lane=steerRoad77(roadTrip.lane,steer,dt);
+ roadTrip.progress=Math.max(0,Math.min(1,roadTrip.progress+throttle*dt/roadTrip.duration));
+ if(roadTrip.id!==null&&(t-roadTrip.lastSync>=100||roadTrip.progress===1)&&netConn&&netConn.open){sendShared(travelSnapshot77(roadTrip));roadTrip.lastSync=t;}
+}
+const p=roadTrip.progress;let distance=p*roadTrip.route.reduce((n,l)=>n+l.length,0),leg=roadTrip.route[0];for(const l of roadTrip.route){leg=l;if(distance<=l.length)break;distance-=l.length;}const crossing=leg.bridge&&distance/leg.length>.35&&distance/leg.length<.65;
+if(roadTrip.passenger)drawRoadSide77(w,h,p,crossing);
+else drawWindscreen77(w,h,p,roadTrip.route.reduce((n,l)=>n+l.length,0),roadTrip.lane,crossing);
 // Keep the driving cues readable over pale scenery and bridge approaches.
 ctx.fillStyle='#253b37';ctx.fillRect(7,7,w-14,97);
 ctx.fillStyle='#f8edcf';ctx.font='bold 19px system-ui';ctx.fillText('Road trip to '+destinationName77(roadTrip.to),15,30);
