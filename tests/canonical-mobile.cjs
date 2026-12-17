@@ -36,7 +36,7 @@ after(async () => {
   try { await Promise.all([browser?.close(),freezeGuestBrowser?.close()]); } finally { signalling?.kill(); }
 });
 
-async function pageFor(t, device, data = {}, engine = browser) {
+async function pageFor(t, device, data = {}, engine = browser, title = false) {
   const context = await engine.newContext(devices[device]);
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
@@ -104,9 +104,9 @@ async function pageFor(t, device, data = {}, engine = browser) {
     if (sessionStorage.getItem('fixture')) return;
     for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, JSON.stringify(value));
     sessionStorage.setItem('fixture', '1');
-  }, { [cafe]: { scene: 'bush' }, [bush]: { player }, ...data });
-  assert.equal((await page.goto(origin + '/index.html')).status(), 200);
-  await page.locator('#view').waitFor();
+  }, title ? data : { [cafe]: { scene: 'bush' }, [bush]: { player }, ...data });
+  assert.equal((await page.goto(origin + '/index.html' + (title ? '' : '?play=1'))).status(), 200);
+  await page.locator(title ? '#start-new79' : '#view').waitFor();
   return page;
 }
 
@@ -845,6 +845,44 @@ test('both maps fit a narrow phone without overlapping or clipping their buttons
   await town.setViewportSize({ width: 320, height: 568 });
   await tap(town, '#travel');
   await assertMapFits(town);
+});
+
+
+test('the plain link starts on a title screen without creating a save', { timeout: 25000 }, async t => {
+  const page = await pageFor(t, 'Pixel 7', {}, browser, true);
+  await page.getByRole('heading', { name: 'Start Menu', exact: true }).waitFor();
+  for (const id of ['view','menu','quick-pockets79','close']) assert.equal(await page.locator('#'+id).isVisible(),false,id);
+  await tap(page,'#start-saved79');
+  await page.getByText('No saved games on this device yet.',{exact:true}).waitFor();
+  await tap(page,'#start-back79');await tap(page,'#start-settings79');
+  await page.locator('#name-guest79').fill('Captain Kieran');
+  await page.getByRole('button',{name:'Save character names'}).tap();
+  await tap(page,'#settings-back');
+  await page.reload();
+  await page.getByRole('heading', { name: 'Start Menu', exact: true }).waitFor();
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).sort()), ['our-slice-character-names79']);
+  await tap(page,'#start-new79');
+  await page.getByRole('radio',{name:'Captain Kieran'}).check();
+  await page.locator('#new-world-name79').fill('First phone game');
+  await Promise.all([page.waitForURL(/world=[a-f0-9]{32}/),page.getByRole('button',{name:'Start Game',exact:true}).tap()]);
+  await page.locator('#view').waitFor();
+  const id=new URL(page.url()).searchParams.get('world');
+  assert.equal((await read(page,'slice-world79:'+id+':'+cafe)).scene,'cafe');
+  assert.equal(await read(page,cafe),null);
+});
+
+test('the plain link waits before opening an existing game', { timeout: 20000 }, async t => {
+  const existing = { scene: 'foreshore', worldClockMs77: 1234 };
+  const page = await pageFor(t, 'Pixel 7', { [cafe]: existing }, browser, true);
+  await page.getByRole('heading', { name: 'Start Menu', exact:true }).waitFor();
+  assert.equal(await page.locator('#view').isVisible(),false);
+  await page.reload();
+  await page.getByRole('heading', { name: 'Start Menu', exact:true }).waitFor();
+  assert.deepEqual(await read(page,cafe),existing);
+  await tap(page,'#start-saved79');
+  await Promise.all([page.waitForURL(/play=1/),tap(page,'[data-open-world79=""]')]);
+  await page.locator('#view').waitFor();
+  assert.equal((await read(page,cafe)).scene,'foreshore');
 });
 
 

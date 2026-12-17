@@ -44,7 +44,13 @@
 #panel .pause-tabs79 button[aria-current="page"]{background:#805744}
 .pocket-row79{display:flex;align-items:center;gap:6px}
 #panel .pocket-row79 button{min-height:44px;margin:0}
-</style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><ul id="quick-pockets79" aria-label="Pockets" class="quick-pockets79"></ul><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
+
+body.entry79 #stage,body.entry79 #msg,body.entry79 #hud,body.entry79 #quick-pockets79,
+body.entry79 #controls,body.entry79 .netstatus{display:none!important}
+body.entry79 #panel{position:relative;inset:auto;width:min(94%,520px);margin:clamp(24px,10vh,84px) auto 20px;box-shadow:none}
+body.entry79 #panel .close{display:none}
+#panel [data-world-feedback79]{min-height:1em}
+</style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body class="entry79"><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><ul id="quick-pockets79" aria-label="Pockets" class="quick-pockets79"></ul><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';
 const GAME_LIBRARY79='our-slice-game-library79', CHARACTER_NAMES79='our-slice-character-names79', ORIGINAL_LAST_SAVE79='our-slice-original-last-save79';
 function gameLibrary79(){
@@ -63,15 +69,18 @@ function scopedStorage79(area,prefix){
 }
 const localStorage=worldPrefix79?scopedStorage79('localStorage',worldPrefix79):scopedStorage79('localStorage','');
 const sessionStorage=scopedStorage79('sessionStorage',worldPrefix79);
-let freshStart79=false;
-try{freshStart79=!worldEntry79&&!window.localStorage.getItem('our-slice-cafe-v1')}catch{}
+function originalGameExists79(){
+ try{return ['our-slice-cafe-v1','our-slice-bush-v2','our-slice-save-slots-v1'].some(k=>window.localStorage.getItem(k)!==null)}catch{return false}
+}
+const gameEntered79=!!worldEntry79||(!worldRequest79&&new URLSearchParams(location.search).get('play')==='1'&&originalGameExists79());
+if(gameEntered79)document.body.classList.remove('entry79');
 let characterNames79={host:'Tegan',guest:'Kieran'};
 try{const saved=JSON.parse(window.localStorage.getItem(CHARACTER_NAMES79)||'null');for(const role of ['host','guest'])if(typeof saved?.[role]==='string'&&saved[role].trim())characterNames79[role]=saved[role].trim().slice(0,24)}catch{}
 function visualRole79(){return netRole||worldEntry79?.role||'host'}
 function openWorld79(id){
  if(netRole){say('Disconnect multiplayer before opening a different game.');return}
  const next=new URL(location.href);
- if(id)next.searchParams.set('world',id);else next.searchParams.delete('world');
+ if(id){next.searchParams.set('world',id);next.searchParams.delete('play')}else{next.searchParams.delete('world');next.searchParams.set('play','1')}
  location.assign(next.href);
 }
 let lastGameStamp79=0;
@@ -82,7 +91,7 @@ function markSaved79(force=false){
   if(worldEntry79){
    const all=gameLibrary79(),v=all.find(a=>a.id===worldEntry79.id);
    if(v){v.date=now;window.localStorage.setItem(GAME_LIBRARY79,JSON.stringify(all))}
-  }else if(!freshStart79)window.localStorage.setItem(ORIGINAL_LAST_SAVE79,now);
+  }else if(gameEntered79)window.localStorage.setItem(ORIGINAL_LAST_SAVE79,now);
   lastGameStamp79=Date.now();
  }catch{}
 }
@@ -106,7 +115,7 @@ let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend
 let companionAwayRoom77='',companionFlightSent77=null;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
 const netButton=document.createElement('button');netButton.textContent='Multiplayer';netButton.style.fontSize='15px';netButton.style.padding='9px';
 // Co-op is entered from the Start Menu, not the play screen.
-const netStatus=document.createElement('div');netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
+const netStatus=document.createElement('div');netStatus.className='netstatus';netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
 function netSay(t){netStatus.textContent='Multiplayer: '+t;const feedback=document.getElementById('room-feedback');if(feedback)feedback.textContent=t}
 function netConnectedStatus(){netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel')}
 function netCheckPartner(){
@@ -686,6 +695,7 @@ function restoreSave(data){
   restoringChapter=false;
   throw Error(rollbackFailed?'Restore failed; recovery snapshot retained.':'Restore failed; previous progress retained.');
  }
+ if(!gameEntered79){openWorld79('');return}
  location.reload();
 }
 function recoveryCandidates78(entries){
@@ -796,16 +806,13 @@ function backupPanel(){
 }
 document.getElementById('backup').onclick=backupPanel;
 function startMenu79(){
- open('Start Menu',`<p class="story-lead">Our Slice</p><div class="menu-tiles"><button id="start-new79">New Game</button><button id="start-saved79">Saved Games</button><button id="start-settings79">Settings</button></div><div class="menu-section"><button id="start-solo79">Play solo</button><button id="start-together79">Play together</button></div>`);
+ open('Start Menu',`<p class="story-lead">Our Slice</p><div class="menu-tiles"><button id="start-new79">New Game</button><button id="start-saved79">Saved Games</button><button id="start-settings79">Settings</button></div>${gameEntered79?'<div class="menu-section"><button id="start-together79">Play together</button></div>':''}`);
  panel.classList.add('game-menu');
  document.getElementById('start-new79').onclick=newGame79;
  document.getElementById('start-saved79').onclick=savedGames79;
  document.getElementById('start-settings79').onclick=()=>settingsMenu(startMenu79);
- document.getElementById('start-solo79').onclick=()=>{
-  if(netRole){say('Use Play together to disconnect before playing solo.');return}
-  freshStart79=false;panel.style.display='none';
- };
- document.getElementById('start-together79').onclick=netDialog;
+ const together=document.getElementById('start-together79');
+ if(together)together.onclick=netDialog;
 }
 function newGame79(){
  open('New Game',`<form id="new-game79"><fieldset><legend>Choose Character</legend><label><input type="radio" name="player" value="guest" required> ${escapeHtml(characterNames79.guest)}</label><label><input type="radio" name="player" value="host" required> ${escapeHtml(characterNames79.host)}</label></fieldset><label for="new-world-name79">Game name</label><input id="new-world-name79" maxlength="60" placeholder="Our Slice"><p class="story-note">This starts a separate game. Existing games stay in Saved Games.</p><button type="submit">Start Game</button><button type="button" id="start-back79">Back</button><p id="new-feedback79" role="status"></p></form>`);
@@ -833,21 +840,21 @@ function savedGames79(){
  const format=v=>{const d=new Date(v||'');return Number.isFinite(d.getTime())?d.toLocaleString():v||'Save time not recorded'};
  let originalDate='';
  try{originalDate=window.localStorage.getItem(ORIGINAL_LAST_SAVE79)||''}catch{}
- const worlds=[{id:'',name:'Original game',date:originalDate},...gameLibrary79()];
- const cards=worlds.map(a=>`<div class="story-save"><div class="story-copy"><strong>${escapeHtml(a.name)}</strong><small>Last saved: ${escapeHtml(format(a.date))}</small><button data-open-world79="${a.id}">${(worldEntry79?.id||'')===a.id?'Continue this game':'Open game'}</button></div></div>`).join('');
+ const worlds=[...(originalGameExists79()?[{id:'',name:'Original game',date:originalDate}]:[]),...gameLibrary79()];
+ const cards=worlds.map(a=>`<div class="story-save"><div class="story-copy"><strong>${escapeHtml(a.name)}</strong><small>Last saved: ${escapeHtml(format(a.date))}</small><button data-open-world79="${a.id}">${gameEntered79&&(worldEntry79?.id||'')===a.id?'Continue this game':'Open game'}</button></div></div>`).join('');
  const chapters=getSlots().map((a,i)=>`<div class="story-save"><div class="story-copy"><strong>${escapeHtml(a.name||'Our Adventure')}</strong><small>Last saved: ${escapeHtml(format(a.date))}</small><button data-start-chapter79="${i}">Continue chapter</button></div></div>`).join('');
- open('Saved Games',cards+(chapters?'<h4>Saved chapters in this game</h4>'+chapters:'')+'<button id="start-back79">Back</button>');
+ open('Saved Games',(cards||'<p>No saved games on this device yet.</p>')+(chapters?'<h4>Saved chapters in this game</h4>'+chapters:'')+'<p data-world-feedback79 role="status"></p><button id="start-back79">Back</button>');
  panel.classList.add('storybook');
  document.getElementById('start-back79').onclick=startMenu79;
  panel.querySelectorAll('[data-open-world79]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.openWorld79;
-  if(id===(worldEntry79?.id||'')){freshStart79=false;panel.style.display='none';return}
+  if(gameEntered79&&id===(worldEntry79?.id||'')){panel.style.display='none';return}
   if(!id||gameLibrary79().some(a=>a.id===id))openWorld79(id);
  });
  panel.querySelectorAll('[data-start-chapter79]').forEach(b=>b.onclick=()=>{
   const slot=getSlots()[+b.dataset.startChapter79];
   if(slot&&confirm('Open "'+slot.name+'"? Current progress will be kept in the recovery snapshot.'))
-   try{restoreSave(slot.data)}catch(e){say('Could not open this chapter: '+e.message)}
+   try{restoreSave(slot.data)}catch(e){panel.querySelector('[data-world-feedback79]').textContent='Could not open this chapter: '+e.message}
  });
 }
 let pocketOrder79=[];
@@ -1630,7 +1637,7 @@ function drawDecorations(){
  }
 }
 document.getElementById('build').onclick=()=>{buildMode=null;buildMenu()};
-function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAwayCamp77(scene)){document.getElementById('inventory').textContent=destinationName77(scene)+' · Campsite';document.getElementById('found').textContent=scene==='dwellingup'&&flyGame77.active?flyScoreText77():'Road trip · Aggie';return}if(shops[scene]){document.getElementById('inventory').textContent=shops[scene].title;document.getElementById('found').textContent='Explore · Talk · Exit';return}if(scene==='foreshore'){document.getElementById('inventory').textContent='Cuntown · Jetty 1,841 m';document.getElementById('found').textContent=`Fish: ${Object.values(fishCaught).reduce((a,b)=>a+b,0)} · Train rides: ${trainRides}`;return}if(scene==='cafe'){document.getElementById('inventory').textContent='Goose Café · First date';document.getElementById('found').textContent=`Maddie games: ${cafeGames}`;return}document.getElementById('inventory').textContent='Backpack: '+(Object.entries(inventory).filter(([k,v])=>v>0).map(([k,v])=>`${k} ×${v}`).join(', ')||'empty');document.getElementById('found').textContent=`Discoveries: ${discovered.size} / 6`}function open(title,body){cancelTouchMovement();panel.classList.remove('storybook');panel.style.display='block';panel.innerHTML=`<button class="close" id="close">Close</button><h3>${title}</h3>${body}`;document.getElementById('close').onclick=()=>panel.style.display='none'}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function explore(){if(isAwayCamp77(scene)){if(scene==='airport'&&parkingRace77&&!parked77){parkingInteract77();return}if(scene==='northcliffe'&&northActive77)northInteract77();else if(scene==='dwellingup'&&flyGame77.active)interactFlies77();else openAwayCamp77();return}if(toggleNearbyGate()||tendNearbyCrop78())return;if(shops[scene]){shopInteract();return}if(scene==='bush'&&Math.hypot(player.x-660,player.y-590)<105&&!finds.some((f,i)=>!taken.has(i)&&dist(f,player)<80)){hiAce77();return}if(scene==='bush'&&player.x<125){showRoadExit();return}if(scene==='cafe'){if(cafePos.x<250&&cafePos.y>370){exitCafe();return}if(Math.hypot(cafePos.x-160,cafePos.y-296)<110){talkMaddie();return}say('Walk over to Maddie near the counter, or head to the exit at the bottom left.');return}if(scene==='foreshore'){foreshoreInteract();return}const nearbyFinds=finds.map((o,i)=>({...o,kind:'find',i})).filter(o=>!taken.has(o.i)&&dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const nearbySpots=spots.map((o,i)=>({...o,kind:'spot',i})).filter(o=>dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const o=nearbyFinds[0]||nearbySpots[0];if(!o||dist(o,player)>95){say('Walk closer to a landmark or something on the ground.');return}if(o.kind==='spot'){discovered.add(o.i);say(o.desc)}else{taken.add(o.i);const n=Math.min(o.qty,pocketSpace77(o.item));if(n){inventory[o.item]=(inventory[o.item]||0)+n;say('Collected '+o.item+' ×'+n)}else{taken.delete(o.i);say('Pockets full. Unload at the HiAce.')}}hud();save()}function journal(){
+function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAwayCamp77(scene)){document.getElementById('inventory').textContent=destinationName77(scene)+' · Campsite';document.getElementById('found').textContent=scene==='dwellingup'&&flyGame77.active?flyScoreText77():'Road trip · Aggie';return}if(shops[scene]){document.getElementById('inventory').textContent=shops[scene].title;document.getElementById('found').textContent='Explore · Talk · Exit';return}if(scene==='foreshore'){document.getElementById('inventory').textContent='Cuntown · Jetty 1,841 m';document.getElementById('found').textContent=`Fish: ${Object.values(fishCaught).reduce((a,b)=>a+b,0)} · Train rides: ${trainRides}`;return}if(scene==='cafe'){document.getElementById('inventory').textContent='Goose Café · First date';document.getElementById('found').textContent=`Maddie games: ${cafeGames}`;return}document.getElementById('inventory').textContent='Backpack: '+(Object.entries(inventory).filter(([k,v])=>v>0).map(([k,v])=>`${k} ×${v}`).join(', ')||'empty');document.getElementById('found').textContent=`Discoveries: ${discovered.size} / 6`}function open(title,body){cancelTouchMovement();panel.classList.remove('storybook','game-menu');panel.style.display='block';panel.innerHTML=`<button class="close" id="close">Close</button><h3>${title}</h3>${body}`;document.getElementById('close').onclick=()=>panel.style.display='none'}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function explore(){if(isAwayCamp77(scene)){if(scene==='airport'&&parkingRace77&&!parked77){parkingInteract77();return}if(scene==='northcliffe'&&northActive77)northInteract77();else if(scene==='dwellingup'&&flyGame77.active)interactFlies77();else openAwayCamp77();return}if(toggleNearbyGate()||tendNearbyCrop78())return;if(shops[scene]){shopInteract();return}if(scene==='bush'&&Math.hypot(player.x-660,player.y-590)<105&&!finds.some((f,i)=>!taken.has(i)&&dist(f,player)<80)){hiAce77();return}if(scene==='bush'&&player.x<125){showRoadExit();return}if(scene==='cafe'){if(cafePos.x<250&&cafePos.y>370){exitCafe();return}if(Math.hypot(cafePos.x-160,cafePos.y-296)<110){talkMaddie();return}say('Walk over to Maddie near the counter, or head to the exit at the bottom left.');return}if(scene==='foreshore'){foreshoreInteract();return}const nearbyFinds=finds.map((o,i)=>({...o,kind:'find',i})).filter(o=>!taken.has(o.i)&&dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const nearbySpots=spots.map((o,i)=>({...o,kind:'spot',i})).filter(o=>dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const o=nearbyFinds[0]||nearbySpots[0];if(!o||dist(o,player)>95){say('Walk closer to a landmark or something on the ground.');return}if(o.kind==='spot'){discovered.add(o.i);say(o.desc)}else{taken.add(o.i);const n=Math.min(o.qty,pocketSpace77(o.item));if(n){inventory[o.item]=(inventory[o.item]||0)+n;say('Collected '+o.item+' ×'+n)}else{taken.delete(o.i);say('Pockets full. Unload at the HiAce.')}}hud();save()}function journal(){
  const bushRows=spots.map((o,i)=>`<p>${discovered.has(i)?'✓':'○'} ${discovered.has(i)?escapeHtml(o.n):'Undiscovered location'}${discovered.has(i)?` <button data-journal-visit="${i}">Visit</button>`:''}</p>`).join('');
  const coastRows=[...foreshoreFound].map(escapeHtml).join(', ')||'none yet';
  const landmarkCount=spots.filter((o,i)=>discovered.has(i)).length;
@@ -1700,6 +1707,7 @@ function storage(){
  }
 }
 function setupCamp(){if(isAwayCamp77(scene)){openAwayCamp77();return}if(scene!=='bush'){say('To camp at home, take the HiAce to Our Slice on the world map (Menu, then Actions, then Map).');return}if(!nearVan()){say('Walk near your van to set up camp.');return}open('Choose a campsite preset','<p>One tap places the setup beside your van.</p><button data-camp="van">Campervan + awning</button><button data-camp="swag">Swag</button><button data-camp="tent">Tent</button><button data-camp="none">Pack up</button>'+(camp!=='none'?'<button id="sleep-world77">Sleep until morning</button>':''));panel.querySelector('#sleep-world77')?.addEventListener('click',sleepWorldClock77);panel.querySelectorAll('[data-camp]').forEach(b=>b.onclick=()=>{camp=b.dataset.camp;panel.style.display='none';say(camp==='none'?'Campsite packed away.':`Set up ${camp} campsite.`);save()})}document.getElementById('journal').onclick=journal;document.getElementById('explore').onclick=explore;document.getElementById('storage').onclick=storage;document.getElementById('camp').onclick=setupCamp;for(const b of document.querySelectorAll('[data-key]')){const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true;b.classList.add('pressed')});const release=e=>{e.preventDefault();keys[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',()=>{keys[k]=false;b.classList.remove('pressed')})}document.getElementById('controls').addEventListener('contextmenu',e=>e.preventDefault());document.getElementById('controls').addEventListener('selectstart',e=>e.preventDefault());window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;cancelTouchMovement();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}});document.addEventListener('keydown',e=>{
+ if(!gameEntered79)return;
  const target=e.target;
  if(target instanceof HTMLElement&&(target.isContentEditable||target.matches('input, textarea, select')))return;
  const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'}[e.key];
@@ -2142,8 +2150,8 @@ function movementVector(dt){
  if(v>1){touchMove.velocity.x/=v;touchMove.velocity.y/=v}
  return touchMove.velocity;
 }
-document.addEventListener('visibilitychange',()=>{worldFrameAt77=null;if(document.hidden)saveWorldClock77();else netCheckPartner()});
-addEventListener('pagehide',()=>{leaveWorldClock77();saveWorldClock77()});
+document.addEventListener('visibilitychange',()=>{worldFrameAt77=null;if(!gameEntered79)return;if(document.hidden)saveWorldClock77();else netCheckPartner()});
+addEventListener('pagehide',()=>{if(gameEntered79){leaveWorldClock77();saveWorldClock77()}});
 function frame(t){tickWorldClock77(t);checkTownWalk77();if(sharedTrip&&Date.now()>sharedTrip.expires){sendShared({type:'travel-cancel',id:sharedTrip.id});if(readTravelRecord77()?.id===sharedTrip.id)writeTravelRecord77(null);sharedTrip=null;say('Road trip invitation expired. Send a new invitation.')}const dt=Math.min(40,t-last||16);last=t;gardenTick78(dt);updateNativeWildlife(dt);if(!roadTrip&&isAwayCamp77(scene)&&panel.style.display==='none')moveAway77(dt);if(!roadTrip&&shops[scene]&&panel.style.display==='none'){const move=movementVector(dt);shopPos.x=Math.max(42,Math.min(595,shopPos.x+move.x*dt*WALK_SPEED));shopPos.y=Math.max(100,Math.min(410,shopPos.y+move.y*dt*WALK_SPEED));if(shopPos.x<145&&shopPos.y>396)leaveShop()}
-if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){discoverCoast('Jetty end',foreshore.x>JETTY_END-110)}if(foreshore.x>700&&foreshore.x<800)discoverCoast('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);drawSeasonalWeather(t);drawDaylight();netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}hud();setScene(scene);if(freshStart79)startMenu79();setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);updateGameCalendar();setInterval(updateGameCalendar,1000);setInterval(netCheckPartner,1000);requestAnimationFrame(frame)})();
+if(!roadTrip&&scene==='cafe'&&panel.style.display==='none'){const move=movementVector(dt);cafePos.x=Math.max(35,Math.min(570,cafePos.x+move.x*dt*WALK_SPEED));cafePos.y=Math.max(225,Math.min(395,cafePos.y+move.y*dt*WALK_SPEED));if(cafePos.x<125&&cafePos.y>365){exitCafe()}}if(!roadTrip&&scene==='foreshore'&&panel.style.display==='none'){const move=movementVector(dt);if(vanDrive.active){vanDrive.x=Math.max(35,Math.min(660,vanDrive.x+move.x*dt*DRIVE_SPEED));vanDrive.y=Math.max(730,Math.min(835,vanDrive.y+move.y*dt*DRIVE_SPEED));foreshore.x=vanDrive.x;foreshore.y=vanDrive.y;if(vanDrive.x<65){vanDrive.active=false;sharedTravelOffer('bush')}}else{foreshore.x=Math.max(35,Math.min(COAST_W-45,foreshore.x+move.x*dt*WALK_SPEED));foreshore.y=Math.max(50,Math.min(COAST_H-50,foreshore.y+move.y*dt*WALK_SPEED));}if(foreshore.x>700&&foreshore.x<JETTY_END-110){foreshore.y=Math.max(430,Math.min(470,foreshore.y))}if(foreshore.x>JETTY_END-200&&foreshore.x<JETTY_END+50){discoverCoast('Jetty end',foreshore.x>JETTY_END-110)}if(foreshore.x>700&&foreshore.x<800)discoverCoast('Jetty entrance')}if(!roadTrip&&!shops[scene]&&panel.style.display==='none'&&!vanDrive.active)followCompanions(dt);if(!roadTrip&&scene==='bush'&&panel.style.display==='none'){const move=movementVector(dt);moveThroughRooms(player.x+move.x*dt*WALK_SPEED,player.y+move.y*dt*WALK_SPEED);if(dist(player,dog)>32){dog.x+=(player.x-dog.x)*Math.min(1,dt*.005);dog.y+=(player.y-dog.y)*Math.min(1,dt*.005)}}draw(t);drawSeasonalWeather(t);drawDaylight();netOverlay();drawIdentity();netSend();if(scene==='bush'&&!roadTrip){ctx.fillStyle='#e9e1c9';ctx.font='bold 13px system-ui';ctx.fillText('ROAD EXIT ←  (walk to west edge, then Explore)',12,25)}requestAnimationFrame(frame)}if(scene==='foreshore'){companion.foreshore.k={x:foreshore.x-75,y:foreshore.y+16};companion.foreshore.a={x:foreshore.x+42,y:foreshore.y+25}}if(!gameEntered79){startMenu79();return}hud();setScene(scene);setInterval(()=>{save();if(Date.now()-progressSentAt>8000)sendProgress()},3500);window.addEventListener('pagehide',()=>{save();cafeSave()});setInterval(cafeSave,5000);updateGameCalendar();setInterval(updateGameCalendar,1000);setInterval(netCheckPartner,1000);requestAnimationFrame(frame)})();
 </script></body></html>
