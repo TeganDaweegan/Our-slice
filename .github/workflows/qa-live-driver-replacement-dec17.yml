@@ -1,7 +1,7 @@
-name: QA mid-drive replacement over public signalling
+name: QA WebKit driver recovery with isolated relay
 on:
   push:
-    branches: [qa/live-webkit-driver-replacement-dec18]
+    branches: [qa/webkit-driver-loopback-dec18]
 permissions:
   contents: read
 jobs:
@@ -12,10 +12,14 @@ jobs:
     env:
       OUR_SLICE_LIVE_HOST_REPLACEMENT: '1'
       OUR_SLICE_LIVE_WEBKIT_HOST: '1'
+      OUR_SLICE_QA_LOCAL_RELAY: '1'
+      OUR_SLICE_QA_TURN_TCP: '1'
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save playwright@1.62.1
-      - name: Run one mixed-browser drive with real signalling
+      - run: npm install --no-save playwright@1.62.1 peer@1.0.2
+      - name: Install relay for the loopback fixture
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends coturn
+      - name: Run one mixed-browser drive on the isolated relay
         run: |
           node -e "const http=require('node:http'),fs=require('node:fs'); http.createServer((q,s)=>{const p=q.url.split('?')[0];if(!['/index.html','/vendor/peerjs-1.5.5.min.js'].includes(p)){s.writeHead(404).end();return;}s.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':'text/html');fs.createReadStream('.'+p).on('error',()=>s.destroy()).pipe(s);}).listen(8765,'127.0.0.1')" &
           server=$!
