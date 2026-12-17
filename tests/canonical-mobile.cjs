@@ -1307,7 +1307,7 @@ test('parked HiAce at Fiddlepeen starts a shared drive only after the other play
   await contains(guest,'#msg','Passenger');
   const drive=await holdDirection(host,'up');
   try {
-    await Promise.all([host,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='bush',cafe)));
+    await Promise.all([host,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='bush',cafe,{timeout:19000})));
   } finally {await drive();}
   for(const page of [host,guest]) {
     await page.reload();
