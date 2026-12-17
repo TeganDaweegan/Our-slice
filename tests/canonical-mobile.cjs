@@ -951,16 +951,39 @@ test('the in-game folder keeps all five tabs in one row at 320 px', { timeout: 2
 });
 
 
+test('ten round pocket slots curve along the bottom of a small phone', { timeout: 22000 }, async t => {
+  const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7,Stone:2,Metal:14,Gumnuts:1}}});
+  await page.setViewportSize({width:320,height:568});
+  const dock=page.getByRole('list',{name:'Pockets'});
+  assert.equal(await page.locator('#inventory').isVisible(),false,'do not duplicate the pocket bar with backpack text');
+  const geometry=await dock.evaluate(dock=>{
+    const frame=dock.getBoundingClientRect();
+    const slots=[...dock.querySelectorAll('li')].map(el=>el.getBoundingClientRect());
+    const x=slots.map(b=>b.x),y=slots.map(b=>b.y+b.height);
+    const within=slots.every(b=>b.x>=frame.x&&b.y>=frame.y&&b.right<=frame.right&&b.bottom<=frame.bottom&&Math.abs(b.width-b.height)<1);
+    return {within,curve:y[0]<y[1]&&y[1]<y[4]&&y[4]===y[5]&&y[5]>y[8]&&y[8]>y[9],count:slots.length,row:x.every((v,i)=>!i||v>x[i-1]),bottom:frame.bottom===innerHeight};
+  });
+  assert.deepEqual(geometry,{within:true,curve:true,count:10,row:true,bottom:true});
+  assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>[n.title,n.querySelector('.slot-count79').textContent])),[['Timber ×7','7'],['Stone ×2','2'],['Metal ×14','14'],['Gumnuts ×1','1']]);
+  await tap(page,'#menu');
+  await page.getByRole('button',{name:'Move Metal up'}).tap();
+  await tap(page,'#close');
+  assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title)),['Timber ×7','Metal ×14','Stone ×2','Gumnuts ×1']);
+  await page.reload();
+  assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title)),['Timber ×7','Metal ×14','Stone ×2','Gumnuts ×1']);
+});
+
+
 test('the play screen shows pockets while menus and co-op have their own places', { timeout: 25000 }, async t => {
   const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory:{Timber:7,Stone:2}}});
-  await page.getByRole('list',{name:'Pockets'}).getByText('Timber ×7').waitFor();
+  await page.getByRole('list',{name:'Pockets'}).locator('[title="Timber ×7"]').waitFor();
   for(const id of ['travel','backup','journal','camp','storage','build']) assert.equal(await page.locator('#'+id).isVisible(),false);
   assert.equal(await page.getByRole('button',{name:'Multiplayer',exact:true}).count(),0);
   await tap(page,'#menu');
   await page.getByRole('button',{name:'Move Stone up'}).tap();
-  assert.deepEqual(await page.locator('#quick-pockets79 li').allTextContents(),['Stone ×2','Timber ×7']);
+  assert.deepEqual(await page.locator('#quick-pockets79 .slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title)),['Stone ×2','Timber ×7']);
   await page.reload();
-  assert.deepEqual(await page.locator('#quick-pockets79 li').allTextContents(),['Stone ×2','Timber ×7']);
+  assert.deepEqual(await page.locator('#quick-pockets79 .slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title)),['Stone ×2','Timber ×7']);
   await openPause79(page,'Save');
   await tap(page,'#save-now79');await contains(page,'#save-now-status79','Saved on this device');
   assert.ok(await page.evaluate(()=>Number.isFinite(Date.parse(localStorage.getItem('our-slice-original-last-save79')))));

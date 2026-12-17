@@ -37,8 +37,16 @@
 #panel .world-map77 button[disabled]:not([aria-current]){opacity:.72}
 
 .actions #storage,.actions #camp,.actions #build,.actions #journal,.actions #backup,.actions #travel{display:none}
-.quick-pockets79{display:flex;gap:6px;overflow-x:auto;max-width:680px;margin:0 auto;padding:3px 12px 7px;list-style:none;white-space:nowrap}
-.quick-pockets79 li{flex:none;border:1px solid #a88f6a;border-radius:9px;background:#f1e4c4;color:#453b2b;padding:5px 8px;font:600 12px system-ui}
+#inventory:empty{display:none}
+body:not(.entry79){padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+.quick-pockets79{position:fixed;z-index:2;inset:auto 0 0;max-width:684px;margin:0 auto;height:calc(62px + env(safe-area-inset-bottom,0px));padding:0 9px calc(5px + env(safe-area-inset-bottom,0px));list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(25px,1fr);gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;background:linear-gradient(0deg,#192d24 66%,#192d2400 100%)}
+.quick-pockets79::-webkit-scrollbar{display:none}
+body:has(#panel[style*="display: block"]) .quick-pockets79{visibility:hidden}
+.quick-pockets79 li{position:relative;align-self:end;justify-self:center;display:grid;place-items:center;width:min(100%,43px);aspect-ratio:1;border:1px solid #bda579;border-radius:50%;margin-bottom:var(--slot-rise);background:#ecdbb6;color:#2c2119;box-shadow:0 2px 3px #15231c}
+.quick-pockets79 li.slot-empty79{background:#2b493b;border-color:#849880;box-shadow:inset 0 1px 3px #202d26}
+.quick-pockets79 svg{width:69%;height:69%;image-rendering:pixelated}
+.slot-count79{position:absolute;right:-1px;bottom:-1px;line-height:1;border:1px solid #997d53;border-radius:8px;background:#fff3d6;padding:2px 2px 1px;font:800 9px/1 system-ui}
+.pocket-sr79{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #panel.file-folder79{background:#fcf2d9;color:#453629;border:2px solid #a38356;border-radius:16px;padding:0;max-height:84dvh;scroll-padding-top:96px;overscroll-behavior:contain}
 .folder-cover79{position:sticky;top:0;z-index:1;background:#c5a677;padding:5px 6px 0}
 .folder-top79{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px 4px;color:#352518}
@@ -65,7 +73,7 @@ body.entry79 #controls,body.entry79 .netstatus{display:none!important}
 body.entry79 #panel{position:relative;inset:auto;width:min(94%,520px);margin:clamp(24px,10vh,84px) auto 20px;box-shadow:none}
 body.entry79 #panel .close{display:none}
 #panel [data-world-feedback79]{min-height:1em}
-</style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body class="entry79"><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory">Backpack: empty</span><span id="found">Discoveries: 0 / 6</span></div><ul id="quick-pockets79" aria-label="Pockets" class="quick-pockets79"></ul><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
+</style><script src="./vendor/peerjs-1.5.5.min.js" defer></script></head><body class="entry79"><header><strong>Our Slice</strong><span>Consolidated · 7.15</span></header><div id="stage"><canvas id="view" width="640" height="450"></canvas></div><div id="msg">Tap to walk, or hold and drag your finger to steer. Your first date starts at Goose Café.</div><div id="hud"><span id="game-calendar"></span><span id="inventory"></span><span id="found">Discoveries: 0 / 6</span></div><ul id="quick-pockets79" aria-label="Pockets" class="quick-pockets79"></ul><div id="controls"><div class="dpad" title="Optional directional controls"><button data-key="up">▲</button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="explore">Talk to Maddie</button><button id="storage">Van storage</button><button id="camp">Set up camp</button><button id="build">Build / Decorate</button><button id="journal">Field journal</button><button id="backup">Save</button><button id="menu">Menu</button><button id="travel">Travel</button></div></div><div id="panel"></div><script>
 (()=>{'use strict';
 const GAME_LIBRARY79='our-slice-game-library79', CHARACTER_NAMES79='our-slice-character-names79', ORIGINAL_LAST_SAVE79='our-slice-original-last-save79';
 function gameLibrary79(){
@@ -879,11 +887,38 @@ function orderedPockets79(){
  const order=pocketOrder79.filter(k=>keys.includes(k));
  return [...order,...keys.filter(k=>!order.includes(k))];
 }
+function pocketShape79(item){
+ const k=item.toLowerCase();
+ const shapes={
+  timber:'<path fill="#715037" d="M2 9 11 3 15 6 14 9 6 15 2 12Z"/><path fill="#d3a46e" d="m2 9 4 2 0 4-4-3Z"/><path stroke="#e5bd84" d="m6 9 7-5m-6 7 6-4"/>',
+  stone:'<path fill="#61736f" d="m1 12 3-7 7-2 4 5v5l-12 2Z"/><path fill="#a9b7a9" d="m4 5 7-2 4 5-8 2-4-2Z"/>',
+  metal:'<path fill="#3f5656" d="m1 11 3-6 8-2 3 5-2 6H3Z"/><path fill="#a8c5bf" d="m4 5 8-2 3 5-9 2Z"/><path fill="#eef7dc" d="M9 4h1v2h2v1h-2v2H9V7H7V6h2Z"/>',
+  gumnuts:'<path fill="#536747" d="m2 6 5 1 6-5 2 2-5 5-2 3-6-1Z"/><path fill="#88613d" d="M3 8h5l1 4-2 3H4l-2-2Z"/><path fill="#ca9c65" d="M3 8h5v2H3Z"/>',
+  carrot:'<path fill="#477144" d="M9 6V2h2v3l2-4 2 1-3 5Z"/><path fill="#c3683b" d="m9 5 5 3-3 4-8 3 2-6Z"/><path stroke="#f4a45d" d="m8 8 2 1m-4 2 2 1"/>',
+  radish:'<path fill="#518248" d="M7 6 4 2l2-1 3 4 3-4 2 2-4 4Z"/><path fill="#ab4666" d="M5 6h7l2 3-2 4-3 2-1-2-4-2-1-3Z"/><path fill="#f9d2c6" d="m11 12-2 3-1-2 2-1Z"/>',
+  lettuce:'<path fill="#41734d" d="m2 6 3-2 2-2 4 1 3 3 1 4-3 4H5l-4-4Z"/><path stroke="#9bc174" fill="none" d="m8 14 1-7m-1 4-4-4m5 4 3-5"/>',
+  fish:'<path fill="#568290" d="M1 5v6l4-2 4 4 4-1 2-3-2-3-4-1-4 2Z"/><path fill="#f2e5bc" d="M12 7h1v1h-1Z"/>',
+  bottle:'<path fill="#406e64" d="M7 1h4v4l2 2v7H4V7l3-2Z"/><path fill="#96b9a1" d="M6 8h5v4H6Z"/><path fill="#826247" d="M7 1h4v2H7Z"/>',
+  tin:'<path fill="#796c55" d="M3 4h10v10H3Z"/><path fill="#bea47d" d="M3 3h10v3H3Zm1 6h8v2H4Z"/>',
+  other:'<path fill="#7e5a3d" d="M6 2h4l-1 3 4 3 1 5-2 2H4l-2-2 1-5 4-3Z"/><path stroke="#d4a76d" d="M6 5h4M4 10h8"/>'
+ };
+ const alias=/herring|whiting|garfish|trevally|fish/.test(k)?'fish':/bottle/.test(k)?'bottle':/\btin\b/.test(k)?'tin':k;
+ return '<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">'+(Object.hasOwn(shapes,alias)?shapes[alias]:shapes.other)+'</svg>';
+}
+let previousPocketMarkup79='';
 function renderPocketStrip79(){
  const strip=document.getElementById('quick-pockets79'),items=orderedPockets79();
- const rows=items.map(k=>escapeHtml(k)+' ×'+(Number(inventory[k])||0)).join('</li><li>');
- const markup=items.length?'<li>'+rows+'</li>':'<li>Pockets empty</li>';
- if(strip.innerHTML!==markup)strip.innerHTML=markup;
+ const count=Math.max(10,items.length),positions=[14,9,5,2,0,0,2,5,9,14];
+ let markup='';
+ for(let i=0;i<count;i++){
+  const rise=positions[i%positions.length],k=items[i];
+  const style=' style="--slot-rise:'+rise+'px"';
+  if(k===undefined){markup+='<li class="slot-empty79" aria-hidden="true"'+style+'></li>';continue}
+  const qty=Number(inventory[k])||0,label=escapeHtml(k)+' ×'+qty;
+  markup+='<li class="slot-filled79"'+style+' title="'+label+'"><span class="pocket-sr79">'+label+'</span>'+pocketShape79(k)+'<span class="slot-count79" aria-hidden="true">'+qty+'</span></li>';
+ }
+ if(!items.length)markup+='<li class="pocket-sr79">Pockets empty</li>';
+ if(previousPocketMarkup79!==markup){strip.innerHTML=markup;previousPocketMarkup79=markup}
 }
 const FOLDER_TABS79=[['pockets','Pockets'],['journal','Journal'],['settings','Settings'],['save','Save'],['actions','Actions']];
 function addPauseTabs79(active,focusTab=false){
@@ -1669,7 +1704,7 @@ function drawDecorations(){
  }
 }
 document.getElementById('build').onclick=()=>{buildMode=null;buildMenu()};
-function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAwayCamp77(scene)){document.getElementById('inventory').textContent=destinationName77(scene)+' · Campsite';document.getElementById('found').textContent=scene==='dwellingup'&&flyGame77.active?flyScoreText77():'Road trip · Aggie';return}if(shops[scene]){document.getElementById('inventory').textContent=shops[scene].title;document.getElementById('found').textContent='Explore · Talk · Exit';return}if(scene==='foreshore'){document.getElementById('inventory').textContent='Cuntown · Jetty 1,841 m';document.getElementById('found').textContent=`Fish: ${Object.values(fishCaught).reduce((a,b)=>a+b,0)} · Train rides: ${trainRides}`;return}if(scene==='cafe'){document.getElementById('inventory').textContent='Goose Café · First date';document.getElementById('found').textContent=`Maddie games: ${cafeGames}`;return}document.getElementById('inventory').textContent='Backpack: '+(Object.entries(inventory).filter(([k,v])=>v>0).map(([k,v])=>`${k} ×${v}`).join(', ')||'empty');document.getElementById('found').textContent=`Discoveries: ${discovered.size} / 6`}function open(title,body){cancelTouchMovement();panel.classList.remove('storybook','game-menu','file-folder79');panel.style.display='block';panel.scrollTop=0;panel.innerHTML=`<button class="close" id="close">Close</button><h3>${title}</h3>${body}`;document.getElementById('close').onclick=()=>panel.style.display='none'}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function explore(){if(isAwayCamp77(scene)){if(scene==='airport'&&parkingRace77&&!parked77){parkingInteract77();return}if(scene==='northcliffe'&&northActive77)northInteract77();else if(scene==='dwellingup'&&flyGame77.active)interactFlies77();else openAwayCamp77();return}if(toggleNearbyGate()||tendNearbyCrop78())return;if(shops[scene]){shopInteract();return}if(scene==='bush'&&Math.hypot(player.x-660,player.y-590)<105&&!finds.some((f,i)=>!taken.has(i)&&dist(f,player)<80)){hiAce77();return}if(scene==='bush'&&player.x<125){showRoadExit();return}if(scene==='cafe'){if(cafePos.x<250&&cafePos.y>370){exitCafe();return}if(Math.hypot(cafePos.x-160,cafePos.y-296)<110){talkMaddie();return}say('Walk over to Maddie near the counter, or head to the exit at the bottom left.');return}if(scene==='foreshore'){foreshoreInteract();return}const nearbyFinds=finds.map((o,i)=>({...o,kind:'find',i})).filter(o=>!taken.has(o.i)&&dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const nearbySpots=spots.map((o,i)=>({...o,kind:'spot',i})).filter(o=>dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const o=nearbyFinds[0]||nearbySpots[0];if(!o||dist(o,player)>95){say('Walk closer to a landmark or something on the ground.');return}if(o.kind==='spot'){discovered.add(o.i);say(o.desc)}else{taken.add(o.i);const n=Math.min(o.qty,pocketSpace77(o.item));if(n){inventory[o.item]=(inventory[o.item]||0)+n;say('Collected '+o.item+' ×'+n)}else{taken.delete(o.i);say('Pockets full. Unload at the HiAce.')}}hud();save()}function journal(){
+function say(s){msg.textContent=s}function hud(){renderPocketStrip79();if(isAwayCamp77(scene)){document.getElementById('inventory').textContent=destinationName77(scene)+' · Campsite';document.getElementById('found').textContent=scene==='dwellingup'&&flyGame77.active?flyScoreText77():'Road trip · Aggie';return}if(shops[scene]){document.getElementById('inventory').textContent=shops[scene].title;document.getElementById('found').textContent='Explore · Talk · Exit';return}if(scene==='foreshore'){document.getElementById('inventory').textContent='Cuntown · Jetty 1,841 m';document.getElementById('found').textContent=`Fish: ${Object.values(fishCaught).reduce((a,b)=>a+b,0)} · Train rides: ${trainRides}`;return}if(scene==='cafe'){document.getElementById('inventory').textContent='Goose Café · First date';document.getElementById('found').textContent=`Maddie games: ${cafeGames}`;return}document.getElementById('inventory').textContent='';document.getElementById('found').textContent=`Discoveries: ${discovered.size} / 6`}function open(title,body){cancelTouchMovement();panel.classList.remove('storybook','game-menu','file-folder79');panel.style.display='block';panel.scrollTop=0;panel.innerHTML=`<button class="close" id="close">Close</button><h3>${title}</h3>${body}`;document.getElementById('close').onclick=()=>panel.style.display='none'}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function explore(){if(isAwayCamp77(scene)){if(scene==='airport'&&parkingRace77&&!parked77){parkingInteract77();return}if(scene==='northcliffe'&&northActive77)northInteract77();else if(scene==='dwellingup'&&flyGame77.active)interactFlies77();else openAwayCamp77();return}if(toggleNearbyGate()||tendNearbyCrop78())return;if(shops[scene]){shopInteract();return}if(scene==='bush'&&Math.hypot(player.x-660,player.y-590)<105&&!finds.some((f,i)=>!taken.has(i)&&dist(f,player)<80)){hiAce77();return}if(scene==='bush'&&player.x<125){showRoadExit();return}if(scene==='cafe'){if(cafePos.x<250&&cafePos.y>370){exitCafe();return}if(Math.hypot(cafePos.x-160,cafePos.y-296)<110){talkMaddie();return}say('Walk over to Maddie near the counter, or head to the exit at the bottom left.');return}if(scene==='foreshore'){foreshoreInteract();return}const nearbyFinds=finds.map((o,i)=>({...o,kind:'find',i})).filter(o=>!taken.has(o.i)&&dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const nearbySpots=spots.map((o,i)=>({...o,kind:'spot',i})).filter(o=>dist(o,player)<=95).sort((a,b)=>dist(a,player)-dist(b,player));const o=nearbyFinds[0]||nearbySpots[0];if(!o||dist(o,player)>95){say('Walk closer to a landmark or something on the ground.');return}if(o.kind==='spot'){discovered.add(o.i);say(o.desc)}else{taken.add(o.i);const n=Math.min(o.qty,pocketSpace77(o.item));if(n){inventory[o.item]=(inventory[o.item]||0)+n;say('Collected '+o.item+' ×'+n)}else{taken.delete(o.i);say('Pockets full. Unload at the HiAce.')}}hud();save()}function journal(){
  const bushRows=spots.map((o,i)=>`<p>${discovered.has(i)?'✓':'○'} ${discovered.has(i)?escapeHtml(o.n):'Undiscovered location'}${discovered.has(i)?` <button data-journal-visit="${i}">Visit</button>`:''}</p>`).join('');
  const coastRows=[...foreshoreFound].map(escapeHtml).join(', ')||'none yet';
  const landmarkCount=spots.filter((o,i)=>discovered.has(i)).length;
