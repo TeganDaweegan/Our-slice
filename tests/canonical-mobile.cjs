@@ -1553,6 +1553,21 @@ test('bush road-exit cue and the season clock do not overlap on a narrow phone',
     assert.ok(label.x+label.width<=stage.x+stage.width+.5,`exit remains inside the scene at ${width}px`);
     assert.ok(calendar.x+calendar.width<=stage.x+stage.width+.5,'clock remains inside the play scene');
   }
+  const pockets=page.locator('#quick-pockets79 .slot-filled79');
+  for (const size of [{width:640,height:360},{width:393,height:560}]) {
+    await page.setViewportSize(size);
+    await page.evaluate(()=>scrollTo(0,0));
+    assert.deepEqual(await pockets.evaluateAll(nodes=>nodes.map(n=>n.title)),['Timber ×9']);
+    const layout=await page.evaluate(()=>{
+      const rect=s=>document.querySelector(s).getBoundingClientRect();
+      const scene=rect('#stage'), exit=rect('#road-exit-hint79'), clock=rect('#game-calendar'), pocket=rect('#quick-pockets79 .slot-filled79');
+      const target=document.elementFromPoint(exit.x+exit.width/2,exit.y+exit.height/2);
+      return {clear:clock.bottom<=exit.top&&exit.bottom<pocket.top,
+        pocketInView:pocket.bottom<=innerHeight&&pocket.bottom<=scene.bottom+.5,
+        cuePassesTap:target?.id==='view'};
+    });
+    assert.deepEqual(layout,{clear:true,pocketInView:true,cuePassesTap:true},`after resizing to ${size.width}×${size.height}`);
+  }
   await tap(page,'#travel');
   await tap(page,'#roads');
   await tap(page,'[data-road="foreshore"]');
