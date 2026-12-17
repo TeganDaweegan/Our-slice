@@ -1118,7 +1118,7 @@ test('a waiting co-op host cannot restore a chapter until explicitly disconnecte
   await savedGames();
   page.once('dialog', dialog => dialog.accept());
   await tap(page, '[data-start-chapter79="0"]');
-  await contains(page, '#msg', 'Disconnect multiplayer before restoring a chapter.');
+  await contains(page, '[data-world-feedback79]', 'Disconnect multiplayer before restoring a chapter.');
   assert.equal((await read(page, economy)).money, 90);
   assert.equal(await read(page, snapshot), null);
   await tap(page, '#close');
@@ -1147,7 +1147,7 @@ test('a guest with an unfinished join cannot replace their current progress with
   await tap(guest, '#start-saved79');
   guest.once('dialog', dialog => dialog.accept());
   await tap(guest, '[data-start-chapter79="0"]');
-  await contains(guest, '#msg', 'Disconnect multiplayer before restoring a chapter.');
+  await contains(guest, '[data-world-feedback79]', 'Disconnect multiplayer before restoring a chapter.');
   assert.equal((await read(guest, economy)).money, 90);
   assert.equal(await read(guest, snapshot), null);
   await tap(guest, '#close');
