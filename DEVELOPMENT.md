@@ -391,3 +391,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - The [first live-service run](https://github.com/TeganDaweegan/Our-slice/actions/runs/50081918466) timed out at load before the second browser opened. The probe waited for the play canvas after going to the start-screen URL. Both fixtures now open their seeded save via the existing `?play=1` entry, with distinct load stages and no production code change.
 - The [same commit’s canonical checks](https://github.com/TeganDaweegan/Our-slice/actions/runs/50081918073) passed 78 browser and 3 household checks. The load timeout was not evidence for or against room pairing or recovery.
 - Next: read the new fixture run and distinguish first pairing, room replacement, and both saved arrivals. No deployment, access, or user save changes.
+
+## 18 December, 12:00 am AWST — public signalling paired both browser engines
+- [Corrected fixture run 50088288870](https://github.com/TeganDaweegan/Our-slice/actions/runs/50088288870) opened both synthetic saves and paired Chromium/WebKit over public signalling. Both selected server-reflexive candidate paths on one runner. It stopped at shared departure; the probe still looked for the old navigation/button roles although Actions is now a tab in a tablist.
+- This test-only retry uses the accessible tab roles and distinguishes map, invitation and throttle failures. [Canonical tests also passed](https://github.com/TeganDaweegan/Our-slice/actions/runs/50088288962). No game code, deployment, or access changes.
+- Next: verify the corrected public-signalling drive reaches host replacement and retains both arrivals. This does not prove physical phones on separate networks.

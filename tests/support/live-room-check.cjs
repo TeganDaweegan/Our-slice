@@ -285,13 +285,17 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       return;
     }
     await noteSelectedPath('Initial room');
-    stage = 'shared departure and throttle';
-    await host.locator('#menu').tap(); await host.getByRole('navigation',{name:'In-game menu'}).getByRole('button',{name:'Actions',exact:true}).tap(); await host.locator('[data-menu-action79="travel"]').tap();
+    stage = 'open the Actions tab and shared departure map';
+    await host.locator('#menu').tap();
+    await host.getByRole('tablist',{name:'In-game menu'}).getByRole('tab',{name:'Actions',exact:true}).tap();
+    await host.locator('[data-menu-action79="travel"]').tap();
     await host.locator('#roads').tap();
+    stage = 'invite and accept shared departure';
     await host.locator('[data-road="foreshore"]').tap();
     await guest.locator('#accept-shared-trip').tap();
     const passenger = () => guest.locator('#msg').filter({ hasText: 'Passenger' }).waitFor();
     await passenger();
+    stage = 'drive far enough to save a checkpoint';
     await withThrottle(host, () => host.waitForFunction(() => globalThis.qaTripPercent >= 16));
     if (replaceHostMidDrive) {
       stage = 'close the host tab and leave the passenger waiting';
