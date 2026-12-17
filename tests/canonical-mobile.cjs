@@ -1067,6 +1067,40 @@ test('the play screen shows pockets while menus and co-op have their own places'
 });
 
 
+test('Kieran keeps his own avatar after driving to Fiddlepeen Glen and reopening', { timeout: 45000 }, async t => {
+  const page=await pageFor(t,'Pixel 7',{},browser,true);
+  await page.addInitScript(()=>{
+    const rect=CanvasRenderingContext2D.prototype.fillRect;
+    const text=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
+      if(this.fillStyle==='#3d6665'&&x===-9&&y===-35&&w===18&&h===24)window.qaAwayKieran=true;
+      return rect.call(this,x,y,w,h);
+    };
+    CanvasRenderingContext2D.prototype.fillText=function(label,...args){
+      if(typeof label==='string'&&label.startsWith('Playing as '))window.qaLocalIdentity=label;
+      return text.call(this,label,...args);
+    };
+  });
+  await tap(page,'#start-new79');await page.getByRole('radio',{name:'Kieran',exact:true}).check();
+  await page.locator('#new-world-name79').fill('Kieran road check');
+  await Promise.all([page.waitForURL(/world=[a-f0-9]{32}/),page.getByRole('button',{name:'Start Game',exact:true}).tap()]);
+  const world=new URL(page.url()).searchParams.get('world'), key='slice-world79:'+world+':'+cafe;
+  await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran');
+  const view=page.locator('#view'),size=await view.boundingBox();
+  await view.tap({position:{x:size.width*95/640,y:size.height*389/450}});
+  await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='bush',key);
+  await tap(page,'#travel');await tap(page,'#roads');
+  await page.getByRole('button',{name:'Fiddlepeen Glen',exact:true}).tap();
+  const drive=await holdDirection(page,'up');
+  try{await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='northcliffe',key,{timeout:24000});}
+  finally{await drive();}
+  await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
+  await page.reload();
+  await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
+  assert.equal((await read(page,key)).scene,'northcliffe');
+});
+
+
 test('a named game resumes the same co-op room without altering the original game', { timeout: 40000 }, async t => {
   const initial = { [cafe]: { scene:'cafe',introArrived:false } };
   const host=await pageFor(t,'Pixel 7',{...initial,[bush]:{player,inventory:{Timber:9}}});
