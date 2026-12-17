@@ -37,6 +37,7 @@ const forcedRelay = process.env.OUR_SLICE_QA_LOCAL_RELAY === '1';
 const relayTransport = process.env.OUR_SLICE_QA_TURN_TCP === '1' ? 'tcp' : 'udp';
 const localRoomProbe = forcedRelay || splitFlightProbe || process.env.OUR_SLICE_LOCAL_ROOM === '1';
 const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'guest';
+const replaceHostMidDrive = process.env.OUR_SLICE_LIVE_HOST_REPLACEMENT === '1';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
 const webKitHost = process.env.OUR_SLICE_LIVE_WEBKIT_HOST === '1';
@@ -44,7 +45,7 @@ const browserLabel = webKitHost && webKitGuest ? 'two WebKit profiles'
   : webKitHost ? 'WebKit host / Chromium guest'
   : webKitGuest ? 'Chromium host / WebKit guest' : 'two Chromium profiles';
 
-test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay ' + relayTransport : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
+test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO flight' : replaceHostMidDrive ? 'live PeerJS smoke: replace host tab mid-drive and retain both arrivals' : 'live PeerJS smoke: join, drive, rejoin mid-drive and retain both arrivals') + ' (' + browserLabel + '; ' + (forcedRelay ? 'loopback relay ' + relayTransport : localRoomProbe ? 'local service' : 'public signalling') + ')', { timeout: 140000 }, async t => {
   const origin = 'http://127.0.0.1:8765';
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -118,10 +119,9 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
         };
       });
       await context.addInitScript(({ key, startAtAirport }) => {
-        if (sessionStorage.getItem('live-room-fixture')) return;
+        if (localStorage.getItem(key)) return;
         localStorage.setItem(key, JSON.stringify(startAtAirport ? { scene: 'airport', parked77: true } : { scene: 'bush' }));
         localStorage.setItem('our-slice-bush-v2', JSON.stringify({ player: { x: 690, y: 640 } }));
-        sessionStorage.setItem('live-room-fixture', '1');
       }, { key: saveKey, startAtAirport: splitFlightProbe && role === flyingRole });
       if (splitFlightProbe) await context.addInitScript(() => {
         const ellipse = CanvasRenderingContext2D.prototype.ellipse;
@@ -157,7 +157,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await page.goto(origin + '/index.html');
       await page.locator('#view').waitFor();
     }
-    const [host, guest] = pages;
+    let [host, guest] = pages;
     const multiplayer = async page => { await page.locator('#menu').tap(); await page.locator('#menu-start79').tap(); await page.locator('#start-together79').tap(); };
     const join = async code => {
       await multiplayer(guest);
@@ -289,13 +289,31 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
     const passenger = () => guest.locator('#msg').filter({ hasText: 'Passenger' }).waitFor();
     await passenger();
     await withThrottle(host, () => host.waitForFunction(() => globalThis.qaTripPercent >= 16));
-    stage = 'guest reload and rejoin during the drive';
-    await guest.reload();
-    await host.locator('div:has(+ #stage)').filter({ hasText: 'other player disconnected' }).waitFor();
-    assert.equal(await guest.evaluate(key => JSON.parse(localStorage.getItem(key)).scene, saveKey), 'bush');
-    await join(code);
-    await paired();
-    await passenger();
+    if (replaceHostMidDrive) {
+      stage = 'close the host tab and leave the passenger waiting';
+      const context = host.context();
+      await Promise.all([host.close(), guest.locator('div:has(+ #stage)')
+        .filter({ hasText: 'Waiting for Tegan to return' }).waitFor()]);
+      assert.equal(await guest.evaluate(key => JSON.parse(localStorage.getItem(key)).scene, saveKey), 'bush');
+      stage = 'open a replacement host tab and resume the same room';
+      host = await context.newPage();
+      pages[0] = host;
+      host.setDefaultTimeout(20000);
+      await host.goto(origin + '/index.html');
+      await host.getByRole('button', { name: 'Resume room', exact: true }).tap();
+      await paired();
+      stage = 'verify driving progress was restored before touching the throttle';
+      await host.waitForFunction(() => globalThis.qaTripPercent >= 15 && globalThis.qaTripPercent < 100);
+      await passenger();
+    } else {
+      stage = 'guest reload and rejoin during the drive';
+      await guest.reload();
+      await host.locator('div:has(+ #stage)').filter({ hasText: 'other player disconnected' }).waitFor();
+      assert.equal(await guest.evaluate(key => JSON.parse(localStorage.getItem(key)).scene, saveKey), 'bush');
+      await join(code);
+      await paired();
+      await passenger();
+    }
     stage = 'finish driving and save both arrivals';
     await withThrottle(host, () => Promise.all([host, guest].map(page => page.waitForFunction(key =>
       JSON.parse(localStorage.getItem(key)).scene === 'foreshore', saveKey))));
@@ -354,7 +372,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       assert.ok(after && before && Math.hypot(after.x - before.x, after.y - before.y) <= 0.01,
         'Joining a fresh room did not preserve the saved arrival');
     }
-    t.diagnostic('Both profiles resumed the drive after passenger reload, restored their arrivals, and successfully paired in a fresh session at the saved destination. Same runner, not separate physical networks.');
+    t.diagnostic('Both profiles resumed the drive, restored their arrivals, and successfully paired in a fresh session at the saved destination. Same runner, not separate physical networks.');
   } catch {
     for (const [i, page] of pages.entries()) {
       const states = await page.evaluate(() => globalThis.ourSliceRtcStages?.() ?? []).catch(() => []);
