@@ -1290,3 +1290,28 @@ test('two narrow screens retain their own in-scene pockets after resuming the sa
   assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code),'guest returns to the same room');
   await Promise.all([expectHud(host,'Timber ×3'),expectHud(guest,'Stone ×2')]);
 });
+
+test('parked HiAce at Fiddlepeen starts a shared drive only after the other player accepts', { timeout: 43000 }, async t => {
+  const inGlen = {[cafe]:{scene:'northcliffe',worldClockMs77:1000}};
+  const {host,guest}=await pair(t,inGlen,inGlen);
+  const oldClose=host.locator('#room-close-panel');
+  if(await oldClose.isVisible()) await oldClose.tap();
+  const vanView=host.locator('#view');
+  const size=await vanView.boundingBox();
+  await vanView.tap({position:{x:277/640*size.width,y:189/450*size.height}});
+  await host.getByRole('heading',{name:'World map',exact:true}).waitFor();
+  await host.getByRole('button',{name:'Our Slice',exact:true}).tap();
+  await guest.locator('#accept-shared-trip').waitFor();
+  for(const page of [host,guest]) assert.equal((await read(page,cafe)).scene,'northcliffe');
+  await tap(guest,'#accept-shared-trip');
+  await contains(guest,'#msg','Passenger');
+  const drive=await holdDirection(host,'up');
+  try {
+    await Promise.all([host,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='bush',cafe)));
+  } finally {await drive();}
+  for(const page of [host,guest]) {
+    await page.reload();
+    await page.locator('#view').waitFor();
+    assert.equal((await read(page,cafe)).scene,'bush','the arrival survives reopening on either device');
+  }
+});
