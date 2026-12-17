@@ -72,6 +72,15 @@ body:has(#panel[style*="display: block"]) #pocket-dock79{visibility:hidden}
 #panel.file-folder79 .folder-page79 #settings-back{display:none}
 .pocket-row79{display:flex;align-items:center;gap:6px}
 #panel .pocket-row79 button{min-height:44px;margin:0}
+.pocket-space79{border-top:1px solid #dbc59a;padding:6px 0;gap:5px;display:grid;grid-template-columns:24px 1fr auto;align-items:center}
+.pocket-number79{font-size:11px;color:#69583e;text-align:center;font-weight:700}
+.pocket-item79{display:flex;gap:5px;align-items:center;overflow-wrap:anywhere;font-size:13px}
+.pocket-item79 svg{width:20px;height:20px;flex:0 0 auto}
+.pocket-item79 small{display:block}
+.pocket-row-controls79{display:flex;gap:3px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+#panel .pocket-row-controls79 button{padding:5px 6px;font-size:11px}
+.empty-pocket79{color:#69583e;font-size:13px}
+.pocket-space79+section{margin-top:12px}
 
 body.entry79 #stage,body.entry79 #msg,body.entry79 #hud,body.entry79 #pocket-dock79,
 body.entry79 #controls,body.entry79 .netstatus{display:none!important}
@@ -786,9 +795,11 @@ function chooseRecovery78(entries){
  }
  const candidates=recoveryCandidates78(entries),chapters=recoveryChapters78(entries);
  if(!candidates.length&&!chapters.length)throw Error('No compatible recovery snapshots found');
- open('Choose recovery snapshot','<p>Nothing is replaced until you confirm. Each version is kept separate to avoid mixing incompatible saves.</p>'+candidates.map((c,i)=>'<p>'+escapeHtml(c.label)+' · '+(c.data.build?.filter(o=>!o.deleted).length??'unknown')+' buildings · '+(c.data.economy77?.money??'unknown')+' Dollarydoos <button data-recovery78="'+i+'">Restore</button></p>').join('')+'<h3>Saved adventure chapters</h3><p>Copy a chapter into your current list without replacing active progress.</p>'+chapters.map((c,i)=>'<p>'+escapeHtml(c.name)+' · '+escapeHtml(c.source)+' <button data-chapter78="'+i+'">Copy chapter</button></p>').join(''));
- panel.querySelectorAll('[data-recovery78]').forEach(b=>b.onclick=()=>{const c=candidates[Number(b.dataset.recovery78)];if(c&&confirm('Replace current progress with '+c.label+'?'))try{restoreSave(c.data)}catch(e){say(e.message)}});
- panel.querySelectorAll('[data-chapter78]').forEach(b=>b.onclick=()=>{const c=chapters[Number(b.dataset.chapter78)];if(c&&confirm('Copy "'+c.name+'" without replacing current progress?'))try{say(importRecoveryChapter78(c)?'Chapter copied.':'Chapter already exists.')}catch(e){say(e.message)}});
+ open('Choose recovery snapshot','<p>Nothing is replaced until you confirm. Each version is kept separate to avoid mixing incompatible saves.</p>'+candidates.map((c,i)=>'<p>'+escapeHtml(c.label)+' · '+(c.data.build?.filter(o=>!o.deleted).length??'unknown')+' buildings · '+(c.data.economy77?.money??'unknown')+' Dollarydoos <button data-recovery78="'+i+'">Restore</button></p>').join('')+'<h3>Saved adventure chapters</h3><p>Copy a chapter into your current list without replacing active progress.</p>'+chapters.map((c,i)=>'<p>'+escapeHtml(c.name)+' · '+escapeHtml(c.source)+' <button data-chapter78="'+i+'">Copy chapter</button></p>').join('')+(!gameEntered79?'<p id="title-recovery-status79" role="status"></p><button id="title-recovery-back79">Back to Saved Games</button>':''));
+ const back=document.getElementById('title-recovery-back79');if(back)back.onclick=savedGames79;
+ const feedback=text=>{const out=document.getElementById('title-recovery-status79');if(out)out.textContent=text;else say(text)};
+ panel.querySelectorAll('[data-recovery78]').forEach(b=>b.onclick=()=>{const c=candidates[Number(b.dataset.recovery78)];if(c&&confirm('Replace current progress with '+c.label+'?'))try{restoreSave(c.data)}catch(e){feedback(e.message)}});
+ panel.querySelectorAll('[data-chapter78]').forEach(b=>b.onclick=()=>{const c=chapters[Number(b.dataset.chapter78)];if(c&&confirm('Copy "'+c.name+'" without replacing current progress?'))try{feedback(importRecoveryChapter78(c)?'Chapter copied.':'Chapter already exists.')}catch(e){feedback(e.message)}});
 }
 function localRecovery78(){
  const entries={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('our-slice-'))entries[k]=localStorage.getItem(k)}
@@ -871,9 +882,23 @@ function savedGames79(){
  const worlds=[...(originalGameExists79()?[{id:'',name:'Original game',date:originalDate}]:[]),...gameLibrary79()];
  const cards=worlds.map(a=>`<div class="story-save"><div class="story-copy"><strong>${escapeHtml(a.name)}</strong><small>Last saved: ${escapeHtml(format(a.date))}</small><button data-open-world79="${a.id}">${gameEntered79&&(worldEntry79?.id||'')===a.id?'Continue this game':'Open game'}</button></div></div>`).join('');
  const chapters=getSlots().map((a,i)=>`<div class="story-save"><div class="story-copy"><strong>${escapeHtml(a.name||'Our Adventure')}</strong><small>Last saved: ${escapeHtml(format(a.date))}</small><button data-start-chapter79="${i}">Continue chapter</button></div></div>`).join('');
- open('Saved Games',(cards||'<p>No saved games on this device yet.</p>')+(chapters?'<h4>Saved chapters in this game</h4>'+chapters:'')+'<p data-world-feedback79 role="status"></p><button id="start-back79">Back</button>');
+ open('Saved Games',(cards||'<p>No saved games on this device yet.</p>')+(chapters?'<h4>Saved chapters in this game</h4>'+chapters:'')+(!gameEntered79?'<details><summary>Import a backup</summary><label for="import-backup">Choose a game backup file</label><input id="import-backup" type="file" accept=".json,application/json"><button id="restore-backup" type="button">Import backup</button></details>':'')+'<p data-world-feedback79 role="status"></p><button id="start-back79">Back</button>');
  panel.classList.add('storybook');
  document.getElementById('start-back79').onclick=startMenu79;
+ const restore=document.getElementById('restore-backup');
+ if(restore)restore.onclick=async()=>{
+  const out=panel.querySelector('[data-world-feedback79]'),f=document.getElementById('import-backup').files[0];
+  if(!f){out.textContent='Choose a backup file first.';return}
+  if(f.size>10000000){out.textContent='That backup is too large.';return}
+  try{
+   const data=JSON.parse(await f.text());
+   if(!out.isConnected)return;
+   if(data.format==='our-slice-raw-recovery'){chooseRecovery78(data.entries);return}
+   if(originalGameExists79()&&!confirm('Import this backup into your Original game? Your previous progress will be kept in the recovery snapshot.'))return;
+   if(!originalGameExists79()&&!confirm('Open this backup as your Original game?'))return;
+   restoreSave(data);
+  }catch(e){out.textContent='Could not bring back this backup: '+e.message}
+ };
  panel.querySelectorAll('[data-open-world79]').forEach(b=>b.onclick=()=>{
   const id=b.dataset.openWorld79;
   if(gameEntered79&&id===(worldEntry79?.id||'')){panel.style.display='none';return}
@@ -885,12 +910,46 @@ function savedGames79(){
    try{restoreSave(slot.data)}catch(e){panel.querySelector('[data-world-feedback79]').textContent='Could not open this chapter: '+e.message}
  });
 }
-let pocketOrder79=[];
-try{const v=JSON.parse(localStorage.getItem('our-slice-pocket-order79')||'[]');if(Array.isArray(v))pocketOrder79=[...new Set(v.filter(k=>typeof k==='string'))]}catch{}
-function orderedPockets79(){
- const keys=Object.keys(inventory).filter(k=>Number(inventory[k])>0);
- const order=pocketOrder79.filter(k=>keys.includes(k));
- return [...order,...keys.filter(k=>!order.includes(k))];
+const VISIBLE_POCKETS79=10, POCKET_CAPACITY79=30, POCKET_SLOT_KEY79='our-slice-pocket-slots80';
+let pocketOrder79=[],pocketLayout79=null;
+try{
+ const legacy=JSON.parse(localStorage.getItem('our-slice-pocket-order79')||'[]');
+ if(Array.isArray(legacy))pocketOrder79=[...new Set(legacy.filter(k=>typeof k==='string'))];
+ const slots=JSON.parse(localStorage.getItem(POCKET_SLOT_KEY79)||'null');
+ if(Array.isArray(slots))pocketLayout79=slots.slice(0,POCKET_CAPACITY79).map(k=>typeof k==='string'?k:null);
+}catch{}
+function pocketSlotsGrid79(){
+ const valid=Object.keys(inventory).filter(k=>Number.isFinite(Number(inventory[k]))&&Number(inventory[k])>0);
+ const order=[...pocketOrder79.filter(k=>valid.includes(k)),...valid.filter(k=>!pocketOrder79.includes(k))];
+ const available=new Map();
+ for(const k of order){
+  let qty=Math.floor(Number(inventory[k]));
+  for(let i=0;qty>0&&i<POCKET_CAPACITY79;i++){
+   const id=JSON.stringify([k,i]);
+   available.set(id,{id,item:k,qty:Math.min(100,qty)});
+   qty-=100;
+  }
+ }
+ const slots=Array(POCKET_CAPACITY79).fill(null);
+ for(let i=0;i<slots.length;i++){
+  const id=pocketLayout79?.[i];
+  if(available.has(id)){slots[i]=available.get(id);available.delete(id)}
+ }
+ const remaining=available.values();
+ for(let i=0;i<slots.length;i++){
+  if(slots[i]===null){const item=remaining.next();if(item.done)break;slots[i]=item.value}
+ }
+ return slots;
+}
+function movePocketSlot79(from,to){
+ const slots=pocketSlotsGrid79();
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from===to||!slots[from]||to<0||to>=POCKET_CAPACITY79)return false;
+ [slots[from],slots[to]]=[slots[to],slots[from]];
+ const next=slots.map(slot=>slot?.id||null);
+ try{
+  localStorage.setItem(POCKET_SLOT_KEY79,JSON.stringify(next));pocketLayout79=next;
+ }catch{return false}
+ renderPocketStrip79();return true;
 }
 function pocketShape79(item){
  const k=item.toLowerCase();
@@ -912,17 +971,17 @@ function pocketShape79(item){
 }
 let previousPocketMarkup79='';
 function renderPocketStrip79(){
- const strip=document.getElementById('quick-pockets79'),items=orderedPockets79();
- const count=Math.max(10,items.length),positions=[14,9,5,2,0,0,2,5,9,14];
+ const strip=document.getElementById('quick-pockets79'),items=pocketSlotsGrid79().slice(0,VISIBLE_POCKETS79);
+ const count=VISIBLE_POCKETS79,positions=[14,9,5,2,0,0,2,5,9,14];
  let markup='';
  for(let i=0;i<count;i++){
-  const rise=positions[i%positions.length],k=items[i];
+  const rise=positions[i],stack=items[i];
   const style=' style="--slot-rise:'+rise+'px"';
-  if(k===undefined){markup+='<li class="slot-empty79" aria-hidden="true"'+style+'></li>';continue}
-  const qty=Number(inventory[k])||0,label=escapeHtml(k)+' ×'+qty;
+  if(!stack){markup+='<li class="slot-empty79" aria-hidden="true"'+style+'></li>';continue}
+  const {item:k,qty}=stack,label=escapeHtml(k)+' ×'+qty;
   markup+='<li class="slot-filled79"'+style+' title="'+label+'"><span class="pocket-sr79">'+label+'</span>'+pocketShape79(k)+'<span class="slot-count79" aria-hidden="true">'+qty+'</span></li>';
  }
- if(!items.length)markup+='<li class="pocket-sr79">Pockets empty</li>';
+ if(!items.some(Boolean))markup+='<li class="pocket-sr79">Pockets empty</li>';
  if(previousPocketMarkup79!==markup){strip.innerHTML=markup;previousPocketMarkup79=markup}
 }
 const FOLDER_TABS79=[['pockets','Pockets'],['journal','Journal'],['settings','Settings'],['save','Save'],['actions','Actions']];
@@ -966,19 +1025,34 @@ function gameMenu(section='pockets',focusTab=false){
  if(panel.style.display!=='none')addPauseTabs79(section,focusTab);
 }
 function pocketsMenu(){
- const order=orderedPockets79();
- const rows=order.length?order.map((k,i)=>{
-  const name=escapeHtml(k);
-  return '<div class="story-save pocket-row79"><div class="story-copy"><strong>'+name+'</strong><small>Quantity: '+Number(inventory[k])+'</small></div><button type="button" data-pocket-move79="'+i+':-1" aria-label="Move '+name+' up"'+(i===0?' disabled':'')+'>↑</button><button type="button" data-pocket-move79="'+i+':1" aria-label="Move '+name+' down"'+(i===order.length-1?' disabled':'')+'>↓</button></div>';
- }).join(''):'<div class="story-empty">Nothing in your pockets yet.</div>';
- open('Pockets','<p class="story-lead">Reorder the items shown on your play screen.</p>'+rows+'<p>Tool belt: axe '+econ77.toolbelt.axe+'/150 · hammer '+econ77.toolbelt.hammer+'/200</p>');
+ const slots=pocketSlotsGrid79();
+ const visible=slots.slice(0,VISIBLE_POCKETS79);
+ const hidden=slots.slice(VISIBLE_POCKETS79);
+ const row=(stack,i)=>{
+  const at=i+1;
+  if(!stack)return '<div class="pocket-space79 empty-pocket79" data-pocket-slot79="'+at+'"><span class="pocket-number79">'+at+'</span> <span>Empty</span></div>';
+  const name=escapeHtml(stack.item),label=(Number(inventory[stack.item])>100?name+' (slot '+at+')':name);
+  const isVisible=i<VISIBLE_POCKETS79, section=isVisible?hidden:visible;
+  const base=isVisible?VISIBLE_POCKETS79:0,free=section.indexOf(null);
+  const target=free<0?(isVisible?VISIBLE_POCKETS79:VISIBLE_POCKETS79-1):base+free;
+  const buttonLabel=free<0?'Swap with slot '+(target+1):isVisible?'Tuck away':'Show on screen';
+  return '<div class="pocket-space79 pocket-row79" data-pocket-slot79="'+at+'"><span class="pocket-number79">'+at+'</span><span class="pocket-item79">'+pocketShape79(stack.item)+'<span><strong>'+name+'</strong><small>×'+stack.qty+'</small></span></span>'
+  +'<div class="pocket-row-controls79"><button type="button" data-pocket-move79="'+i+':'+(i-1)+'" aria-label="Move '+label+' up"'+(i===0?' disabled':'')+'>↑</button><button type="button" data-pocket-move79="'+i+':'+(i+1)+'" aria-label="Move '+label+' down"'+(i===POCKET_CAPACITY79-1?' disabled':'')+'>↓</button>'
+  +'<button type="button" data-pocket-move79="'+i+':'+target+'" aria-label="'+buttonLabel+': '+label+'">'+buttonLabel+'</button></div></div>';
+ };
+ const rows=(entries,start)=>entries.map((stack,i)=>row(stack,start+i)).join('');
+ open('Pockets','<p class="story-lead">Keep your favourites in the first ten slots.</p><p id="pocket-move-status79" role="status"></p>'
+  +'<section aria-label="Visible pocket slots"><h4>On screen · 1–10</h4>'+rows(visible,0)+'</section>'
+  +'<section aria-label="Tucked-away pocket slots"><h4>Tucked away · 11–30</h4>'+rows(hidden,VISIBLE_POCKETS79)+'</section>'
+  +'<p>Tool belt: axe '+econ77.toolbelt.axe+'/150 · hammer '+econ77.toolbelt.hammer+'/200</p>');
  panel.classList.add('storybook');
  panel.querySelectorAll('[data-pocket-move79]').forEach(b=>b.onclick=()=>{
-  const [from,delta]=b.dataset.pocketMove79.split(':').map(Number),to=from+delta,move=orderedPockets79();
-  if(to<0||to>=move.length)return;
-  const [item]=move.splice(from,1);move.splice(to,0,item);
-  try{localStorage.setItem('our-slice-pocket-order79',JSON.stringify(move));pocketOrder79=move;renderPocketStrip79();gameMenu()}
-  catch{say('Could not save the pocket order. Nothing was moved.')}
+  const [from,to]=b.dataset.pocketMove79.split(':').map(Number);
+  const priorScroll=panel.scrollTop;
+  if(movePocketSlot79(from,to)){
+   gameMenu();panel.scrollTop=priorScroll;
+   document.getElementById('pocket-move-status79').textContent='Moved to slot '+(to+1)+'.';
+  }else document.getElementById('pocket-move-status79').textContent='Could not save the pocket order.';
  });
 }
 const UI_SETTINGS_KEY='our-slice-ui-settings-v1';
@@ -1154,7 +1228,7 @@ function handleHousehold78(d){
 function hostReceiptsSaveData78(){return {se:[...seedReceipts78],pl:[...plantReceipts78],pr:[...purchaseReceipts78],hr:[...harvestReceipts78],sr:[...saleReceipts78]}}
 function saveEcon77(){try{econ77.hostReceipts78=hostReceiptsSaveData78();localStorage.setItem(ECON77_KEY,JSON.stringify(econ77))}catch{return false}if(netConn?.open&&netRole==='host'&&JSON.stringify(householdSnapshot78())!==householdBaseline78)sendHousehold78();return true}
 function pocketSlots77(){return Object.values(inventory).reduce((n,v)=>n+Math.ceil(Math.max(0,Number(v)||0)/100),0)}
-function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,10-pocketSlots77())*100+(n%100?100-n%100:0)}
+function pocketSpace77(item){const n=inventory[item]||0;return Math.max(0,POCKET_CAPACITY79-pocketSlots77())*100+(n%100?100-n%100:0)}
 
 // Garden plots persist inside the existing economy backup.
 const crops78={carrot:{name:'Carrot',days:10},radish:{name:'Radish',days:4},lettuce:{name:'Lettuce',days:6}};
@@ -1232,7 +1306,7 @@ function seedShop78(){const g=gardenState78();open('Bunnings seeds','<p>Money: '
 function hiAce77(){
  const items=[...new Set([...Object.keys(inventory),...Object.keys(stored),'Timber'])].filter(k=>(inventory[k]||0)+(k==='Timber'?econ77.vanTimber||0:stored[k]||0)>0);
  const vanQty=k=>k==='Timber'?econ77.vanTimber||0:stored[k]||0;
- open('HiAce storage','<p>Pocket slots: '+pocketSlots77()+' / 10</p><p>Transfer resources between your pockets and the van.</p>'+items.map((k,i)=>'<p><b>'+escapeHtml(k)+'</b> · Pockets '+(inventory[k]||0)+' · Van '+vanQty(k)+'<br><button data-deposit="'+i+'" '+(!(inventory[k]>0)?'disabled':'')+'>Unload all</button><button data-withdraw="'+i+'" '+(!(vanQty(k)>0&&pocketSpace77(k)>0)?'disabled':'')+'>Take up to 100</button></p>').join('')+(items.length?'':'<p>No resources stored yet.</p>'));
+ open('HiAce storage','<p>Pocket slots: '+pocketSlots77()+' / '+POCKET_CAPACITY79+'</p><p>Transfer resources between your pockets and the van.</p>'+items.map((k,i)=>'<p><b>'+escapeHtml(k)+'</b> · Pockets '+(inventory[k]||0)+' · Van '+vanQty(k)+'<br><button data-deposit="'+i+'" '+(!(inventory[k]>0)?'disabled':'')+'>Unload all</button><button data-withdraw="'+i+'" '+(!(vanQty(k)>0&&pocketSpace77(k)>0)?'disabled':'')+'>Take up to 100</button></p>').join('')+(items.length?'':'<p>No resources stored yet.</p>'));
  function transfer(k,deposit){const n=deposit?inventory[k]||0:Math.min(100,vanQty(k),pocketSpace77(k));if(n<=0)return;inventory[k]=(inventory[k]||0)+(deposit?-n:n);if(!inventory[k])delete inventory[k];if(k==='Timber')econ77.vanTimber=vanQty(k)+(deposit?n:-n);else{stored[k]=vanQty(k)+(deposit?n:-n);if(!stored[k])delete stored[k]}save();saveEcon77();hud();hiAce77()}
  panel.querySelectorAll('[data-deposit]').forEach(b=>b.onclick=()=>transfer(items[Number(b.dataset.deposit)],true));
  panel.querySelectorAll('[data-withdraw]').forEach(b=>b.onclick=()=>transfer(items[Number(b.dataset.withdraw)],false));

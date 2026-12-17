@@ -38,7 +38,7 @@ for (const failedKey of ['our-slice-economy-77', 'our-slice-bush-v2']) {
       return { pocket: bush.inventory.Timber || 0, van: economy.vanTimber, money: economy.money };
     });
 
-    await page.goto('http://127.0.0.1:8765/index.html');
+    await page.goto('http://127.0.0.1:8765/index.html?play=1');
     await reachBruce();
     await page.evaluate(failedKey => {
       const setItem = Storage.prototype.setItem;

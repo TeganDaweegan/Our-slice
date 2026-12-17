@@ -13,7 +13,7 @@ test('reloading in Bunnings preserves the shop exit location', async t => {
     localStorage.setItem('our-slice-cafe-v1',JSON.stringify({scene:'foreshore',introArrived:true}));
     localStorage.setItem('our-slice-foreshore-v1',JSON.stringify({foreshore:{x:345,y:405}}));
   });
-  await page.goto('http://127.0.0.1:8765/index.html');
+  await page.goto('http://127.0.0.1:8765/index.html?play=1');
   await page.locator('#explore').tap();
   await page.locator('#enter-shop').tap();
   await page.reload();

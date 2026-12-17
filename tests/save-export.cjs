@@ -24,7 +24,7 @@ test('portable backup transfers current progress to a fresh browser profile when
     }));
     localStorage.setItem('our-slice-economy-77', JSON.stringify({ money: 42 }));
   });
-  assert.equal((await page.goto(gameUrl)).status(), 200);
+  assert.equal((await page.goto(gameUrl+'?play=1')).status(), 200);
   await page.evaluate(() => {
     const write = Storage.prototype.setItem;
     window.attemptedSaveWrites = [];
@@ -67,8 +67,8 @@ test('portable backup transfers current progress to a fresh browser profile when
   const recipient = await browser.newPage(device);
   await recipient.route('https://unpkg.com/**', route => route.abort());
   await recipient.goto(gameUrl);
-  await openTestMenu(recipient,'Save');
-  await recipient.getByText('Backup files and transfer', { exact: true }).tap();
+  await recipient.locator('#start-saved79').tap();
+  await recipient.getByText('Import a backup', { exact: true }).tap();
   await recipient.locator('#import-backup').setInputFiles({
     name: 'test-backup.json',
     mimeType: 'application/json',
@@ -103,7 +103,7 @@ test('creating and updating a chapter capture the current scene after a partial 
   await page.addInitScript(() => {
     if(!localStorage.getItem('our-slice-cafe-v1'))localStorage.setItem('our-slice-cafe-v1', JSON.stringify({scene:'cafe',introArrived:true}));
   });
-  await page.goto(gameUrl);
+  await page.goto(gameUrl+'?play=1');
 
   const createChapter = async name => {
     page.once('dialog', dialog => dialog.accept(name));

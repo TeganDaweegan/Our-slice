@@ -1,4 +1,4 @@
-const {openTestMenu} = require('./support/visible-menu.cjs');
+const {openTestMenu,enterSolo} = require('./support/visible-menu.cjs');
 require('./save-export.cjs');
 const {test}=require('node:test');
 require('./shop-exit.cjs');
@@ -12,9 +12,14 @@ test('canonical game boots and opens travel and recovery menus',async()=>{
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{if(!localStorage.getItem('our-slice-cafe-v1'))localStorage.setItem('our-slice-cafe-v1','{}')});
  await page.goto('http://127.0.0.1:8765/index.html');
+ await page.getByRole('heading',{name:'Start Menu',exact:true}).waitFor();
+ await enterSolo(page);
  await page.waitForFunction(()=>document.querySelector('#game-calendar')?.textContent.includes('Year'));
  // Phone keyboards may send lowercase even if the join field requests capitals.
+ await page.locator('#menu').tap();
+ await page.locator('#menu-start79').tap();
  await page.locator('#start-together79').tap();
  await page.locator('#join-room').tap();
  const code=page.locator('#join-code');
@@ -58,10 +63,11 @@ async function mobilePage(t, entries) {
  await page.route('https://unpkg.com/**', route => route.abort());
  await page.addInitScript(entries => {
   if (sessionStorage.getItem('fixture')) return;
+  if(!Object.hasOwn(entries,'our-slice-cafe-v1'))localStorage.setItem('our-slice-cafe-v1','{}');
   for (const [key, raw] of Object.entries(entries)) localStorage.setItem(key, raw);
   sessionStorage.setItem('fixture', '1');
  }, entries);
- await page.goto('http://127.0.0.1:8765/index.html');
+ await page.goto('http://127.0.0.1:8765/index.html?play=1');
  return page;
 }
 
@@ -175,7 +181,7 @@ test('mobile tap-to-walk stops when the game loses focus', async t => {
   localStorage.setItem('our-slice-cafe-v1', JSON.stringify({ scene: 'bush' }));
   localStorage.setItem(key, JSON.stringify({ player: { x: 830, y: 750 } }));
  }, bushKey);
- await page.goto('http://127.0.0.1:8765/index.html');
+ await page.goto('http://127.0.0.1:8765/index.html?play=1');
 
  const canvas = page.locator('#view');
  const box = await canvas.boundingBox();

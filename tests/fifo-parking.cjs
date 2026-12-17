@@ -13,7 +13,7 @@ test('a parked HiAce stays parked after reloading at the FIFO terminal', { timeo
       localStorage.setItem('our-slice-cafe-v1', JSON.stringify({ scene: 'airport' }));
     }
   });
-  await page.goto('http://127.0.0.1:8765/index.html');
+  await page.goto('http://127.0.0.1:8765/index.html?play=1');
   await openTestMenu(page,'Actions','camp');
   await page.evaluate(() => {
     const random = Math.random;

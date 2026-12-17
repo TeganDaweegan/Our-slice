@@ -974,6 +974,47 @@ test('ten round pocket slots curve along the bottom of a small phone', { timeout
 });
 
 
+test('the pocket file keeps twenty reserve slots off the visible strip', { timeout: 24000 }, async t => {
+  const inventory={Timber:7,Stone:2,Metal:501,Gumnuts:7,Carrot:3,Tin:4,Radish:9,Lettuce:6,Bottle:2};
+  const page=await pageFor(t,'Pixel 7',{[bush]:{player,inventory}});
+  const dock=page.getByRole('list',{name:'Pockets'});
+  const titles=()=>dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title));
+  await dock.waitFor();
+  assert.equal(await dock.locator('li:not(.pocket-sr79)').count(),10);
+  assert.equal((await titles()).includes('Lettuce ×6'),false);
+  await tap(page,'#menu');
+  const visible=page.getByRole('region',{name:'Visible pocket slots'});
+  const hidden=page.getByRole('region',{name:'Tucked-away pocket slots'});
+  assert.equal(await visible.locator('[data-pocket-slot79]').count(),10);
+  assert.equal(await hidden.locator('[data-pocket-slot79]').count(),20);
+  await hidden.getByRole('button',{name:'Swap with slot 10: Lettuce',exact:true}).tap();
+  await contains(page,'#pocket-move-status79','Moved to slot 10');
+  assert.equal(await visible.locator('[data-pocket-slot79="10"] strong').innerText(),'Lettuce');
+  await visible.getByRole('button',{name:'Tuck away: Timber',exact:true}).tap();
+  assert.equal(await visible.locator('[data-pocket-slot79="1"]').innerText(),'1\nEmpty');
+  await tap(page,'#close');
+  assert.equal((await titles()).includes('Timber ×7'),false);
+  assert.equal((await titles()).includes('Lettuce ×6'),true);
+  await page.reload();
+  await dock.waitFor();
+  assert.equal((await titles()).includes('Timber ×7'),false);
+  assert.equal((await titles()).includes('Lettuce ×6'),true);
+  assert.deepEqual((await read(page,bush)).inventory,inventory);
+});
+
+test('pockets accept more than ten stacks and stop at thirty', { timeout: 22000 }, async t => {
+  for(const [before,accepted] of [[2800,true],[3000,false]]){
+    const page=await pageFor(t,'Pixel 7',{[bush]:{player:{x:690,y:800},inventory:{Stone:before}},[economy]:{toolbelt:{axe:5}}});
+    await page.getByRole('button',{name:'Axe',exact:true}).tap();
+    const stage=page.locator('#view'),size=await stage.boundingBox();
+    await stage.tap({position:{x:size.width*350/640,y:size.height*275/450}});
+    await contains(page,'#msg',accepted?'Chopped the log':'Not enough pocket space');
+    assert.equal((await read(page,bush)).inventory.Timber??0,accepted?5:0);
+    assert.equal((await read(page,economy)).toolbelt.axe,accepted?4:5);
+  }
+});
+
+
 test('selecting the axe chops only an in-range log and saves timber and wear once', { timeout: 22000 }, async t => {
   const page=await pageFor(t,'Pixel 7',{[bush]:{player:{x:690,y:800}},[economy]:{toolbelt:{axe:3}}});
   const axe=page.getByRole('button',{name:'Axe',exact:true});
