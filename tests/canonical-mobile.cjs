@@ -761,6 +761,22 @@ test('approved campsite names appear without changing route or saved scene IDs',
 });
 
 
+test('Fiddlepeen Glen search needs a walk to a visible Karri leaf', {timeout:24000}, async t=>{
+ const page=await pageFor(t,'Pixel 7',{[cafe]:{scene:'northcliffe',worldClockMs77:1000}});
+ await tap(page,'#explore');await tap(page,'#northStart77');await tap(page,'#northGo77');
+ await tap(page,'#explore');
+ await page.getByRole('heading',{name:'Fiddlepeen Glen daily search'}).waitFor();
+ await tap(page,'#northGo77');
+ const stage=page.locator('#view'),rect=await stage.boundingBox();
+ await stage.tap({position:{x:rect.width*.8591,y:rect.height*.9465}});
+ await page.waitForFunction(()=>document.querySelector('#panel')?.style.display==='none');
+ await page.waitForTimeout(2400);
+ await tap(page,'#explore');
+ await contains(page,'#msg','Found Karri leaf! 1/6');
+ assert.deepEqual((await read(page,bush)).northSearch,{day:1,found:['Karri leaf']});
+ assert.equal((await read(page,cafe)).scene,'northcliffe');
+});
+
 test('a world map pin picks a road without teleporting either player', { timeout: 25000 }, async t => {
   const { host, guest } = await pair(t, { [bush]: { player: { x: 120, y: 640 } } });
   await tap(host, '#explore');
