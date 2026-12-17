@@ -425,3 +425,6 @@ Every session: inspect canonical code first, implement only missing work, test, 
 - [Run 50127444187](https://github.com/TeganDaweegan/Our-slice/actions/runs/50127444187) passed 79 browser and 3 household checks. The interrupted drive resumed from the correct fresh named game, never from the unrelated game, and both named arrivals and inventories reopened without changing either original save or the alternate game's scene and items.
 - Added an active-drive browser check for both portable and raw safety backup downloads. They must keep the origin scene and original inventory, omit room and drive hints, and leave the on-device checkpoint intact. No game file or playtest change.
 - Next: confirm backup check and retain the exact-build phone rehearsal. Physical Android and independent-network acceptance and deployment approvals are still open.
+
+## 18 December, 7:30 am AWST — passenger replacement tab
+- Test-only commit `56edf734d32b4f8f93216fb4580bf087c07c2aec` checks that a passenger who closes their tab mid-trip can open a replacement in the same browser, enter the original room code, remain Kieran, and finish the same trip with the original driver. Also checks arrival and inventory on both devices. Hosted run 50183309704 pending. No game files, deployments or access changed.
