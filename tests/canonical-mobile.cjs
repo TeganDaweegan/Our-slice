@@ -1368,6 +1368,15 @@ test('a replacement host tab resumes an interrupted drive and both arrivals stay
   try {
     await host.waitForFunction(()=>window.qaMessages.some(m=>m.type==='travel-progress'&&m.progress>=.3&&m.progress<.8));
   } finally {await drive();}
+  const checkpointKey='slice-drive-hint80:original';
+  const readCheckpoint=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),checkpointKey);
+  await host.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.progress>=.25,checkpointKey);
+  const saved=await readCheckpoint(host);
+  assert.equal(saved.room,code);
+  assert.equal(saved.world,null);
+  assert.equal(saved.from,'bush');
+  assert.equal(saved.to,'foreshore');
+  assert.equal(await readCheckpoint(guest),null,'passenger does not inherit the host checkpoint');
   const context=host.context(),url=host.url();
   await Promise.all([host.close(),status(guest,'Waiting for Tegan to return')]);
   assert.equal((await read(guest,cafe)).scene,'bush','passenger cannot arrive without the driver');
@@ -1379,10 +1388,13 @@ test('a replacement host tab resumes an interrupted drive and both arrivals stay
   assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
   const recovered=await replacement.evaluate(()=>window.qaMessages.find(m=>m.type==='travel-progress'&&m.progress>=.25&&m.progress<1));
   assert.ok(recovered,'the replacement driver should send the saved mid-trip progress');
+  assert.equal(recovered.id,saved.id,'same accepted drive, not a new trip');
+  assert.ok(recovered.progress>=saved.progress,'recovery does not jump back before the latest checkpoint');
   const finish=await holdDirection(replacement,'up');
   try {
     await Promise.all([replacement,guest].map(page=>page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).scene==='foreshore',cafe,{timeout:13000})));
   } finally {await finish();}
+  assert.equal(await readCheckpoint(replacement),null,'arrival clears the host checkpoint');
   for(const [page,item,count] of [[replacement,'Timber',9],[guest,'Stone',4]]){
     await page.reload();
     await page.locator('#view').waitFor();
