@@ -961,7 +961,7 @@ test('ten round pocket slots curve along the bottom of a small phone', { timeout
     const slots=[...dock.querySelectorAll('li')].map(el=>el.getBoundingClientRect());
     const x=slots.map(b=>b.x),y=slots.map(b=>b.y+b.height);
     const within=slots.every(b=>b.x>=frame.x&&b.y>=frame.y&&b.right<=frame.right&&b.bottom<=frame.bottom&&Math.abs(b.width-b.height)<1);
-    return {within,curve:y[0]<y[1]&&y[1]<y[4]&&y[4]===y[5]&&y[5]>y[8]&&y[8]>y[9],count:slots.length,row:x.every((v,i)=>!i||v>x[i-1]),bottom:frame.bottom===innerHeight};
+    return {within,curve:y[0]<y[1]&&y[1]<y[4]&&y[4]===y[5]&&y[5]>y[8]&&y[8]>y[9],count:slots.length,row:x.every((v,i)=>!i||v>x[i-1]),bottom:frame.bottom===innerHeight&&frame.right<=document.getElementById('axe-tool79').getBoundingClientRect().left};
   });
   assert.deepEqual(geometry,{within:true,curve:true,count:10,row:true,bottom:true});
   assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>[n.title,n.querySelector('.slot-count79').textContent])),[['Timber ×7','7'],['Stone ×2','2'],['Metal ×14','14'],['Gumnuts ×1','1']]);
@@ -971,6 +971,40 @@ test('ten round pocket slots curve along the bottom of a small phone', { timeout
   assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title)),['Timber ×7','Metal ×14','Stone ×2','Gumnuts ×1']);
   await page.reload();
   assert.deepEqual(await dock.locator('.slot-filled79').evaluateAll(nodes=>nodes.map(n=>n.title)),['Timber ×7','Metal ×14','Stone ×2','Gumnuts ×1']);
+});
+
+
+test('selecting the axe chops only an in-range log and saves timber and wear once', { timeout: 22000 }, async t => {
+  const page=await pageFor(t,'Pixel 7',{[bush]:{player:{x:690,y:800}},[economy]:{toolbelt:{axe:3}}});
+  const axe=page.getByRole('button',{name:'Axe',exact:true});
+  const stage=page.locator('#view');
+  const target=async (x,y)=>{
+    const surface=await stage.boundingBox();
+    await stage.tap({position:{x:surface.width*x/640,y:surface.height*y/450}});
+  };
+  await tap(page,'#explore');
+  await contains(page,'#msg','Tap the axe icon');
+  assert.equal((await read(page,bush)).inventory?.Timber??0,0);
+  await axe.tap();
+  assert.equal(await axe.getAttribute('aria-pressed'),'true');
+  await target(375,115); // Fallen branch, not one of the marked logs.
+  await contains(page,'#msg','Nothing choppable there');
+  assert.equal((await read(page,economy)).toolbelt.axe,3);
+  await target(350,275); // Fallen log at (720, 850) in the bush.
+  await contains(page,'#msg','Chopped the log. Timber ×5');
+  assert.equal((await read(page,bush)).inventory.Timber,5);
+  assert.equal((await read(page,economy)).toolbelt.axe,2);
+  await target(350,275);
+  await contains(page,'#msg','Nothing choppable there');
+  assert.equal((await read(page,bush)).inventory.Timber,5);
+  assert.equal((await read(page,economy)).toolbelt.axe,2);
+  await axe.tap();
+  assert.equal(await axe.getAttribute('aria-pressed'),'false');
+  await page.reload();
+  await axe.waitFor();
+  assert.equal((await read(page,bush)).inventory.Timber,5);
+  assert.ok((await read(page,bush)).taken.includes(6));
+  assert.equal((await read(page,economy)).toolbelt.axe,2);
 });
 
 
