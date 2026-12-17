@@ -109,3 +109,20 @@ test('repeated taps on the same room keep the original pending peer and timeout'
  assert.equal(f.peers[0].closed,true);
  assert.equal(f.timers.has(linkTimer),false);
 });
+
+test('manual retry after guest recovery expires names the current Start Menu path',()=>{
+ const start=source.indexOf('function queueGuestRecovery78('),end=source.indexOf('function netAttach(',start);
+ assert.ok(start>=0&&end>start);
+ const messages=[],peer={};
+ let cleaned=0;
+ const context=vm.createContext({netPeer:peer,netRoom:'QA0001',
+  guestRecovery78:{peer,room:'QA0001',timer:null,until:0},
+  cancelGuestRecovery78(){cleaned++},netSay(text){messages.push(text)},
+  setTimeout(){assert.fail('Expired guest recovery should not retry automatically')}
+ });
+ vm.runInContext(source.slice(start,end)+';queueGuestRecovery78();',context);
+ assert.equal(cleaned,1);
+ assert.match(messages.at(-1),/Menu, Start Menu, Play together, then Join room · Kieran/);
+ assert.match(messages.at(-1),/same code/);
+ assert.doesNotMatch(messages.at(-1),/Open Multiplayer/);
+});
