@@ -156,7 +156,7 @@ function savedHostRoom78(){
  }catch{return ''}
 }
 function rememberHostRoom78(code){
- try{if(code)sessionStorage.setItem(NET_HOST_RESUME_KEY,JSON.stringify({code,at:Date.now()}));else sessionStorage.removeItem(NET_HOST_RESUME_KEY)}catch{}
+ try{if(code)sessionStorage.setItem(NET_HOST_RESUME_KEY,JSON.stringify({code,at:Date.now(),world:worldEntry79?.id??null}));else sessionStorage.removeItem(NET_HOST_RESUME_KEY)}catch{}
 }
 const NET_QUIET_AFTER_MS=12000;
 let netPositionSeenAt=0,netPartnerQuiet=false;
@@ -165,8 +165,25 @@ let netPeer=null,netConn=null,netRole=null,netRoom='',netRemote=null,netLastSend
 let companionAwayRoom77='',companionFlightSent77=null;let sharedGame=null;let sharedTrip=null;let travelArrival=null,introArrivalRoom77='';let sharedHistory=[];
 const netButton=document.createElement('button');netButton.textContent='Multiplayer';netButton.style.fontSize='15px';netButton.style.padding='9px';
 // Co-op is entered from the Start Menu, not the play screen.
-const netStatus=document.createElement('div');netStatus.className='netstatus';netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';netStatus.textContent='Multiplayer: offline';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
-function netSay(t){netStatus.textContent='Multiplayer: '+t;const feedback=document.getElementById('room-feedback');if(feedback)feedback.textContent=t}
+const netStatus=document.createElement('div');netStatus.className='netstatus';netStatus.style.cssText='font:12px system-ui;padding:4px 14px;color:#d9ebdb';document.getElementById('stage').insertAdjacentElement('beforebegin',netStatus);
+const netStatusText79=document.createElement('span');
+netStatusText79.textContent='Multiplayer: offline';
+const resumeInline79=document.createElement('button');
+resumeInline79.type='button';resumeInline79.id='resume-inline79';resumeInline79.textContent='Resume room';resumeInline79.hidden=true;
+resumeInline79.style.cssText='margin-inline-start:10px;min-height:44px;font-size:14px;padding:0 12px';
+netStatus.append(netStatusText79,resumeInline79);
+function inlineRoomCode79(){
+ if(!gameEntered79||netRole)return '';
+ try{
+  const receipt=JSON.parse(sessionStorage.getItem(NET_HOST_RESUME_KEY));
+  return receipt?.world===(worldEntry79?.id??null)?savedHostRoom78():'';
+ }catch{return ''}
+}
+function refreshResumeInline79(){resumeInline79.hidden=!inlineRoomCode79()}
+resumeInline79.onclick=()=>{const code=inlineRoomCode79();if(code)netCreate(code);else refreshResumeInline79()};
+refreshResumeInline79();
+addEventListener('pageshow',refreshResumeInline79);
+function netSay(t){netStatusText79.textContent='Multiplayer: '+t;refreshResumeInline79();const feedback=document.getElementById('room-feedback');if(feedback)feedback.textContent=t}
 function netConnectedStatus(){netSay('CONNECTED · '+(netRole==='host'?'Tegan':'Kieran')+' · '+netRoom+' · independent travel')}
 function netCheckPartner(){
  if(!netConn?.open||netPartnerQuiet||Date.now()-netPositionSeenAt<NET_QUIET_AFTER_MS)return;

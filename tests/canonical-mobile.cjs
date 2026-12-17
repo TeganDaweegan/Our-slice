@@ -1197,8 +1197,8 @@ test('a named game resumes the same co-op room without altering the original gam
   // must also keep the host in that world's storage, not the original save.
   await Promise.all([host.reload(),status(guest,'Waiting for Tegan to return')]);
   assert.equal(new URL(host.url()).searchParams.get('world'),world);
-  await playTogether79(host);
-  await tap(host,'#resume-host-room');
+  await host.getByRole('button',{name:'Resume room',exact:true}).tap();
+  await host.locator('#resume-inline79').waitFor({state:'hidden'});
   await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
   assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code),'Guest must recover the original room');
   assert.equal((await read(host,'slice-world79:'+world+':'+cafe)).scene,'bush');
