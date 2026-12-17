@@ -1549,7 +1549,8 @@ test('bush road-exit cue and the season clock do not overlap on a narrow phone',
     await clock.waitFor({state:'visible'});
     const [label,calendar,stage]=await Promise.all([cue.boundingBox(),clock.boundingBox(),page.locator('#stage').boundingBox()]);
     assert.ok(label&&calendar&&stage);
-    assert.ok(label.x>=stage.x&&label.x+label.width<=calendar.x,'exit and clock remain distinct');
+    assert.ok(label.x>=stage.x&&label.y>=calendar.y+calendar.height,`exit and clock have separate rows at ${width}px`);
+    assert.ok(label.x+label.width<=stage.x+stage.width+.5,`exit remains inside the scene at ${width}px`);
     assert.ok(calendar.x+calendar.width<=stage.x+stage.width+.5,'clock remains inside the play scene');
   }
   await tap(page,'#travel');

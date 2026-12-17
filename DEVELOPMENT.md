@@ -439,3 +439,7 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 18 December, 4:30 am AWST — keep the road-exit cue clear of the clock
 - On the separate artwork comparison only, replace the clipped canvas sentence with a compact noninteractive in-scene “← Road exit” label. Travel routes and the map action are not changed. Hide the cue during a drive or outside the bush.
 - Added a browser test at 320, 360 and 393 px that checks separation from the calendar, keeps the calendar inside the scene, and drives to the destination without changing pocket items. Next: verify hosted CI and visually recheck the narrow layout if needed. The recovery-only candidate and both deployed links are unchanged.
+
+## 18 December, 5:00 am AWST — use separate HUD rows at narrow widths
+- [Run 50151823798](https://github.com/TeganDaweegan/Our-slice/actions/runs/50151823798) passed 80 browser and 3 household checks but reproduced overlap in the new narrow-screen test. Putting independent badges in opposite corners did not guarantee enough width.
+- On the same artwork-only comparison lineage, put the clock in the first HUD row and give the bush exit its own row below. The character badge stays to the right and the exit is still hidden while driving or away from the bush. This comparison branch changes layout only. Next: verify the three narrow widths and the existing drive HUD cases. No deployment or candidate switch.
