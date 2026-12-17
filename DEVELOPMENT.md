@@ -420,3 +420,8 @@ Every session: inspect canonical code first, implement only missing work, test, 
 ## 18 December, 2:30 am AWST — named-game rehearsal isolation
 - Added a targeted test for the exact phone rehearsal's use of fresh named games. The driver closes mid-trip, opens an unrelated named game (which may not resume the old room), and then reopens the correct named game from the replacement tab while the passenger waits. Both named arrivals and pockets must stick without touching the original or alternate saves.
 - Game HTML, bundled PeerJS, sharing and deploy state are unchanged. Previously green tests include original-save recovery, a mixed-browser public-signalling pass and two Android-like profiles on one runner. Next: check the exact new named-save regression; if it fails, separate harness assertions from the saved-game recovery behavior before seeking staging approval.
+
+## 18 December, 3:00 am AWST — named saves stay separate
+- [Run 50127444187](https://github.com/TeganDaweegan/Our-slice/actions/runs/50127444187) passed 79 browser and 3 household checks. The interrupted drive resumed from the correct fresh named game, never from the unrelated game, and both named arrivals and inventories reopened without changing either original save or the alternate game's scene and items.
+- Added an active-drive browser check for both portable and raw safety backup downloads. They must keep the origin scene and original inventory, omit room and drive hints, and leave the on-device checkpoint intact. No game file or playtest change.
+- Next: confirm backup check and retain the exact-build phone rehearsal. Physical Android and independent-network acceptance and deployment approvals are still open.

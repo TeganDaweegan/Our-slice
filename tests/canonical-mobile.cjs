@@ -1505,3 +1505,36 @@ test('named rehearsal saves recover the drive without changing an alternate game
   assert.equal((await read(replacement,scoped(other,bush))).inventory.Metal,12);
   assert.equal(await read(replacement,checkpointKey),null);
 });
+
+
+test('portable and complete safety backups do not include active room or drive checkpoints', {timeout:40000}, async t=>{
+  const {host,guest,code}=await pair(t,{[bush]:{player,inventory:{Timber:9}}});
+  await tap(host,'#travel');
+  await tap(host,'#roads');
+  await tap(host,'[data-road="foreshore"]');
+  await tap(guest,'#accept-shared-trip');
+  await contains(guest,'#msg','Passenger');
+  const checkpointKey='slice-drive-hint80:original',roomKey='slice-room-hint79:original';
+  assert.equal((await read(host,checkpointKey))?.room,code);
+  assert.equal((await read(host,roomKey))?.code,code);
+  await tap(host,'#backup');
+  await host.getByText('Backup files and transfer',{exact:true}).tap();
+  const take=async selector=>{
+    const download=host.waitForEvent('download');
+    await tap(host,selector);
+    return JSON.parse(await readFile(await (await download).path(),'utf8'));
+  };
+  const portable=await take('#export-backup');
+  assert.equal(portable.cafe.scene,'bush','an unfinished drive must not export a destination');
+  assert.equal(portable.bush.inventory.Timber,9);
+  const complete=await take('#export-raw78');
+  assert.equal(JSON.parse(complete.entries[bush]).inventory.Timber,9);
+  assert.equal(Object.prototype.hasOwnProperty.call(complete.entries,checkpointKey),false);
+  assert.equal(Object.prototype.hasOwnProperty.call(complete.entries,roomKey),false);
+  for(const exportData of [portable,complete]){
+    const serialised=JSON.stringify(exportData);
+    assert.equal(serialised.includes(checkpointKey)||serialised.includes(roomKey),false);
+    assert.equal(serialised.includes(JSON.stringify(code)),false,'a shared backup must not disclose the live room code');
+  }
+  assert.equal((await read(host,checkpointKey))?.room,code,'export leaves existing recovery available');
+});
