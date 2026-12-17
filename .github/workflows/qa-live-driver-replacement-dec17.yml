@@ -1,7 +1,7 @@
 name: QA mid-drive replacement over public signalling
 on:
   push:
-    branches: [qa/live-driver-action-tab-dec18]
+    branches: [qa/live-webkit-driver-replacement-dec18]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.62.1-noble
     env:
       OUR_SLICE_LIVE_HOST_REPLACEMENT: '1'
-      OUR_SLICE_LIVE_WEBKIT_GUEST: '1'
+      OUR_SLICE_LIVE_WEBKIT_HOST: '1'
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright@1.62.1
