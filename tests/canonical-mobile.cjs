@@ -404,7 +404,6 @@ test('untouched guest reconnects after a long host absence and keeps their arriv
   const roles = () => {
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (label, ...args) {
-      if (typeof label === 'string' && label.startsWith('Playing as ')) window.qaVisibleRole = label;
       return fillText.apply(this, [label, ...args]);
     };
   };
@@ -431,7 +430,7 @@ test('untouched guest reconnects after a long host absence and keeps their arriv
   await tap(host,'#resume-host-room');
   await Promise.all([host.locator('div:has(+ #stage)').filter({hasText:'CONNECTED · Tegan'}).waitFor({timeout:14000}),
     guest.locator('div:has(+ #stage)').filter({hasText:'CONNECTED · Kieran'}).waitFor({timeout:14000})]);
-  await Promise.all([[host,'Tegan'],[guest,'Kieran']].map(([page,name])=>page.waitForFunction(n=>window.qaVisibleRole==='Playing as '+n,name)));
+  await Promise.all([[host,'Tegan'],[guest,'Kieran']].map(([page,name])=>page.waitForFunction(n=>document.getElementById('active-character79')?.textContent==='Playing as '+n,name)));
   assert.ok((await guest.locator('div:has(+ #stage)').innerText()).includes(code));
   assert.deepEqual(await Promise.all([read(host,shore),read(guest,shore)]),arrivals);
 });
@@ -449,13 +448,12 @@ test('guest waits while the host stops executing and both recover when it resume
     };
     const fillText=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(label,...args){
-      if(typeof label==='string'&&label.startsWith('Playing as '))window.qaRenderedRole=label;
       return fillText.call(this,label,...args);
     };
   });
   await Promise.all([instrument(host),instrument(guest)]);
   await host.waitForFunction(()=>window.qaOutboundPositions>2);
-  await guest.waitForFunction(()=>window.qaRenderedRole==='Playing as Kieran');
+  await guest.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Kieran');
   const cdp=await host.context().newCDPSession(host);
   let paused=false;
   try {
@@ -464,7 +462,7 @@ test('guest waits while the host stops executing and both recover when it resume
     await Promise.all([pauseEvent,cdp.send('Debugger.pause')]);
     const waiting=guest.locator('div:has(+ #stage)').filter({hasText:'Waiting for Tegan to return'});
     await waiting.waitFor({timeout:18000});
-    await guest.waitForFunction(()=>window.qaRenderedRole==='Playing as Kieran');
+    await guest.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Kieran');
     assert.ok((await waiting.innerText()).includes(code));
     assert.ok(await guest.evaluate(()=>window.qaConnection.open),'A paused host should not be mistaken for a closed transport');
   } finally {
@@ -472,7 +470,7 @@ test('guest waits while the host stops executing and both recover when it resume
     finally { await cdp.detach(); }
   }
   await Promise.all([status(host,'CONNECTED · Tegan'),status(guest,'CONNECTED · Kieran')]);
-  await host.waitForFunction(()=>window.qaRenderedRole==='Playing as Tegan');
+  await host.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Tegan');
   assert.equal((await read(host,cafe)).scene,'bush');
   assert.equal((await read(guest,cafe)).scene,'bush');
 });
@@ -761,6 +759,26 @@ test('approved campsite names appear without changing route or saved scene IDs',
 });
 
 
+test('tapping the parked HiAce in Fiddlepeen opens the map without moving the player', { timeout: 14000 }, async t => {
+  const page=await pageFor(t,'Pixel 7',{[cafe]:{scene:'northcliffe',worldClockMs77:1000}});
+  await page.setViewportSize({width:320,height:525});
+  await contains(page,'#msg','Tap the HiAce');
+  const view=page.locator('#view'),size=await view.boundingBox();
+  const inScene=page.locator('#stage');
+  await inScene.locator('#game-calendar time').waitFor();
+  assert.ok(await inScene.getByRole('list',{name:'Pockets'}).isVisible());
+  assert.equal(await page.locator('#axe-tool79').isVisible(),false,'the axe is not usable at Fiddlepeen');
+  await view.tap({position:{x:277/640*size.width,y:189/450*size.height}});
+  await page.getByRole('heading',{name:'World map',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Our Slice',exact:true}).waitFor();
+  assert.equal((await read(page,cafe)).scene,'northcliffe');
+  await tap(page,'#close');
+  await tap(page,'#explore');
+  await page.getByRole('button',{name:'Drive the HiAce',exact:true}).tap();
+  await page.getByRole('heading',{name:'World map',exact:true}).waitFor();
+});
+
+
 test('Fiddlepeen Glen search needs a walk to a visible Karri leaf', {timeout:24000}, async t=>{
  const page=await pageFor(t,'Pixel 7',{[cafe]:{scene:'northcliffe',worldClockMs77:1000}});
  await tap(page,'#explore');await tap(page,'#northStart77');await tap(page,'#northGo77');
@@ -908,7 +926,6 @@ test('start menu opens separate saved games and keeps the original progress', { 
   await page.addInitScript(() => {
     const fill = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function(label,...args){
-      if (typeof label==='string'&&label.startsWith('Playing as ')) window.qaStartRole = label;
       return fill.apply(this,[label,...args]);
     };
   });
@@ -922,7 +939,7 @@ test('start menu opens separate saved games and keeps the original progress', { 
   await page.getByRole('radio',{name:'Captain Kieran'}).check();
   await page.locator('#new-world-name79').fill('Coast holiday');
   await Promise.all([page.waitForURL(/world=[a-f0-9]{32}/),page.getByRole('button',{name:'Start Game',exact:true}).tap()]);
-  await page.waitForFunction(()=>window.qaStartRole==='Playing as Captain Kieran');
+  await page.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Captain Kieran');
   const id = new URL(page.url()).searchParams.get('world');
   const old = await read(page,bush);
   assert.equal(old.inventory.Timber,7);
@@ -985,9 +1002,8 @@ test('all six seasons show a distinct symbol with in-game time and date', { time
     await symbol.waitFor();
     shapes.push(await symbol.innerHTML());
     if(i===0){
-      await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-      const box=await clock.boundingBox();
-      assert.ok(box&&box.y>=0&&box.y+box.height<=500,'the header clock stays on the short screen');
+      const box=await clock.boundingBox(),stage=await page.locator('#stage').boundingBox();
+      assert.ok(box&&stage&&box.y>=stage.y&&box.y+box.height<=stage.y+stage.height&&box.x>=stage.x&&box.x+box.width<=stage.x+stage.width,'the clock stays inside the scene');
       await openPause79(page,'Journal');
       await page.getByText('Season symbols',{exact:true}).tap();
       await page.getByRole('link',{name:'Read the Nyoongar calendar'}).waitFor();
@@ -1007,7 +1023,7 @@ test('ten round pocket slots curve along the bottom of a small phone', { timeout
     const slots=[...dock.querySelectorAll('li')].map(el=>el.getBoundingClientRect());
     const x=slots.map(b=>b.x),y=slots.map(b=>b.y+b.height);
     const within=slots.every(b=>b.x>=frame.x&&b.y>=frame.y&&b.right<=frame.right&&b.bottom<=frame.bottom&&Math.abs(b.width-b.height)<1);
-    return {within,curve:y[0]<y[1]&&y[1]<y[4]&&y[4]===y[5]&&y[5]>y[8]&&y[8]>y[9],count:slots.length,row:x.every((v,i)=>!i||v>x[i-1]),bottom:frame.bottom===innerHeight&&frame.right<=document.getElementById('axe-tool79').getBoundingClientRect().left};
+    return {within,curve:y[0]<y[1]&&y[1]<y[4]&&y[4]===y[5]&&y[5]>y[8]&&y[8]>y[9],count:slots.length,row:x.every((v,i)=>!i||v>x[i-1]),bottom:frame.bottom<=document.querySelector('#stage').getBoundingClientRect().bottom&&frame.top>=document.querySelector('#stage').getBoundingClientRect().top&&frame.right<=document.getElementById('axe-tool79').getBoundingClientRect().left};
   });
   assert.deepEqual(geometry,{within:true,curve:true,count:10,row:true,bottom:true});
   assert.equal(await dock.locator('.slot-empty79').count(),6);
@@ -1130,7 +1146,6 @@ test('Kieran keeps his own avatar after driving to Fiddlepeen Glen and reopening
       return rect.call(this,x,y,w,h);
     };
     CanvasRenderingContext2D.prototype.fillText=function(label,...args){
-      if(typeof label==='string'&&label.startsWith('Playing as '))window.qaLocalIdentity=label;
       if(typeof label==='string'&&label.includes('Bridge crossing'))window.qaCabBridge=true;
       return text.call(this,label,...args);
     };
@@ -1139,7 +1154,7 @@ test('Kieran keeps his own avatar after driving to Fiddlepeen Glen and reopening
   await page.locator('#new-world-name79').fill('Kieran road check');
   await Promise.all([page.waitForURL(/world=[a-f0-9]{32}/),page.getByRole('button',{name:'Start Game',exact:true}).tap()]);
   const world=new URL(page.url()).searchParams.get('world'), key='slice-world79:'+world+':'+cafe;
-  await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran');
+  await page.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Kieran');
   const view=page.locator('#view'),size=await view.boundingBox();
   await view.tap({position:{x:size.width*95/640,y:size.height*389/450}});
   await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='bush',key);
@@ -1148,10 +1163,10 @@ test('Kieran keeps his own avatar after driving to Fiddlepeen Glen and reopening
   const drive=await holdDirection(page,'up');
   try{await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.scene==='northcliffe',key,{timeout:24000});}
   finally{await drive();}
-  await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
+  await page.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
   assert.deepEqual(await page.evaluate(()=>[window.qaCabDashboard,window.qaCabBridge]),[true,true]);
   await page.reload();
-  await page.waitForFunction(()=>window.qaLocalIdentity==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
+  await page.waitForFunction(()=>document.getElementById('active-character79')?.textContent==='Playing as Kieran'&&window.qaAwayKieran,{},{timeout:2500});
   assert.equal((await read(page,key)).scene,'northcliffe');
 });
 
