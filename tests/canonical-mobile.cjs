@@ -397,6 +397,44 @@ test('passenger can open a replacement tab and rejoin the existing drive', { tim
   assert.ok((await replacement.locator('div:has(+ #stage)').innerText()).includes(code));
 });
 
+
+for(const [kind,mutate] of [
+  ['different room',r=>({...r,room:r.room==='QA0001'?'QA0002':'QA0001'})],
+  ['different saved game',r=>({...r,world:'different-save'})],
+  ['expired receipt',r=>({...r,at:Date.now()-31*60*1000})]
+]){
+  test(`replacement passenger does not board with a ${kind}`,{timeout:38000},async t=>{
+    const {host,guest,code}=await pair(t,{[bush]:{player,inventory:{Timber:9}}},{[bush]:{player,inventory:{Stone:4}}});
+    await tap(host,'#travel');
+    await tap(host,'#roads');
+    await tap(host,'[data-road="foreshore"]');
+    await tap(guest,'#accept-shared-trip');
+    await contains(guest,'#msg','Passenger');
+    const key='slice-passenger-hint80:original',url=guest.url(),context=guest.context();
+    const accepted=await read(guest,key);
+    assert.equal(accepted.room,code);
+    await guest.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key,value:mutate(accepted)});
+    await Promise.all([guest.close(),status(host,'other player disconnected')]);
+    const replacement=await context.newPage();
+    replacement.setDefaultTimeout(8000);
+    await replacement.goto(url);
+    await playTogether79(replacement);
+    await tap(replacement,'#join-room');
+    await replacement.locator('#join-code').fill(code);
+    await tap(replacement,'#connect-room');
+    await status(replacement,'CONNECTED · Kieran');
+    const finish=await holdDirection(host,'up');
+    try{
+      await replacement.waitForFunction(()=>window.qaMessages.some(m=>m.type==='travel-progress'&&m.progress===1),null,{timeout:13000});
+    }finally{await finish();}
+    assert.equal((await read(host,cafe)).scene,'foreshore');
+    assert.equal((await read(replacement,cafe)).scene,'bush');
+    assert.equal((await read(replacement,bush)).inventory.Stone,4);
+    assert.doesNotMatch(await replacement.locator('#msg').innerText(),/Passenger/);
+    if(kind==='expired receipt')assert.equal(await read(replacement,key),null);
+  });
+}
+
 test('host can resume the same room after reload and the guest keeps their player', { timeout: 35000 }, async t => {
   const { host, guest, code } = await pair(t);
   // The same saved location is shown when the host reopens. Recovery never imports a save.
