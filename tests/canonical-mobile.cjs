@@ -1542,8 +1542,8 @@ test('named rehearsal saves recover the drive without changing an alternate game
 });
 
 
-test('portable and complete safety backups do not include active room or drive checkpoints', {timeout:40000}, async t=>{
-  const {host,guest,code}=await pair(t,{[bush]:{player,inventory:{Timber:9}}});
+test('portable and complete safety backups do not include active room or either player’s drive receipts', {timeout:45000}, async t=>{
+  const {host,guest,code}=await pair(t,{[bush]:{player,inventory:{Timber:9}}},{[bush]:{player,inventory:{Stone:4}}});
   await tap(host,'#travel');
   await tap(host,'#roads');
   await tap(host,'[data-road="foreshore"]');
@@ -1572,4 +1572,21 @@ test('portable and complete safety backups do not include active room or drive c
     assert.equal(serialised.includes(JSON.stringify(code)),false,'a shared backup must not disclose the live room code');
   }
   assert.equal((await read(host,checkpointKey))?.room,code,'export leaves existing recovery available');
+  const passengerKey='slice-passenger-hint80:original';
+  const acceptance=await read(guest,passengerKey);
+  assert.equal(acceptance?.room,code);
+  assert.equal(acceptance?.role,'guest');
+  assert.equal(await read(host,passengerKey),null);
+  await tap(guest,'#backup');
+  await guest.getByText('Backup files and transfer',{exact:true}).tap();
+  for(const selector of ['#export-backup','#export-raw78']){
+    const download=guest.waitForEvent('download');
+    await tap(guest,selector);
+    const raw=await readFile(await (await download).path(),'utf8');
+    assert.equal(raw.includes(passengerKey)||raw.includes(checkpointKey)||raw.includes(roomKey),false);
+    assert.equal(raw.includes(JSON.stringify(code)),false,'passenger backup never includes the room code');
+    const parsed=JSON.parse(raw), saved=parsed.entries?JSON.parse(parsed.entries[bush]):parsed.bush;
+    assert.equal(saved.inventory.Stone,4);
+  }
+  assert.deepEqual(await read(guest,passengerKey),acceptance,'backups leave the passenger receipt untouched');
 });
