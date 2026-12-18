@@ -422,18 +422,38 @@ function sharedTravelOffer(destination){
  open('Invite to travel together',`<p>Waiting for ${netRole==='host'?'Kieran':'Tegan'} to accept the trip to ${destinationName77(destination)}.</p><button id="cancel-shared-trip">Cancel invitation</button>`);
  document.getElementById('cancel-shared-trip').onclick=()=>{sendShared({type:'travel-cancel',id});sharedTrip=null;panel.style.display='none'};
 }
-// A tab may reload while its partner is driving. Keep only this tab's
-// accepted trip/last receipt, never a new invitation supplied by the network.
+// Keep evidence of a locally accepted trip. Guests can recover that same
+// acceptance in a replacement tab, but not from a different room or save.
 const TRAVEL_SESSION_KEY77='our-slice-travel-session-v1', TRAVEL_SESSION_TTL77=7200000;
+function guestTravelKey80(){return 'slice-passenger-hint80:'+(worldEntry79?.id??'original')}
 let travelRecord77=null;
 try{travelRecord77=JSON.parse(sessionStorage.getItem(TRAVEL_SESSION_KEY77)||'null')}catch{}
 function readTravelRecord77(){
- const r=travelRecord77;
- return netRoom&&r?.room===netRoom&&r.role===netRole&&Number.isSafeInteger(r.id)&&r.expires>Date.now()?r:null;
+ const world=worldEntry79?.id??null;
+ const valid=r=>netRoom&&r?.room===netRoom&&r.role===netRole&&
+  (r.world??null)===world&&Number.isSafeInteger(r.id)&&r.id>0&&r.expires>Date.now()&&
+  typeof r.from==='string'&&typeof r.to==='string'&&!!roadRoute77(r.from,r.to)?.length;
+ if(valid(travelRecord77))return travelRecord77;
+ if(netRole!=='guest'||!netRoom||!gameEntered79)return null;
+ try{
+  const r=JSON.parse(window.localStorage.getItem(guestTravelKey80())||'null');
+  if(!r)return null;
+  const age=Date.now()-r.at;
+  if(!Number.isFinite(age)||age<0||age>=NET_HOST_RESUME_AGE){
+   window.localStorage.removeItem(guestTravelKey80());return null;
+  }
+  if(valid(r))return r;
+ }catch{}
+ return null;
 }
 function writeTravelRecord77(record){
- travelRecord77=record?{...record,role:netRole,room:netRoom,expires:Date.now()+TRAVEL_SESSION_TTL77}:null;
+ travelRecord77=record?{...record,role:netRole,room:netRoom,world:worldEntry79?.id??null,expires:Date.now()+TRAVEL_SESSION_TTL77}:null;
  try{if(record)sessionStorage.setItem(TRAVEL_SESSION_KEY77,JSON.stringify(travelRecord77));else sessionStorage.removeItem(TRAVEL_SESSION_KEY77)}catch{}
+ if(netRole!=='guest')return;
+ try{
+  if(record&&netRoom)window.localStorage.setItem(guestTravelKey80(),JSON.stringify({...travelRecord77,at:Date.now()}));
+  else window.localStorage.removeItem(guestTravelKey80());
+ }catch{}
 }
 function travelSnapshot77(trip,progress=trip.progress){
  return {type:'travel-progress',id:trip.id,from:trip.from,to:trip.to,progress,lane:trip.lane};
