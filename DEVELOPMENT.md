@@ -437,3 +437,4 @@ Every session: inspect canonical code first, implement only missing work, test, 
 
 ## 18 December, 12:30 pm Perth — exact private build backup rehearsal in WebKit
 - The browser and household suites and the Android-emulated live pairing cover rejoin. A separate hosted WebKit run now verifies the private Site's exact game and vendor hashes, then exercises existing backup transfer fixtures without touching real player saves. This is not a Safari hosting check or physical verification. No deployment, main or access change.
+- 1 pm Perth: [run 50225285147](https://github.com/TeganDaweegan/Our-slice/actions/runs/50225285147) passed both WebKit backup checks on the exact private game and bundled library: portable transfer with autosave failures, and creating/updating a chapter after a partial autosave failure. No networking or physical-phone claim; no deployment, main or access change.
