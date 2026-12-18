@@ -1,16 +1,17 @@
-name: QA Android passenger reopens a shared drive over public signalling
+name: QA WebKit passenger reopens a shared drive over public signalling
 on:
   push:
-    branches: [qa/android-pair-passenger-recovery-dec18]
+    branches: [qa/webkit-passenger-recovery-dec18]
 permissions:
   contents: read
 jobs:
-  chromium-room:
+  mixed-room:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container: mcr.microsoft.com/playwright:v1.62.1-noble
     env:
       OUR_SLICE_LIVE_GUEST_REPLACEMENT: '1'
+      OUR_SLICE_LIVE_WEBKIT_GUEST: '1'
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright@1.62.1
