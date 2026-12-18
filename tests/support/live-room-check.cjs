@@ -314,7 +314,8 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       stage = 'verify driving progress was restored before touching the throttle';
       await host.waitForFunction(() => globalThis.qaTripPercent >= 15 && globalThis.qaTripPercent < 100);
       await passenger();
-    } else if (replaceGuestMidDrive) {
+    }
+    if (replaceGuestMidDrive) {
       stage = 'close the passenger tab during the drive';
       const context = guest.context();
       await Promise.all([guest.close(),host.locator('div:has(+ #stage)').filter({hasText:'other player disconnected'}).waitFor()]);
@@ -328,7 +329,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       await join(code);
       await paired();
       await passenger();
-    } else {
+    } else if (!replaceHostMidDrive) {
       stage = 'guest reload and rejoin during the drive';
       await guest.reload();
       await host.locator('div:has(+ #stage)').filter({ hasText: 'other player disconnected' }).waitFor();
