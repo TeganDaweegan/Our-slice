@@ -59,6 +59,7 @@ async function pageFor(t, device, data = {}, engine = browser, title = false) {
       ;(() => {
         const Original = window.Peer;
         window.qaMessages = [];
+        window.qaIncomingTravel = [];
         window.Peer = class extends Original {
           constructor(id) {
             const options = { host: '127.0.0.1', port: ${port}, secure: false, config: { iceServers: [] } };
@@ -77,6 +78,7 @@ async function pageFor(t, device, data = {}, engine = browser, title = false) {
             window.qaConnection = connection;
             const on = connection.on.bind(connection);
             connection.on = (event, listener) => event === 'data' ? on(event, data => {
+              if (data?.type === 'travel-progress') window.qaIncomingTravel.push(data);
               if (data?.type !== 'position' || !window.qaIgnoreIncomingPositions) listener(data);
             }) : on(event, listener);
             const send = connection.send.bind(connection);
@@ -403,7 +405,7 @@ for(const [kind,mutate] of [
   ['different saved game',r=>({...r,world:'different-save'})],
   ['expired receipt',r=>({...r,at:Date.now()-31*60*1000})]
 ]){
-  test(`replacement passenger does not board with a ${kind}`,{timeout:38000},async t=>{
+  test(`replacement passenger does not board using a receipt for: ${kind}`,{timeout:38000},async t=>{
     const {host,guest,code}=await pair(t,{[bush]:{player,inventory:{Timber:9}}},{[bush]:{player,inventory:{Stone:4}}});
     await tap(host,'#travel');
     await tap(host,'#roads');
@@ -425,7 +427,7 @@ for(const [kind,mutate] of [
     await status(replacement,'CONNECTED · Kieran');
     const finish=await holdDirection(host,'up');
     try{
-      await replacement.waitForFunction(()=>window.qaMessages.some(m=>m.type==='travel-progress'&&m.progress===1),null,{timeout:13000});
+      await replacement.waitForFunction(()=>window.qaIncomingTravel.some(m=>m.progress===1),null,{timeout:13000});
     }finally{await finish();}
     assert.equal((await read(host,cafe)).scene,'foreshore');
     assert.equal((await read(replacement,cafe)).scene,'bush');
