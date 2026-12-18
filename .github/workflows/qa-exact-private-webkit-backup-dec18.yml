@@ -1,0 +1,30 @@
+name: QA exact private build WebKit backup transfer
+on:
+  push:
+    branches: [qa/exact-private-webkit-backup-dec18]
+permissions:
+  contents: read
+jobs:
+  webkit-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save playwright@1.62.1
+      - name: Verify exact deployed gameplay bytes
+        run: |
+          test "$(git hash-object index.html)" = ffedd6746dc7db1fac6c3bf686515e0478551b2c
+          test "$(git hash-object vendor/peerjs-1.5.5.min.js)" = 77d84ffc5c5d66a5329c57e0feafe03518e9929b
+      - name: Verify backup transfer in WebKit
+        env:
+          OUR_SLICE_TEST_BROWSER: webkit
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/our-slice-webkit-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8765/index.html -o /dev/null
+          node --test tests/save-export.cjs
