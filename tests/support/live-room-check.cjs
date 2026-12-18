@@ -37,6 +37,7 @@ const forcedRelay = process.env.OUR_SLICE_QA_LOCAL_RELAY === '1';
 const relayTransport = process.env.OUR_SLICE_QA_TURN_TCP === '1' ? 'tcp' : 'udp';
 const localRoomProbe = forcedRelay || splitFlightProbe || process.env.OUR_SLICE_LOCAL_ROOM === '1';
 const flyingRole = process.env.OUR_SLICE_SPLIT_FLIGHT_HOST === '1' ? 'host' : 'guest';
+const replaceGuestMidDrive = process.env.OUR_SLICE_LIVE_GUEST_REPLACEMENT === '1';
 const replaceHostMidDrive = process.env.OUR_SLICE_LIVE_HOST_REPLACEMENT === '1';
 const stallFirstJoin = process.env.OUR_SLICE_LIVE_STALL_FIRST_JOIN === '1';
 const webKitGuest = process.env.OUR_SLICE_LIVE_WEBKIT_GUEST === '1';
@@ -108,7 +109,7 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
     const saveKey = 'our-slice-cafe-v1';
     for (const [role, useWebKit] of [['host', webKitHost], ['guest', webKitGuest]]) {
       const engine = useWebKit ? webKitBrowser : browser;
-      const device = useWebKit || (!replaceHostMidDrive && !webKitHost && role === 'guest') ? 'iPhone 13' : 'Pixel 7';
+      const device = useWebKit || (!replaceHostMidDrive && !replaceGuestMidDrive && !webKitHost && role === 'guest') ? 'iPhone 13' : 'Pixel 7';
       const context = await engine.newContext(devices[device]);
       await context.addInitScript({ path: path.resolve(__dirname, 'rtc-stage-probe.js') });
       await context.addInitScript(() => {
@@ -119,11 +120,11 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
           return fillText.call(this, label, ...args);
         };
       });
-      await context.addInitScript(({ key, startAtAirport }) => {
+      await context.addInitScript(({ key, startAtAirport, role }) => {
         if (localStorage.getItem(key)) return;
         localStorage.setItem(key, JSON.stringify(startAtAirport ? { scene: 'airport', parked77: true } : { scene: 'bush' }));
-        localStorage.setItem('our-slice-bush-v2', JSON.stringify({ player: { x: 690, y: 640 } }));
-      }, { key: saveKey, startAtAirport: splitFlightProbe && role === flyingRole });
+        localStorage.setItem('our-slice-bush-v2', JSON.stringify({ player: { x: 690, y: 640 }, inventory: role==='host'?{Timber:9}:{Stone:4} }));
+      }, { key: saveKey, role, startAtAirport: splitFlightProbe && role === flyingRole });
       if (splitFlightProbe) await context.addInitScript(() => {
         const ellipse = CanvasRenderingContext2D.prototype.ellipse;
         CanvasRenderingContext2D.prototype.ellipse = function (...args) {
@@ -313,6 +314,20 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
       stage = 'verify driving progress was restored before touching the throttle';
       await host.waitForFunction(() => globalThis.qaTripPercent >= 15 && globalThis.qaTripPercent < 100);
       await passenger();
+    } else if (replaceGuestMidDrive) {
+      stage = 'close the passenger tab during the drive';
+      const context = guest.context();
+      await Promise.all([guest.close(),host.locator('div:has(+ #stage)').filter({hasText:'other player disconnected'}).waitFor()]);
+      stage = 'open a replacement passenger tab and rejoin the room';
+      guest = await context.newPage();
+      pages[1] = guest;
+      guest.setDefaultTimeout(20000);
+      await guest.goto(fixtureUrl);
+      assert.equal(await guest.evaluate(() => sessionStorage.getItem('our-slice-travel-session-v1')),null);
+      assert.equal(await guest.evaluate(key => JSON.parse(localStorage.getItem(key)).scene, saveKey), 'bush');
+      await join(code);
+      await paired();
+      await passenger();
     } else {
       stage = 'guest reload and rejoin during the drive';
       await guest.reload();
@@ -356,6 +371,11 @@ test((splitFlightProbe ? 'live co-op: one companion during an independent FIFO f
         return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? { x: p.x, y: p.y } : null;
       });
       const after = await savedPosition(page);
+      if(replaceGuestMidDrive){
+        const inventory=await page.evaluate(()=>JSON.parse(localStorage.getItem('our-slice-bush-v2'))?.inventory);
+        assert.equal(inventory[role==='host'?'Timber':'Stone'],role==='host'?9:4);
+        assert.equal(inventory[role==='host'?'Stone':'Timber']??0,0);
+      }
       t.diagnostic(role + ' last saved position before navigation: ' + JSON.stringify(finalSave));
       t.diagnostic(role + ' restored position: ' + JSON.stringify(after));
       assert.ok(finalSave && Math.hypot(finalSave.x - 350, finalSave.y - 720) < 50,

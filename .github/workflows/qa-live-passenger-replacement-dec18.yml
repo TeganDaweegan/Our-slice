@@ -1,0 +1,26 @@
+name: QA Android passenger reopens a shared drive over public signalling
+on:
+  push:
+    branches: [qa/android-pair-passenger-recovery-dec18]
+permissions:
+  contents: read
+jobs:
+  chromium-room:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    container: mcr.microsoft.com/playwright:v1.62.1-noble
+    env:
+      OUR_SLICE_LIVE_GUEST_REPLACEMENT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.62.1
+      - name: Run one two-profile drive with public signalling
+        run: |
+          node -e "const http=require('node:http'),fs=require('node:fs'); http.createServer((q,s)=>{const p=q.url.split('?')[0];if(!['/index.html','/vendor/peerjs-1.5.5.min.js'].includes(p)){s.writeHead(404).end();return;}s.setHeader('Content-Type',p.endsWith('.js')?'text/javascript':'text/html');fs.createReadStream('.'+p).on('error',()=>s.destroy()).pipe(s);}).listen(8765,'127.0.0.1')" &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in 1 2 3 4 5; do
+            if node -e "fetch('http://127.0.0.1:8765/index.html').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then break; fi
+            sleep 1
+          done
+          node --test tests/support/live-room-check.cjs
