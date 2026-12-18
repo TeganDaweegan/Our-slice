@@ -12,3 +12,8 @@
 4. Verify the public build's files after publication and record the approved predecessor as the rollback reference. Do not overwrite or publish anything during rehearsal preparation.
 
 No publication, main changes, access changes or PRs were made by this document.
+
+## Rollback references (verified 3:30 pm Perth)
+- The owner-only Site still serves v8, and its archive is retained. The previous owner-only v7 also has a retained archive and recorded source commit `203a92e83efb0bb4c7c1dd51807cb5f66d19362e`. It lacks the newer rejoin fixes and is a rollback reference only, not the co-op rehearsal target. If the private build needs a rollback, verify the exact prior version and current owner-only access, get approval, and never ask testers to clear their browser storage.
+- The public fallback remains the verified current main commit `b0d81cbc7ad22fed47227df43ff85083e9f8396f`. Recheck it immediately before public integration; do not reset or force-push if main has moved. Use a reviewed rollback change only after separate approval if one is needed.
+- No rollback or release action was performed.
